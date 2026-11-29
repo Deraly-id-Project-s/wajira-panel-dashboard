@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { MoreVertical } from 'lucide-react';
+import { MoreVertical, Trash2 } from 'lucide-react';
 import BaseTable, { type ColumnDef } from '@/components/ui/base-table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,7 @@ import {
 import type { DocumentArchive } from '@/@types/document-archive.types';
 import { DOCUMENT_ARCHIVE_TYPE_LABELS } from '@/@types/document-archive.types';
 import { formatDate } from '@/components/ui/format-date';
+import { CopyBox } from '@/components/ui/copy-box';
 
 interface Props {
   data: DocumentArchive[];
@@ -22,6 +23,10 @@ interface Props {
   onEdit: (item: DocumentArchive) => void;
   onUpdateFile: (item: DocumentArchive) => void;
   onDelete: (item: DocumentArchive) => void;
+  selectedIds?: Set<string>;
+  onSelectedIdsChange?: (ids: Set<string>) => void;
+  onBulkDelete?: () => void;
+  isBulkDeleting?: boolean;
 }
 
 export function DocumentArchiveTable({
@@ -33,6 +38,10 @@ export function DocumentArchiveTable({
   onEdit,
   onUpdateFile,
   onDelete,
+  selectedIds,
+  onSelectedIdsChange,
+  onBulkDelete,
+  isBulkDeleting,
 }: Props) {
   const columns = useMemo<ColumnDef<DocumentArchive>[]>(() => [
     {
@@ -46,7 +55,7 @@ export function DocumentArchiveTable({
       accessorKey: 'documentCode',
       cell: (item) => (
         <div className="flex flex-col gap-1">
-          <span className="font-semibold text-slate-900">{item.documentCode || '-'}</span>
+          <CopyBox text={item.documentCode || '-'} />
           <div className="flex items-center gap-1">
             {item.isLatest ? (
               <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] py-0 px-1.5">
@@ -109,7 +118,7 @@ export function DocumentArchiveTable({
       ),
     },
     {
-      header: 'Tanggal Dibuat',
+      header: 'Tanggal Ditambahkan',
       accessorKey: 'createdAt',
       alignment: 'left',
       cell: (item) => (
@@ -177,5 +186,45 @@ export function DocumentArchiveTable({
     },
   ], [canEdit, canDelete, onDetail, onEdit, onUpdateFile, onDelete]);
 
-  return <BaseTable data={data} columns={columns} loading={loading} />;
+  const hasSelection = Boolean(selectedIds && selectedIds.size > 0);
+
+  return (
+    <div className="space-y-3">
+      {hasSelection && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50/80 px-4 py-2.5 text-sm transition-all animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-[11px] font-bold text-white">
+              {selectedIds?.size}
+            </span>
+            <span className="font-medium text-slate-700">
+              <strong className="text-rose-700">{selectedIds?.size}</strong> data arsip dipilih
+            </span>
+          </div>
+          {canDelete && onBulkDelete && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={onBulkDelete}
+              disabled={isBulkDeleting}
+              className="gap-2 bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+            >
+              <Trash2 className="h-4 w-4" />
+              Hapus Data Terpilih
+            </Button>
+          )}
+        </div>
+      )}
+
+      <BaseTable
+        data={data}
+        columns={columns}
+        loading={loading}
+        showCheckbox
+        selectedIds={selectedIds}
+        onSelectedIdsChange={onSelectedIdsChange}
+        getRowId={(item) => String(item.id)}
+      />
+    </div>
+  );
 }

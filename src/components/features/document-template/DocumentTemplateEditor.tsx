@@ -36,7 +36,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FileInput } from '@/components/ui/file-input';
 import { getObjectStorageUrl } from '@/components/ui/storage-image';
-import type { DocumentTemplate } from '@/@types/document-template.types';
+import type { DocumentTemplate, DocumentTemplateLanguageCode } from '@/@types/document-template.types';
 import { documentTemplateSchema, type DocumentTemplateFormValues } from '@/scheme/document-template.schema';
 import type {
   ComponentPosition,
@@ -56,22 +56,83 @@ const dummyRows = [
   ['3', 'Honda Beat CBS', 'Merah', 'MH1JM8114PK345678', 'JM81E-3456789', 'Rp 18.050.000'],
 ];
 
-const translations = {
+export const LANGUAGE_OPTIONS: {
+  code: 'id' | 'en' | 'zh' | 'es' | 'ja' | 'hi';
+  label: string;
+  flag: string;
+  nativeName: string;
+}[] = [
+  { code: 'id', label: 'Bahasa Indonesia', flag: '🇮🇩', nativeName: 'Bahasa Indonesia' },
+  { code: 'en', label: 'English', flag: '🇬🇧', nativeName: 'English' },
+  { code: 'zh', label: 'Chinese (中文)', flag: '🇨🇳', nativeName: '中文 (Zhōngwén)' },
+  { code: 'es', label: 'Spanish (Español)', flag: '🇪🇸', nativeName: 'Español' },
+  { code: 'ja', label: 'Japanese (日本語)', flag: '🇯🇵', nativeName: '日本語' },
+  { code: 'hi', label: 'Hindi (हिन्दी)', flag: '🇮🇳', nativeName: 'हिन्दी' },
+];
+
+/** Teks antarmuka web / menu / tab (tetap statis dalam Bahasa Indonesia) */
+const UI_TEXT = {
+  tabInfo: 'Informasi & Desain',
+  tabText: 'Konten Teks',
+  tabMedia: 'Media & TTD',
+  nameLabel: 'Nama Template',
+  namePlaceholder: 'Nama template dokumen',
+  tableColorLabel: 'Warna Header Tabel',
+  signerLabel: 'Penandatangan',
+  signerPlaceholder: 'Nama penandatangan',
+  signatureLabel: 'Tanda Tangan',
+  signatureHint: 'Upload berkas gambar tanda tangan penandatangan.',
+  documentLabel: 'Desain Dokumen (Kop Surat)',
+  documentHint: 'Upload gambar kop surat/desain dokumen latar belakang.',
+  resetLayout: 'Reset Posisi Tata Letak ke Standar',
+  selectLangLabel: 'Pilih Bahasa Terjemahan Konten:',
+  activeLangLabel: 'Bahasa Aktif:',
+  subjectFieldLabel: 'Subject',
+  subjectFieldHelp: 'Judul / Perihal Dokumen',
+  headerInformationLabel: 'Konten Header',
+  headerInformationHelp: 'Teks Pengantar',
+  headerInformationHint: 'Pesan pengantar yang ditampilkan di bawah subject.',
+  paymentInfoLabel: 'Informasi Pembayaran (Footer)',
+  paymentInfoHelp: 'Teks Penutup',
+  paymentInfoHint: 'Informasi nomor rekening atau instruksi pembayaran dokumen.',
+  textBlocksLabel: 'Blok Teks Bebas',
+  addTextBlock: 'Tambah Blok Teks',
+  signaturesLabel: 'Tata Letak Tanda Tangan',
+  addSignature: 'Tambah TTD',
+  imagesLabel: 'Stempel & Gambar',
+  addImage: 'Tambah Gambar',
+  cancel: 'Batal',
+  save: 'Simpan Template',
+  saving: 'Menyimpan Template...',
+};
+
+/** Teks konten default & elemen preview dokumen cetak per bahasa */
+const DOCUMENT_PREVIEW_TRANSLATIONS: Record<
+  DocumentTemplateLanguageCode,
+  {
+    invoiceNumber: string;
+    subjectLabel: string;
+    toLabel: string;
+    customerDummy: string;
+    sheetLabel: string;
+    dateLabel: string;
+    salutation: string;
+    intro: string;
+    tableHeaders: string[];
+    total: string;
+    paymentInfo: string;
+    closing: string;
+    defaultSubject: string;
+    defaultFooterInfo: string;
+    fallbackSubject: string;
+  }
+> = {
   id: {
-    nameLabel: 'Nama Template',
-    languageLabel: 'Bahasa',
-    subjectFieldLabel: 'Subject',
-    headerInformationLabel: 'Konten Header',
-    headerInformationHint: 'Pesan pengantar yang ditampilkan di bawah subject.',
-    tableColorLabel: 'Warna Header Tabel',
-    signatureLabel: 'Tanda Tangan',
-    signatureHint: 'Upload berkas gambar tanda tangan penandatangan.',
-    signerLabel: 'Penandatangan',
-    documentLabel: 'Desain Dokumen (Kop Surat)',
-    documentHint: 'Upload gambar kop surat/desain dokumen latar belakang.',
     invoiceNumber: 'Nomor Invoice',
     subjectLabel: 'Perihal',
     toLabel: 'Kepada',
+    customerDummy: 'Pelanggan Dummy',
+    sheetLabel: 'Lembar',
     dateLabel: 'Yogyakarta, 23 Agustus 2026',
     salutation: 'Dengan hormat,',
     intro: 'Berikut adalah rincian transaksi unit yang dihasilkan oleh sistem:',
@@ -81,29 +142,14 @@ const translations = {
     closing: 'Hormat kami,',
     defaultSubject: 'Invoice Pembayaran Motor',
     defaultFooterInfo: 'Mohon pembayaran dapat dilakukan ke :\nNama : PT. WAJIRA JAGRATARA MORINDO\nNo Rekening BCA : 456-581-1313\nNPWP : 65.546.691.0-542.000',
-    cancel: 'Batal',
-    save: 'Simpan Template',
-    saving: 'Menyimpan Template...',
     fallbackSubject: 'DOKUMEN TEMPLATE',
-    tabInfo: 'Informasi & Desain',
-    tabText: 'Konten Teks',
-    tabMedia: 'Media & TTD',
   },
   en: {
-    nameLabel: 'Template Name',
-    languageLabel: 'Language',
-    subjectFieldLabel: 'Subject',
-    headerInformationLabel: 'Header Content',
-    headerInformationHint: 'Introductory message displayed below subject.',
-    tableColorLabel: 'Table Header Color',
-    signatureLabel: 'Signature',
-    signatureHint: 'Upload signature image for signer.',
-    signerLabel: 'Signer',
-    documentLabel: 'Document Design (Letterhead)',
-    documentHint: 'Upload letterhead/background image design.',
     invoiceNumber: 'Invoice Number',
     subjectLabel: 'Subject',
     toLabel: 'To',
+    customerDummy: 'Customer Dummy',
+    sheetLabel: 'Sheet',
     dateLabel: 'Yogyakarta, August 23, 2026',
     salutation: 'Dear Sir/Madam,',
     intro: 'Here are the unit transaction details generated by the system:',
@@ -113,15 +159,79 @@ const translations = {
     closing: 'Sincerely yours,',
     defaultSubject: 'Motorcycle Payment Invoice',
     defaultFooterInfo: 'Please make payment to :\nName : PT. WAJIRA JAGRATARA MORINDO\nBCA Account Number : 456-581-1313\nNPWP : 65.546.691.0-542.000',
-    cancel: 'Cancel',
-    save: 'Save Template',
-    saving: 'Saving Template...',
     fallbackSubject: 'DOCUMENT TEMPLATE',
-    tabInfo: 'Info & Design',
-    tabText: 'Text Content',
-    tabMedia: 'Media & Signatures',
+  },
+  zh: {
+    invoiceNumber: '发票号码',
+    subjectLabel: '关于',
+    toLabel: '致',
+    customerDummy: '示例客户',
+    sheetLabel: '页码',
+    dateLabel: '2026年8月23日',
+    salutation: '尊敬的先生/女士：',
+    intro: '以下是系统生成的交易明细：',
+    tableHeaders: ['序号', '车型', '颜色', '车架号', '发动机号', '价格'],
+    total: '合计',
+    paymentInfo: '付款信息',
+    closing: '此致敬礼',
+    defaultSubject: '摩托车付款发票',
+    defaultFooterInfo: '请付款至：\n名称：PT. WAJIRA JAGRATARA MORINDO\nBCA 账号：456-581-1313\nNPWP：65.546.691.0-542.000',
+    fallbackSubject: '文档模板',
+  },
+  es: {
+    invoiceNumber: 'Número de Factura',
+    subjectLabel: 'Asunto',
+    toLabel: 'Para',
+    customerDummy: 'Cliente de Prueba',
+    sheetLabel: 'Hoja',
+    dateLabel: '23 de agosto de 2026',
+    salutation: 'Estimado/a Señor/a:',
+    intro: 'A continuación se presentan los detalles de la transacción generados por el sistema:',
+    tableHeaders: ['N°', 'TIPO DE UNIDAD', 'COLOR', 'N° DE BASTIDOR', 'N° DE MOTOR', 'PRECIO'],
+    total: 'TOTAL',
+    paymentInfo: 'Información de Pago',
+    closing: 'Atentamente,',
+    defaultSubject: 'Factura de Pago de Motocicleta',
+    defaultFooterInfo: 'Por favor realice el pago a:\nNombre: PT. WAJIRA JAGRATARA MORINDO\nN° de cuenta BCA: 456-581-1313\nNPWP: 65.546.691.0-542.000',
+    fallbackSubject: 'PLANTILLA DE DOCUMENTO',
+  },
+  ja: {
+    invoiceNumber: '請求書番号',
+    subjectLabel: '件名',
+    toLabel: '宛先',
+    customerDummy: 'サンプル顧客',
+    sheetLabel: 'ページ',
+    dateLabel: '2026年8月23日',
+    salutation: '拝啓',
+    intro: 'システムにより生成された取引明细は以下の通りです：',
+    tableHeaders: ['番号', 'モデル名', 'カラー', '車台番号', 'エンジン番号', '価格'],
+    total: '合計',
+    paymentInfo: '支払先情報',
+    closing: '敬具',
+    defaultSubject: 'オートバイ購入請求書',
+    defaultFooterInfo: 'お支払いは以下にお願いいたします：\n名義：PT. WAJIRA JAGRATARA MORINDO\nBCA 口座番号：456-581-1313\nNPWP：65.546.691.0-542.000',
+    fallbackSubject: 'ドキュメントテンプレート',
+  },
+  hi: {
+    invoiceNumber: 'चालान संख्या',
+    subjectLabel: 'विषय',
+    toLabel: 'सेवा में',
+    customerDummy: 'ग्राहक डमी',
+    sheetLabel: 'पृष्ठ',
+    dateLabel: '23 अगस्त 2026',
+    salutation: 'महोदय/महोदया,',
+    intro: 'सिस्टम द्वारा जनरेट किए गए लेनदेन का विवरण निम्नलिखित है:',
+    tableHeaders: ['क्र.', 'इकाई प्रकार', 'रंग', 'चेसिस संख्या', 'इंजन संख्या', 'मूल्य'],
+    total: 'कुल',
+    paymentInfo: 'भुगतान जानकारी',
+    closing: 'सादर,',
+    defaultSubject: 'मोटरसाइकिल भुगतान चालान',
+    defaultFooterInfo: 'कृपया भुगतान निम्नलिखित खाते में करें:\nनाम: PT. WAJIRA JAGRATARA MORINDO\nBCA खाता संख्या: 456-581-1313\nNPWP: 65.546.691.0-542.000',
+    fallbackSubject: 'दस्तावेज़ टेम्पलेट',
   },
 };
+
+const translations = DOCUMENT_PREVIEW_TRANSLATIONS;
 
 interface Props {
   initialData?: DocumentTemplate;
@@ -206,14 +316,57 @@ function EditorToolbar({ editor }: { editor: Editor | null }) {
   );
 }
 
+const VALID_LANGS: DocumentTemplateLanguageCode[] = ['id', 'en', 'zh', 'es', 'ja', 'hi'];
+
+const normalizeMap = (val: any, defaultKey: string, fallback: string): Record<string, string> => {
+  const map: Record<string, string> = {};
+  if (typeof val === 'object' && val !== null && !Array.isArray(val)) {
+    Object.keys(val).forEach((k) => {
+      map[k] = String(val[k] ?? '');
+    });
+  } else if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+          Object.keys(parsed).forEach((k) => {
+            map[k] = String(parsed[k] ?? '');
+          });
+        }
+      } catch {
+        map[defaultKey] = val;
+      }
+    } else if (val) {
+      map[defaultKey] = val;
+    }
+  }
+  if (!map[defaultKey]) {
+    map[defaultKey] = fallback;
+  }
+  return map;
+};
+
 export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, onCancel }: Props) {
   const [documentPreview, setDocumentPreview] = useState<string | null>(initialData?.documentTemplate ?? null);
   const [signaturePreview, setSignaturePreview] = useState<string | null>(initialData?.personSignature ?? null);
 
-  const langInit = initialData?.language === 'en' ? 'en' : 'id';
-  const defaultSubject = initialData?.subject ?? translations[langInit].defaultSubject;
-  const defaultHeader = initialData?.headerInformation || `<p>${translations[langInit].intro}</p>`;
-  const defaultFooter = initialData?.footerInformation ?? translations[langInit].defaultFooterInfo;
+  const langInit: DocumentTemplateLanguageCode = 'id';
+  const [editingLang, setEditingLang] = useState<DocumentTemplateLanguageCode>(langInit);
+
+  const [subjectMap, setSubjectMap] = useState<Record<string, string>>(() =>
+    normalizeMap(initialData?.subject, langInit, translations[langInit]?.defaultSubject || 'Invoice')
+  );
+  const [headerMap, setHeaderMap] = useState<Record<string, string>>(() =>
+    normalizeMap(initialData?.headerInformation, langInit, `<p>${translations[langInit]?.intro || ''}</p>`)
+  );
+  const [footerMap, setFooterMap] = useState<Record<string, string>>(() =>
+    normalizeMap(initialData?.footerInformation, langInit, translations[langInit]?.defaultFooterInfo || '')
+  );
+
+  const defaultSubject = subjectMap[langInit] || translations[langInit]?.defaultSubject || '';
+  const defaultHeader = headerMap[langInit] || `<p>${translations[langInit]?.intro || ''}</p>`;
+  const defaultFooter = footerMap[langInit] || translations[langInit]?.defaultFooterInfo || '';
   const defaultTableColor = initialData?.tableColor || '#1f4163';
 
   // React Hook Form
@@ -227,7 +380,6 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     resolver: zodResolver(documentTemplateSchema),
     defaultValues: {
       name: initialData?.name ?? '',
-      language: langInit,
       subject: defaultSubject,
       headerInformation: defaultHeader,
       footerInformation: defaultFooter,
@@ -238,13 +390,12 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     },
   });
 
-  const subject = watch('subject');
   const tableColor = watch('tableColor');
   const personSigner = watch('personSigner');
-  const language = watch('language');
 
-  const currentLang = (language === 'en' ? 'en' : 'id') as 'id' | 'en';
-  const t = translations[currentLang];
+  const previewLang = editingLang;
+  const docPreview = DOCUMENT_PREVIEW_TRANSLATIONS[editingLang] || DOCUMENT_PREVIEW_TRANSLATIONS.id;
+  const t = docPreview;
 
   // Active Tab for sidebar controls
   const [activeTab, setActiveTab] = useState<'info' | 'text' | 'media'>('info');
@@ -272,7 +423,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
   const [signatures, setSignatures] = useState<SignatureBlock[]>([
     {
       id: 'sig-primary',
-      label: translations[langInit].closing,
+      label: translations[langInit]?.closing || 'Hormat kami,',
       signerName: initialData?.personSigner ?? 'Zaifudin Yukhri',
       signatureUrl: initialData?.personSignature ? getObjectStorageUrl(initialData.personSignature) : null,
       x: 520,
@@ -307,76 +458,41 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     extensions: [StarterKit],
     content: defaultHeader,
     immediatelyRender: false,
-    onUpdate: ({ editor: next }: { editor: Editor }) =>
-      setValue('headerInformation', next.getHTML(), { shouldDirty: true, shouldValidate: true }),
+    onUpdate: ({ editor: next }: { editor: Editor }) => {
+      const html = next.getHTML();
+      setHeaderMap((prev) => ({ ...prev, [editingLang]: html }));
+      setValue('headerInformation', html, { shouldDirty: true, shouldValidate: true });
+    },
   });
-
-  useEffect(() => {
-    if (headerEditor && initialData?.headerInformation) {
-      headerEditor.commands.setContent(initialData.headerInformation);
-    }
-  }, [headerEditor, initialData?.headerInformation]);
 
   const footerEditor = useEditor({
     extensions: [StarterKit],
     content: defaultFooter,
     immediatelyRender: false,
-    onUpdate: ({ editor: next }: { editor: Editor }) =>
-      setValue('footerInformation', next.getHTML(), { shouldDirty: true, shouldValidate: true }),
+    onUpdate: ({ editor: next }: { editor: Editor }) => {
+      const html = next.getHTML();
+      setFooterMap((prev) => ({ ...prev, [editingLang]: html }));
+      setValue('footerInformation', html, { shouldDirty: true, shouldValidate: true });
+    },
   });
 
-  useEffect(() => {
-    if (footerEditor && initialData?.footerInformation) {
-      footerEditor.commands.setContent(initialData.footerInformation);
-    }
-  }, [footerEditor, initialData?.footerInformation]);
+  const handleSwitchEditingLang = (newLang: DocumentTemplateLanguageCode) => {
+    if (newLang === editingLang) return;
+    const curHeader = headerEditor?.getHTML() || '';
+    const curFooter = footerEditor?.getHTML() || '';
+    setHeaderMap((prev) => ({ ...prev, [editingLang]: curHeader }));
+    setFooterMap((prev) => ({ ...prev, [editingLang]: curFooter }));
 
-  // Language auto-defaults update
-  const prevLanguageRef = useRef(language);
-  useEffect(() => {
-    const prevLang = prevLanguageRef.current;
-    if (prevLang && prevLang !== language) {
-      const currentSubject = watch('subject');
-      const currentHeader = watch('headerInformation');
-      const currentFooter = watch('footerInformation');
+    setEditingLang(newLang);
 
-      const oldDefaults = translations[prevLang as 'id' | 'en'];
-      const newDefaults = translations[language as 'id' | 'en'];
-
-      if (currentSubject === oldDefaults.defaultSubject || !currentSubject) {
-        setValue('subject', newDefaults.defaultSubject, { shouldValidate: true });
-      }
-
-      const normalizedHeader = currentHeader ? currentHeader.replace(/<[^>]*>/g, '').trim() : '';
-      const normalizedOldHeader = oldDefaults.intro.trim();
-      if (normalizedHeader === normalizedOldHeader || !currentHeader) {
-        const newHeader = `<p>${newDefaults.intro}</p>`;
-        setValue('headerInformation', newHeader, { shouldValidate: true });
-        headerEditor?.commands.setContent(newHeader);
-      }
-
-      const normalizedCurrent = currentFooter ? currentFooter.replace(/<[^>]*>/g, '').trim() : '';
-      const normalizedOldDefault = oldDefaults.defaultFooterInfo
-        .replace(/<[^>]*>/g, '')
-        .trim()
-        .replace(/\n/g, ' ');
-
-      if (
-        normalizedCurrent === normalizedOldDefault ||
-        normalizedCurrent === oldDefaults.defaultFooterInfo.trim() ||
-        !currentFooter
-      ) {
-        setValue('footerInformation', newDefaults.defaultFooterInfo, { shouldValidate: true });
-        footerEditor?.commands.setContent(newDefaults.defaultFooterInfo);
-      }
-
-      // Update primary signature label
-      setSignatures((prev) =>
-        prev.map((sig, idx) => (idx === 0 ? { ...sig, label: newDefaults.closing } : sig))
-      );
-    }
-    prevLanguageRef.current = language;
-  }, [language, setValue, headerEditor, footerEditor, watch]);
+    const nextHeader = headerMap[newLang] || `<p>${translations[newLang]?.intro || ''}</p>`;
+    const nextFooter = footerMap[newLang] ?? (translations[newLang]?.defaultFooterInfo || '');
+    headerEditor?.commands.setContent(nextHeader);
+    footerEditor?.commands.setContent(nextFooter);
+    setValue('subject', subjectMap[newLang] || '', { shouldValidate: true });
+    setValue('headerInformation', nextHeader, { shouldValidate: true });
+    setValue('footerInformation', nextFooter, { shouldValidate: true });
+  };
 
   // File Preview Helper
   const fileUrl = (file: File | null, setPreview: (url: string | null) => void) => {
@@ -645,14 +761,55 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     window.print();
   };
 
-  // Form submission
+  // Form submission with multilingual smart-merge
   const submit = (values: DocumentTemplateFormValues) => {
-    onSubmit(values);
+    const curHeader = headerEditor?.getHTML() || '';
+    const curFooter = footerEditor?.getHTML() || '';
+    const finalHeader = { ...headerMap, [editingLang]: curHeader };
+    const finalFooter = { ...footerMap, [editingLang]: curFooter };
+    const finalSubject = { ...subjectMap };
+
+    // Pastikan fallback 'id' tidak kosong
+    if (!finalSubject['id']) {
+      finalSubject['id'] = translations.id?.defaultSubject || 'Invoice';
+    }
+    if (!finalHeader['id']) {
+      finalHeader['id'] = `<p>${translations.id?.intro || ''}</p>`;
+    }
+    if (!finalFooter['id']) {
+      finalFooter['id'] = translations.id?.defaultFooterInfo || '';
+    }
+
+    const cleanMap = (m: Record<string, string>) => {
+      const res: Record<string, string> = {};
+      Object.entries(m).forEach(([k, v]) => {
+        if (typeof v === 'string' && v.trim()) res[k] = v;
+      });
+      return res;
+    };
+
+    onSubmit({
+      ...values,
+      subject: cleanMap(finalSubject),
+      headerInformation: cleanMap(finalHeader),
+      footerInformation: cleanMap(finalFooter),
+    });
   };
 
-  // Header and Footer HTML for live rendering
-  const headerHtml = headerEditor?.getHTML() || defaultHeader;
-  const footerHtml = footerEditor?.getHTML() || defaultFooter;
+  // Live rendering variables for active preview
+  const activeSubject =
+    subjectMap[editingLang] ||
+    translations[editingLang]?.defaultSubject ||
+    translations.id?.defaultSubject ||
+    '';
+  const headerHtml =
+    editingLang === previewLang && headerEditor
+      ? headerEditor.getHTML()
+      : (headerMap[previewLang] || `<p>${translations[previewLang]?.intro || ''}</p>`);
+  const footerHtml =
+    editingLang === previewLang && footerEditor
+      ? footerEditor.getHTML()
+      : (footerMap[previewLang] || translations[previewLang]?.defaultFooterInfo || '');
 
   return (
     <form onSubmit={handleSubmit(submit)} className="space-y-6">
@@ -683,55 +840,31 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
           >
             <TabsList className="grid w-full grid-cols-3 mb-4">
               <TabsTrigger value="info" className="text-xs">
-                {t.tabInfo}
+                {UI_TEXT.tabInfo}
               </TabsTrigger>
               <TabsTrigger value="text" className="text-xs">
-                {t.tabText}
+                {UI_TEXT.tabText}
               </TabsTrigger>
               <TabsTrigger value="media" className="text-xs">
-                {t.tabMedia}
+                {UI_TEXT.tabMedia}
               </TabsTrigger>
             </TabsList>
 
             {/* TAB 1: INFORMASI & DESAIN */}
             <TabsContent value="info" className="space-y-4 focus-visible:outline-none">
               <div>
-                <Label htmlFor="name">{t.nameLabel}</Label>
+                <Label htmlFor="name">{UI_TEXT.nameLabel}</Label>
                 <Input
                   id="name"
                   {...register('name')}
-                  placeholder={t.nameLabel}
+                  placeholder={UI_TEXT.namePlaceholder}
                   className="mt-1"
                 />
                 {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
               </div>
 
               <div>
-                <Label>{t.languageLabel}</Label>
-                <Select
-                  value={language}
-                  onValueChange={(value: 'id' | 'en') =>
-                    setValue('language', value, { shouldValidate: true })
-                  }
-                >
-                  <SelectTrigger className="mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="id">Bahasa Indonesia</SelectItem>
-                    <SelectItem value="en">English</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="subject">{t.subjectFieldLabel}</Label>
-                <Input id="subject" {...register('subject')} className="mt-1" />
-                {errors.subject && <p className="mt-1 text-xs text-red-600">{errors.subject.message}</p>}
-              </div>
-
-              <div>
-                <Label htmlFor="table-color">{t.tableColorLabel}</Label>
+                <Label htmlFor="table-color">{UI_TEXT.tableColorLabel}</Label>
                 <div className="mt-1 flex items-center gap-2">
                   <input
                     id="table-color"
@@ -756,12 +889,12 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
               </div>
 
               <div>
-                <Label htmlFor="personSigner">{t.signerLabel}</Label>
+                <Label htmlFor="personSigner">{UI_TEXT.signerLabel}</Label>
                 <Input
                   id="personSigner"
                   {...register('personSigner')}
                   className="mt-1"
-                  placeholder="Nama penandatangan"
+                  placeholder={UI_TEXT.signerPlaceholder}
                 />
                 {errors.personSigner && (
                   <p className="mt-1 text-xs text-red-600">{errors.personSigner.message}</p>
@@ -769,7 +902,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
               </div>
 
               <div>
-                <Label htmlFor="person-signature">{t.signatureLabel}</Label>
+                <Label htmlFor="person-signature">{UI_TEXT.signatureLabel}</Label>
                 <FileInput
                   id="person-signature"
                   accept="image/png,image/jpeg"
@@ -780,11 +913,11 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                   }}
                   className="mt-1"
                 />
-                <p className="mt-1 text-xs text-slate-500">{t.signatureHint}</p>
+                <p className="mt-1 text-xs text-slate-500">{UI_TEXT.signatureHint}</p>
               </div>
 
               <div>
-                <Label>{t.documentLabel}</Label>
+                <Label>{UI_TEXT.documentLabel}</Label>
                 <FileInput
                   id="document-template"
                   accept="image/png,image/jpeg"
@@ -795,7 +928,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                   }}
                   className="mt-1"
                 />
-                <p className="mt-1 text-xs text-slate-500">{t.documentHint}</p>
+                <p className="mt-1 text-xs text-slate-500">{UI_TEXT.documentHint}</p>
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
@@ -807,42 +940,115 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                   className="gap-1.5 text-xs text-slate-600 w-full"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset Posisi Tata Letak ke Standar
+                  {UI_TEXT.resetLayout}
                 </Button>
               </div>
             </TabsContent>
 
-            {/* TAB 2: KONTEN TEKS */}
+            {/* TAB 2: KONTEN TEKS MULTILINGUAL */}
             <TabsContent value="text" className="space-y-4 focus-visible:outline-none">
+              {/* Multilingual Language Tabs */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-800">
+                    {UI_TEXT.selectLangLabel}
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    {UI_TEXT.activeLangLabel} <strong className="text-blue-700 uppercase font-mono">{editingLang}</strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  {LANGUAGE_OPTIONS.map((opt) => {
+                    const isFilled = Boolean(
+                      subjectMap[opt.code]?.trim() ||
+                      (headerMap[opt.code] && headerMap[opt.code] !== '<p></p>') ||
+                      (footerMap[opt.code] && footerMap[opt.code] !== '<p></p>')
+                    );
+                    const isSelected = editingLang === opt.code;
+
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => handleSwitchEditingLang(opt.code)}
+                        className={cn(
+                          'flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border font-medium transition-all whitespace-nowrap cursor-pointer',
+                          isSelected
+                            ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        )}
+                      >
+                        <span>{opt.flag}</span>
+                        <span>{opt.code.toUpperCase()}</span>
+                        {isFilled && (
+                          <span
+                            className={cn(
+                              'h-1.5 w-1.5 rounded-full',
+                              isSelected ? 'bg-emerald-300' : 'bg-emerald-500'
+                            )}
+                            title="Konten terisi"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <Label>{t.headerInformationLabel}</Label>
-                  <span className="text-[10px] text-slate-400">Teks Pengantar</span>
+                  <Label htmlFor="multilingual-subject">
+                    {UI_TEXT.subjectFieldLabel} ({LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.flag}{' '}
+                    {LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.nativeName})
+                  </Label>
+                  <span className="text-[10px] text-slate-400">{UI_TEXT.subjectFieldHelp}</span>
                 </div>
-                <p className="text-xs text-slate-500 mb-2">{t.headerInformationHint}</p>
+                <Input
+                  id="multilingual-subject"
+                  value={subjectMap[editingLang] ?? ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSubjectMap((prev) => ({ ...prev, [editingLang]: val }));
+                    setValue('subject', val, { shouldValidate: true });
+                  }}
+                  placeholder={docPreview.defaultSubject}
+                  className="mt-1"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <Label>
+                    {UI_TEXT.headerInformationLabel} ({LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.flag}{' '}
+                    {LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.nativeName})
+                  </Label>
+                  <span className="text-[10px] text-slate-400">{UI_TEXT.headerInformationHelp}</span>
+                </div>
+                <p className="text-xs text-slate-500 mb-2">{UI_TEXT.headerInformationHint}</p>
                 <EditorToolbar editor={headerEditor} />
                 <div className="mt-2 min-h-[90px] rounded-md border border-slate-200 bg-white p-2.5 text-xs">
                   <EditorContent editor={headerEditor} className="prose prose-xs max-w-none" />
                 </div>
                 {errors.headerInformation && (
-                  <p className="mt-1 text-xs text-red-600">{errors.headerInformation.message}</p>
+                  <p className="mt-1 text-xs text-red-600">{errors.headerInformation.message as string}</p>
                 )}
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <Label>{t.paymentInfo}</Label>
-                  <span className="text-[10px] text-slate-400">Teks Penutup</span>
+                  <Label>
+                    {UI_TEXT.paymentInfoLabel} ({LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.flag}{' '}
+                    {LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.nativeName})
+                  </Label>
+                  <span className="text-[10px] text-slate-400">{UI_TEXT.paymentInfoHelp}</span>
                 </div>
-                <p className="text-xs text-slate-500 mb-2">
-                  Informasi nomor rekening atau instruksi pembayaran dokumen.
-                </p>
+                <p className="text-xs text-slate-500 mb-2">{UI_TEXT.paymentInfoHint}</p>
                 <EditorToolbar editor={footerEditor} />
                 <div className="mt-2 min-h-[90px] rounded-md border border-slate-200 bg-white p-2.5 text-xs">
                   <EditorContent editor={footerEditor} className="prose prose-xs max-w-none" />
                 </div>
                 {errors.footerInformation && (
-                  <p className="mt-1 text-xs text-red-600">{errors.footerInformation.message}</p>
+                  <p className="mt-1 text-xs text-red-600">{errors.footerInformation.message as string}</p>
                 )}
               </div>
 
@@ -851,7 +1057,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                     <Type className="h-4 w-4 text-blue-600" />
-                    Blok Teks Bebas ({textBlocks.length})
+                    {UI_TEXT.textBlocksLabel} ({textBlocks.length})
                   </span>
                   <Button
                     type="button"
@@ -861,7 +1067,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                     className="h-7 text-xs gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
                   >
                     <Plus className="h-3 w-3" />
-                    Tambah Blok Teks
+                    {UI_TEXT.addTextBlock}
                   </Button>
                 </div>
 
@@ -1007,7 +1213,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
               <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-800">
-                    Tata Letak Tanda Tangan ({signatures.length})
+                    {UI_TEXT.signaturesLabel} ({signatures.length})
                   </span>
                   <Button
                     type="button"
@@ -1017,7 +1223,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                     className="h-7 text-xs gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
                   >
                     <Plus className="h-3 w-3" />
-                    Tambah TTD
+                    {UI_TEXT.addSignature}
                   </Button>
                 </div>
 
@@ -1110,7 +1316,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                     <ImageIcon className="h-4 w-4 text-emerald-600" />
-                    Stempel & Gambar ({imageBlocks.length})
+                    {UI_TEXT.imagesLabel} ({imageBlocks.length})
                   </span>
                   <Button
                     type="button"
@@ -1120,7 +1326,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                     className="h-7 text-xs gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                   >
                     <Plus className="h-3 w-3" />
-                    Tambah Gambar
+                    {UI_TEXT.addImage}
                   </Button>
                 </div>
 
@@ -1199,14 +1405,14 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
           <div className="pt-4 border-t border-slate-200 flex flex-col gap-2">
             <div className="flex gap-2">
               <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
-                {t.cancel}
+                {UI_TEXT.cancel}
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
                 className="flex-1 bg-[#1e3a5f] hover:bg-[#152e4d] text-white"
               >
-                {isSubmitting ? t.saving : t.save}
+                {isSubmitting ? UI_TEXT.saving : UI_TEXT.save}
               </Button>
             </div>
           </div>
@@ -1357,9 +1563,9 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                     <div className="flex items-start justify-between gap-4 text-xs">
                       <div>
                         <p>{t.invoiceNumber}: <strong>INV/2026/0001</strong></p>
-                        <p>{t.subjectLabel}: <strong>{subject || '-'}</strong></p>
-                        <p>{t.toLabel}: Customer Dummy</p>
-                        <p>{language === 'en' ? 'Sheet' : 'Lembar'}: <strong>1</strong></p>
+                        <p>{t.subjectLabel}: <strong>{activeSubject || '-'}</strong></p>
+                        <p>{t.toLabel}: {t.customerDummy || 'Customer Dummy'}</p>
+                        <p>{t.sheetLabel || 'Lembar'}: <strong>1</strong></p>
                       </div>
                       <p className="text-slate-600">{t.dateLabel}</p>
                     </div>
@@ -1367,7 +1573,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                       className="mt-4 text-center text-lg font-bold tracking-widest uppercase"
                       style={{ color: tableColor }}
                     >
-                      {subject || t.fallbackSubject}
+                      {activeSubject || t.fallbackSubject}
                     </h1>
                   </header>
                 </div>

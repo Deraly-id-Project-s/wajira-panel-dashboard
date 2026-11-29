@@ -3,6 +3,7 @@ import { Check, FileText, Loader2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getObjectStorageUrl } from '@/components/ui/storage-image';
 import { useDocumentTemplates } from '@/hooks/useDocumentTemplate';
+import { getLocalizedContent } from '@/services/document-template.service';
 import { cn } from '@/lib/utils';
 
 const EMPTY_VALUE = '__none__';
@@ -100,7 +101,7 @@ export function DocumentTemplateSelect({
               </div>
               <div className="space-y-1 p-3">
                 <p className="truncate text-sm font-semibold text-slate-900">{template.name}</p>
-                <p className="truncate text-xs text-slate-500">{template.subject || 'Tanpa subject'}</p>
+                <p className="truncate text-xs text-slate-500">{getLocalizedContent(template.subject) || 'Tanpa subject'}</p>
               </div>
             </button>
           );

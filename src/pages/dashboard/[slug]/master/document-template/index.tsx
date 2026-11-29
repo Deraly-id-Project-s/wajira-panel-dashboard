@@ -6,6 +6,13 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { SearchPagination } from '@/components/ui/search-pagination';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { DocumentTemplateTable } from '@/components/features/document-template/DocumentTemplateTable';
 import { useDeleteDocumentTemplate, useDocumentTemplates } from '@/hooks/useDocumentTemplate';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
@@ -16,8 +23,11 @@ export default function DocumentTemplateListPage() {
   const router = useRouter();
   const slug = String(router.query.slug ?? '');
   const { hasPermission } = usePermissionGuard();
-  const { page, perPage, search, setPage, setPerPage, setSearch, updateQuery } = useQueryParamsTable({ defaultPerPage: 25 });
+  const { page, perPage, search, getParam, setPage, setPerPage, setSearch, updateQuery } =
+    useQueryParamsTable({ defaultPerPage: 25 });
   const [searchInput, setSearchInput] = useState(search);
+
+  const defaultFilter = getParam('is_default', 'all');
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -28,7 +38,12 @@ export default function DocumentTemplateListPage() {
     return () => window.clearTimeout(timeout);
   }, [searchInput, search, setSearch]);
 
-  const { data, isLoading } = useDocumentTemplates({ page, perPage, search });
+  const { data, isLoading } = useDocumentTemplates({
+    page,
+    perPage,
+    search,
+    is_default: defaultFilter !== 'all' ? (defaultFilter === 'true') : undefined,
+  });
   const deleteMutation = useDeleteDocumentTemplate();
   const canCreate = hasPermission('master-data:create');
   const canEdit = hasPermission('master-data:edit');
@@ -38,7 +53,12 @@ export default function DocumentTemplateListPage() {
   const goEdit = (item: DocumentTemplate) => { if (canEdit) void router.push(`/dashboard/${slug}/master/document-template/${item.id}/edit`); };
   const remove = async (item: DocumentTemplate) => {
     if (!canDelete || !window.confirm(`Hapus dokumen template ${item.name}?`)) return;
-    try { await deleteMutation.mutateAsync(item.id); toast.success('Dokumen template berhasil dihapus'); } catch (error: any) { toast.error(error?.message ?? 'Gagal menghapus dokumen template'); }
+    try {
+      await deleteMutation.mutateAsync(item.id);
+      toast.success('Dokumen template berhasil dihapus');
+    } catch (error: any) {
+      toast.error(error?.message ?? 'Gagal menghapus dokumen template');
+    }
   };
 
   return (
@@ -55,8 +75,25 @@ export default function DocumentTemplateListPage() {
         <SearchPagination
           searchValue={searchInput}
           onSearchChange={setSearchInput}
-          searchPlaceholder="Cari dokumen template"
+          searchPlaceholder="Cari nama, subjek, atau penandatangan..."
           searchAriaLabel="Cari dokumen template"
+          filters={
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <Select
+                value={defaultFilter}
+                onValueChange={(val) => updateQuery({ is_default: val === 'all' ? undefined : val, page: 1 })}
+              >
+                <SelectTrigger className="w-full sm:w-[170px] bg-white">
+                  <SelectValue placeholder="Semua Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Status</SelectItem>
+                  <SelectItem value="true">Template Default</SelectItem>
+                  <SelectItem value="false">Non-Default</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          }
           page={page}
           perPage={perPage}
           total={data?.meta.total}
@@ -65,13 +102,13 @@ export default function DocumentTemplateListPage() {
           onPerPageChange={setPerPage}
           actions={
             <>
-              {search && (
+              {(search || defaultFilter !== 'all') && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
                     setSearchInput('');
-                    updateQuery({ search: undefined, page: 1 });
+                    updateQuery({ search: undefined, is_default: undefined, page: 1 });
                   }}
                   className="rounded-md border-slate-200 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer h-9 text-xs px-3"
                 >

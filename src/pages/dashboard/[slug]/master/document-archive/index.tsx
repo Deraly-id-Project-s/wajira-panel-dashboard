@@ -12,14 +12,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { DocumentArchiveTable } from '@/components/features/document-archive/DocumentArchiveTable';
+import { DocumentArchiveStorageWidget } from '@/components/features/document-archive/DocumentArchiveStorageWidget';
 import { DocumentArchiveFormDialog } from '@/components/features/document-archive/DocumentArchiveFormDialog';
 import { DocumentArchiveDetailDialog } from '@/components/features/document-archive/DocumentArchiveDetailDialog';
 import { DocumentArchiveUpdateFileDialog } from '@/components/features/document-archive/DocumentArchiveUpdateFileDialog';
 import {
+  useBulkDeleteDocumentArchive,
   useCreateDocumentArchive,
   useDeleteDocumentArchive,
   useDocumentArchives,
+  useDocumentArchiveStorageInfo,
   useUpdateArchiveFile,
   useUpdateDocumentArchive,
 } from '@/hooks/useDocumentArchive';
@@ -43,11 +56,13 @@ export default function DocumentArchiveListPage() {
   const typeFilter = getParam('type', 'all');
   const formatFilter = getParam('format', 'all');
 
-  // Dialog states
+  // Dialog & selection states
   const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DocumentArchive | null>(null);
   const [detailItem, setDetailItem] = useState<DocumentArchive | null>(null);
   const [updateFileItem, setUpdateFileItem] = useState<DocumentArchive | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
 
   // API mutations & queries
   const { data, isLoading } = useDocumentArchives({
@@ -58,10 +73,13 @@ export default function DocumentArchiveListPage() {
     format: formatFilter !== 'all' ? formatFilter : undefined,
   });
 
+  const { data: storageInfo, isLoading: isStorageLoading } = useDocumentArchiveStorageInfo();
+
   const createMutation = useCreateDocumentArchive();
   const updateMutation = useUpdateDocumentArchive();
   const updateFileMutation = useUpdateArchiveFile();
   const deleteMutation = useDeleteDocumentArchive();
+  const bulkDeleteMutation = useBulkDeleteDocumentArchive();
 
   const canCreate = hasPermission(['document-archive:create', 'master-data:create']) || hasPermission('master-data:create');
   const canEdit = hasPermission(['document-archive:edit', 'master-data:edit']) || hasPermission('master-data:edit');
@@ -113,9 +131,27 @@ export default function DocumentArchiveListPage() {
     if (!canDelete || !window.confirm(`Hapus arsip dokumen ${item.name}?`)) return;
     try {
       await deleteMutation.mutateAsync(item.id);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(String(item.id));
+        return next;
+      });
       toast.success('Arsip dokumen berhasil dihapus');
     } catch (error: any) {
       toast.error(error?.message ?? 'Gagal menghapus arsip dokumen');
+    }
+  };
+
+  const handleBulkDeleteConfirm = async () => {
+    if (!canDelete || selectedIds.size === 0) return;
+    try {
+      const ids = Array.from(selectedIds);
+      await bulkDeleteMutation.mutateAsync(ids);
+      toast.success(`${ids.length} arsip dokumen berhasil dihapus`);
+      setSelectedIds(new Set());
+      setBulkDeleteDialogOpen(false);
+    } catch (error: any) {
+      toast.error(error?.message ?? 'Gagal menghapus dokumen terpilih');
     }
   };
 
@@ -139,11 +175,18 @@ export default function DocumentArchiveListPage() {
           }
         />
 
+        {/* Widget / Card Statistik Storage & Format Dokumen */}
+        <DocumentArchiveStorageWidget
+          storageInfo={storageInfo}
+          isLoading={isStorageLoading}
+        />
+
         <SearchPagination
           searchValue={searchInput}
           onSearchChange={(val) => {
             setSearchInput(val);
             setSearch(val.trim());
+            setSelectedIds(new Set());
           }}
           searchPlaceholder="Cari nama, kode, atau catatan arsip..."
           searchAriaLabel="Cari arsip dokumen"
@@ -151,7 +194,10 @@ export default function DocumentArchiveListPage() {
             <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <Select
                 value={typeFilter}
-                onValueChange={(val) => updateQuery({ type: val === 'all' ? undefined : val, page: 1 })}
+                onValueChange={(val) => {
+                  setSelectedIds(new Set());
+                  updateQuery({ type: val === 'all' ? undefined : val, page: 1 });
+                }}
               >
                 <SelectTrigger className="w-full sm:w-[170px] bg-white">
                   <SelectValue placeholder="Semua Tipe" />
@@ -168,7 +214,10 @@ export default function DocumentArchiveListPage() {
 
               <Select
                 value={formatFilter}
-                onValueChange={(val) => updateQuery({ format: val === 'all' ? undefined : val, page: 1 })}
+                onValueChange={(val) => {
+                  setSelectedIds(new Set());
+                  updateQuery({ format: val === 'all' ? undefined : val, page: 1 });
+                }}
               >
                 <SelectTrigger className="w-full sm:w-[140px] bg-white">
                   <SelectValue placeholder="Semua Format" />
@@ -185,18 +234,28 @@ export default function DocumentArchiveListPage() {
           perPage={perPage}
           total={data?.meta.total}
           lastPage={data?.meta.lastPage}
-          onPageChange={setPage}
-          onPerPageChange={setPerPage}
+          onPageChange={(p) => {
+            setSelectedIds(new Set());
+            setPage(p);
+          }}
+          onPerPageChange={(pp) => {
+            setSelectedIds(new Set());
+            setPerPage(pp);
+          }}
         >
           <DocumentArchiveTable
             data={data?.data ?? []}
-            loading={isLoading || deleteMutation.isPending}
+            loading={isLoading || deleteMutation.isPending || bulkDeleteMutation.isPending}
             canEdit={canEdit}
             canDelete={canDelete}
             onDetail={(item) => setDetailItem(item)}
             onEdit={handleOpenEdit}
             onUpdateFile={(item) => setUpdateFileItem(item)}
             onDelete={handleDelete}
+            selectedIds={selectedIds}
+            onSelectedIdsChange={setSelectedIds}
+            onBulkDelete={() => setBulkDeleteDialogOpen(true)}
+            isBulkDeleting={bulkDeleteMutation.isPending}
           />
         </SearchPagination>
 
@@ -232,6 +291,31 @@ export default function DocumentArchiveListPage() {
           onSubmit={handleUpdateFileSubmit}
           isSubmitting={updateFileMutation.isPending}
         />
+
+        {/* Modal Konfirmasi Hapus Data Terpilih */}
+        <AlertDialog open={bulkDeleteDialogOpen} onOpenChange={setBulkDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Hapus Dokumen Terpilih?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Apakah Anda yakin ingin menghapus {selectedIds.size} dokumen terpilih? Tindakan ini akan menghapus arsip dokumen yang dipilih secara permanen.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={bulkDeleteMutation.isPending}>Batal</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleBulkDeleteConfirm();
+                }}
+                disabled={bulkDeleteMutation.isPending}
+                className="bg-rose-600 hover:bg-rose-700 text-white"
+              >
+                {bulkDeleteMutation.isPending ? 'Menghapus...' : 'Ya, Hapus'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </DashboardLayout>
   );

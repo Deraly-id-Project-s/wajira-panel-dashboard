@@ -1,18 +1,103 @@
-import type { DocumentTemplate, DocumentTemplateListParams, DocumentTemplateListResponse, DocumentTemplatePayload } from '@/@types/document-template.types';
+import type {
+  DocumentTemplate,
+  DocumentTemplateListParams,
+  DocumentTemplateListResponse,
+  DocumentTemplatePayload,
+  DocumentTemplateSupportedLanguage,
+} from '@/@types/document-template.types';
 import { apiClient } from '@/lib/api/client';
 import { buildLaravelPaginationQuery } from '@/lib/api/pagination';
 import { ApiResponseError, ensureSuccess, LaravelApiResponse, toPaginatedResult } from '@/lib/api/response';
 
 const basePath = '/wapi/other/document-template';
 
-const mapDocumentTemplate = (item: any): DocumentTemplate => ({
+export const SUPPORTED_DOCUMENT_TEMPLATE_LANGUAGES: DocumentTemplateSupportedLanguage[] = [
+  { code: 'id', name: 'Indonesian', native_name: 'Bahasa Indonesia', alias: 'id' },
+  { code: 'en', name: 'English', native_name: 'English', alias: 'en' },
+  { code: 'zh', name: 'Chinese', native_name: '中文 (Zhōngwén)', alias: 'cn' },
+  { code: 'es', name: 'Spanish', native_name: 'Español', alias: 'esp' },
+  { code: 'ja', name: 'Japanese', native_name: '日本語 (Nihongo)', alias: 'jpn' },
+  { code: 'hi', name: 'Hindi', native_name: 'हिन्दी (Hindi / Indian)', alias: 'ind' },
+];
+
+export const normalizeMultilingualField = (val: any): Record<string, string> => {
+  if (!val) return {};
+  if (typeof val === 'object' && val !== null && !Array.isArray(val)) {
+    return val;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+          return parsed;
+        }
+      } catch {
+        // Fallback to plain string below
+      }
+    }
+    return { id: val };
+  }
+  return {};
+};
+
+export const getLocalizedContent = (
+  field: string | Record<string, string> | undefined | null,
+  lang: string = 'id',
+  fallbackLang: string = 'id'
+): string => {
+  if (!field) return '';
+  if (typeof field === 'string') {
+    const trimmed = field.trim();
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed === 'object' && parsed !== null) {
+          return parsed[lang] || parsed[fallbackLang] || Object.values(parsed)[0] || '';
+        }
+      } catch {
+        return field;
+      }
+    }
+    return field;
+  }
+  if (typeof field === 'object' && field !== null) {
+    if (field[lang]) return field[lang];
+    if (field[fallbackLang]) return field[fallbackLang];
+    const firstVal = Object.values(field)[0];
+    return typeof firstVal === 'string' ? firstVal : '';
+  }
+  return '';
+};
+
+export const getAvailableLanguages = (
+  template: DocumentTemplate | null | undefined
+): string[] => {
+  if (!template) return [];
+  const langs = new Set<string>();
+  const addFromMap = (m: any) => {
+    if (m && typeof m === 'object' && !Array.isArray(m)) {
+      Object.entries(m).forEach(([k, v]) => {
+        if (typeof v === 'string' && v.trim()) langs.add(k);
+      });
+    }
+  };
+  addFromMap(template.subject);
+  addFromMap(template.headerInformation);
+  addFromMap(template.footerInformation);
+  return Array.from(langs);
+};
+
+export const mapDocumentTemplate = (item: any): DocumentTemplate => ({
   id: item.id ?? item.uuid,
   uuid: item.uuid,
   name: item.name ?? '',
-  language: item.language ?? 'id',
-  subject: item.subject ?? '',
-  headerInformation: item.header_information ?? item.headerInformation ?? '',
-  footerInformation: item.footer_information ?? item.footerInformation ?? '',
+  isLock: Boolean(item.is_lock ?? item.isLock ?? false),
+  isDefault: Boolean(item.is_default ?? item.isDefault ?? false),
+  subject: normalizeMultilingualField(item.subject),
+  headerInformation: normalizeMultilingualField(item.header_information ?? item.headerInformation),
+  footerInformation: normalizeMultilingualField(item.footer_information ?? item.footerInformation),
   tableColor: item.table_color ?? item.tableColor ?? '#1f4163',
   personSignature: item.person_signature ?? item.personSignature ?? null,
   personSigner: item.person_signer ?? item.personSigner ?? '',
@@ -21,9 +106,26 @@ const mapDocumentTemplate = (item: any): DocumentTemplate => ({
   updatedAt: item.updated_at ?? item.updatedAt,
 });
 
+export const getDocumentTemplateLanguages = async (): Promise<DocumentTemplateSupportedLanguage[]> => {
+  try {
+    const response = await apiClient.get<LaravelApiResponse<DocumentTemplateSupportedLanguage[]>>(
+      `${basePath}/languages`
+    );
+    const data = ensureSuccess(response.data);
+    return Array.isArray(data) ? data : (data?.data ?? SUPPORTED_DOCUMENT_TEMPLATE_LANGUAGES);
+  } catch {
+    return SUPPORTED_DOCUMENT_TEMPLATE_LANGUAGES;
+  }
+};
+
 export const getDocumentTemplates = async (params: DocumentTemplateListParams): Promise<DocumentTemplateListResponse> => {
+  const query: Record<string, any> = {
+    ...buildLaravelPaginationQuery(params),
+    is_default: typeof params.is_default !== 'undefined' ? params.is_default : undefined,
+  };
+
   const response = await apiClient.get<LaravelApiResponse<any>>(basePath, {
-    params: buildLaravelPaginationQuery(params),
+    params: query,
   });
   const data = ensureSuccess(response.data);
   const pagination = data?.data ? data : { ...data, data: data ?? [] };
@@ -35,14 +137,23 @@ export const getDocumentTemplateById = async (id: string | number): Promise<Docu
   return mapDocumentTemplate(ensureSuccess(response.data));
 };
 
+const serializeMultilingual = (val: string | Record<string, string>): string => {
+  if (typeof val === 'object' && val !== null) {
+    return JSON.stringify(val);
+  }
+  return String(val || '');
+};
+
 const toFormData = (payload: DocumentTemplatePayload, method?: 'PUT') => {
   const body = new FormData();
   if (method) body.append('_method', method);
   body.append('name', payload.name);
-  body.append('language', payload.language);
-  body.append('subject', payload.subject);
-  body.append('header_information', payload.headerInformation);
-  body.append('footer_information', payload.footerInformation);
+  if (typeof payload.is_default !== 'undefined') {
+    body.append('is_default', payload.is_default ? '1' : '0');
+  }
+  body.append('subject', serializeMultilingual(payload.subject));
+  body.append('header_information', serializeMultilingual(payload.headerInformation));
+  body.append('footer_information', serializeMultilingual(payload.footerInformation));
   body.append('table_color', payload.tableColor);
   if (payload.personSignature) body.append('person_signature', payload.personSignature);
   body.append('person_signer', payload.personSigner);

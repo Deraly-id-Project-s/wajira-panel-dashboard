@@ -1,8 +1,10 @@
 import type {
+  BulkDeleteArchiveResponse,
   CreateDocumentArchivePayload,
   DocumentArchive,
   DocumentArchiveListParams,
   DocumentArchiveListResponse,
+  DocumentArchiveStorageInfo,
   DocumentArchiveType,
   LatestDocumentNumberResponse,
   UpdateDocumentArchivePayload,
@@ -135,4 +137,21 @@ export const deleteDocumentArchive = async (id: number | string): Promise<void> 
   if (!response.data.status) {
     throw new ApiResponseError(response.data.message ?? 'Gagal menghapus arsip dokumen');
   }
+};
+
+export const bulkDeleteDocumentArchives = async (
+  ids: (number | string)[]
+): Promise<BulkDeleteArchiveResponse> => {
+  const response = await apiClient.post<LaravelApiResponse<BulkDeleteArchiveResponse>>(
+    `${basePath}/bulk-delete`,
+    { ids }
+  );
+  return ensureSuccess(response.data);
+};
+
+export const getDocumentArchiveStorageInfo = async (): Promise<DocumentArchiveStorageInfo> => {
+  const response = await apiClient.get<LaravelApiResponse<DocumentArchiveStorageInfo>>(
+    `${basePath}/storage-information`
+  );
+  return ensureSuccess(response.data);
 };

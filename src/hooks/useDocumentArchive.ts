@@ -6,10 +6,12 @@ import type {
   UpdateDocumentArchivePayload,
 } from '@/@types/document-archive.types';
 import {
+  bulkDeleteDocumentArchives,
   createDocumentArchive,
   deleteDocumentArchive,
   getDocumentArchiveById,
   getDocumentArchives,
+  getDocumentArchiveStorageInfo,
   getLatestDocumentNumber,
   updateArchiveFile,
   updateDocumentArchive,
@@ -73,5 +75,21 @@ export function useDeleteDocumentArchive() {
   return useMutation({
     mutationFn: (id: number | string) => deleteDocumentArchive(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [key] }),
+  });
+}
+
+export function useBulkDeleteDocumentArchive() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: (number | string)[]) => bulkDeleteDocumentArchives(ids),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [key] }),
+  });
+}
+
+export function useDocumentArchiveStorageInfo() {
+  return useQuery({
+    queryKey: [key, 'storage-information'],
+    queryFn: () => getDocumentArchiveStorageInfo(),
+    staleTime: 30 * 1000,
   });
 }

@@ -1,11 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DocumentTemplateListParams, DocumentTemplatePayload } from '@/@types/document-template.types';
-import { createDocumentTemplate, deleteDocumentTemplate, getDocumentTemplateById, getDocumentTemplates, updateDocumentTemplate } from '@/services/document-template.service';
+import {
+  createDocumentTemplate,
+  deleteDocumentTemplate,
+  getDocumentTemplateById,
+  getDocumentTemplateLanguages,
+  getDocumentTemplates,
+  updateDocumentTemplate,
+} from '@/services/document-template.service';
 
 const key = 'document-templates';
 
 export function useDocumentTemplates(params: DocumentTemplateListParams) {
   return useQuery({ queryKey: [key, params], queryFn: () => getDocumentTemplates(params), placeholderData: (previous) => previous });
+}
+
+export function useDocumentTemplateLanguages() {
+  return useQuery({
+    queryKey: [key, 'languages'],
+    queryFn: getDocumentTemplateLanguages,
+    staleTime: 60 * 60 * 1000,
+  });
 }
 
 export function useDocumentTemplate(id: string | number | null) {
