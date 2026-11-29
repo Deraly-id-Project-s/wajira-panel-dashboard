@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { DocumentTemplate } from '@/@types/document-template.types';
 import { getObjectStorageUrl, StorageImage } from '@/components/ui/storage-image';
+import { getAvailableLanguages, getLocalizedContent } from '@/services/document-template.service';
 
 interface Props {
   purchase: UnitTransactionDetail;
@@ -24,7 +25,10 @@ const hexToRgb = (hex: string) => {
   return [0, 2, 4].map((offset) => Number.parseInt(normalized.slice(offset, offset + 2), 16)) as [number, number, number];
 };
 
-const htmlToText = (html?: string) => html?.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '').trim() ?? '';
+const htmlToText = (value?: string | Record<string, string> | null) => {
+  const content = typeof value === 'object' && value !== null ? getLocalizedContent(value, 'id') : (value ?? '');
+  return content.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '').trim();
+};
 
 const formatLongDate = (dateStr?: string, lang?: string) => {
   if (!dateStr) return '-';
@@ -97,8 +101,13 @@ export default function PurchasePrintDocument({
   documentTemplate,
 }: Props) {
   const localPrintRef = useRef<HTMLDivElement>(null);
-  const currentLang = (documentTemplate.language === 'en' ? 'en' : 'id') as 'id' | 'en';
+  const availableLanguages = getAvailableLanguages(documentTemplate);
+  const currentLang = (availableLanguages.includes('en') && !availableLanguages.includes('id') ? 'en' : 'id') as 'id' | 'en';
   const t = translations[currentLang];
+  const { subject: subjectMap, headerInformation: headerMap, footerInformation: footerMap } = documentTemplate;
+  const localizedSubject = getLocalizedContent(subjectMap, currentLang);
+  const localizedHeader = getLocalizedContent(headerMap, currentLang);
+  const localizedFooter = getLocalizedContent(footerMap, currentLang);
 
   const totalBruto = Number(purchase.unit_transaction_bruto_total ?? purchase.unit_transaction_item_bruto_total ?? 0);
   const totalDpp = Number(purchase.unit_transaction_item_total_dpp ?? 0);
@@ -165,7 +174,7 @@ export default function PurchasePrintDocument({
       pdf.text(':', 45, 70);
       pdf.text(lembarValue, 48, 70);
 
-      pdf.text(`Yogyakarta, ${formatLongDate(purchase.created_at, documentTemplate.language)}`, 145, 52);
+      pdf.text(`Yogyakarta, ${formatLongDate(purchase.created_at, currentLang)}`, 145, 52);
 
       pdf.text(t.toLabel, 145, 64);
       pdf.text(`${t.ythSupplier}:`, 145, 69);
@@ -211,14 +220,14 @@ export default function PurchasePrintDocument({
       // Draw Page 1
       await drawLetterhead();
 
-      const page1Subject = (documentTemplate.subject || 'PURCHASE ORDER').toUpperCase();
+      const page1Subject = (localizedSubject || 'PURCHASE ORDER').toUpperCase();
       const page1Lembar = items.length > 5 ? `1 / 2` : '1';
       drawHeaderInfo(page1Subject, page1Lembar);
 
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(9.5);
       pdf.text(t.salutation, 20, 105);
-      const headerText = htmlToText(documentTemplate.headerInformation) || 'Bersama ini kami sampaikan rincian pemesanan/pembelian unit motor dengan detail sebagai berikut:';
+      const headerText = htmlToText(localizedHeader) || 'Bersama ini kami sampaikan rincian pemesanan/pembelian unit motor dengan detail sebagai berikut:';
       pdf.text(pdf.splitTextToSize(headerText, 170), 20, 110);
 
       let tableY = 118;
@@ -281,7 +290,7 @@ export default function PurchasePrintDocument({
 
         // Signatures
         let sigY = tableY + 20;
-        const footerText = htmlToText(documentTemplate.footerInformation);
+        const footerText = htmlToText(localizedFooter);
         if (footerText) {
           pdf.setFont('helvetica', 'normal');
           pdf.text(pdf.splitTextToSize(footerText, 100), 20, sigY);
@@ -314,7 +323,7 @@ export default function PurchasePrintDocument({
         pdf.addPage();
         await drawLetterhead();
 
-        const page2Subject = `${documentTemplate.subject || 'PURCHASE ORDER'} (${t.lampiran})`.toUpperCase();
+        const page2Subject = `${localizedSubject || 'PURCHASE ORDER'} (${t.lampiran})`.toUpperCase();
         const page2Lembar = `2 / 2 (${t.lampiran})`;
         drawHeaderInfo(page2Subject, page2Lembar);
 
@@ -377,7 +386,7 @@ export default function PurchasePrintDocument({
 
         // Signatures on Page 2
         let sigY2 = tableY2 + 20;
-        const footerText = htmlToText(documentTemplate.footerInformation);
+        const footerText = htmlToText(localizedFooter);
         if (footerText) {
           pdf.setFont('helvetica', 'normal');
           pdf.text(pdf.splitTextToSize(footerText, 100), 20, sigY2);
@@ -448,7 +457,7 @@ export default function PurchasePrintDocument({
                     <span className="inline-block w-[28mm]">{t.invoiceNumber}</span>: <strong>{purchase.code}</strong>
                   </div>
                   <div>
-                    <span className="inline-block w-[28mm]">{t.subjectLabel}</span>: {documentTemplate.subject || 'Pemesanan / Pembelian Unit Motor'}
+                    <span className="inline-block w-[28mm]">{t.subjectLabel}</span>: {localizedSubject || 'Pemesanan / Pembelian Unit Motor'}
                   </div>
                   <div>
                     <span className="inline-block w-[28mm]">{t.destinationWarehouse}</span>: {purchase.warehouse?.name || '-'}
@@ -457,7 +466,7 @@ export default function PurchasePrintDocument({
                     <span className="inline-block w-[28mm]">{t.lembar}</span>: <strong>{items.length > 5 ? '1 / 2' : '1'}</strong>
                   </div>
                 </div>
-                <div>Yogyakarta, {formatLongDate(purchase.created_at, documentTemplate.language)}</div>
+                <div>Yogyakarta, {formatLongDate(purchase.created_at, currentLang)}</div>
               </div>
 
               <div className="mt-6 text-[10pt]">
@@ -469,12 +478,12 @@ export default function PurchasePrintDocument({
               </div>
 
               <div className="mt-6 text-center text-[12pt] font-semibold tracking-[0.18em]">
-                <span className="border-b border-slate-900 uppercase">{documentTemplate.subject || 'PURCHASE ORDER'}</span>
+                <span className="border-b border-slate-900 uppercase">{localizedSubject || 'PURCHASE ORDER'}</span>
               </div>
 
               <div className="mt-5 text-[9.5pt]">
                 <p>{t.salutation}</p>
-                <div className="mt-1 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: documentTemplate.headerInformation }} />
+                <div className="mt-1 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: localizedHeader }} />
               </div>
 
               <div className="mt-4 overflow-hidden rounded-[12px] border border-slate-200">
@@ -536,8 +545,8 @@ export default function PurchasePrintDocument({
                 </table>
               </div>
 
-              {items.length <= 5 && documentTemplate.footerInformation && (
-                <div className="mt-4 rounded border border-slate-200 p-3 text-[9pt] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: documentTemplate.footerInformation }} />
+              {items.length <= 5 && localizedFooter && (
+                <div className="mt-4 rounded border border-slate-200 p-3 text-[9pt] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: localizedFooter }} />
               )}
             </div>
 
@@ -579,7 +588,7 @@ export default function PurchasePrintDocument({
                       <span className="inline-block w-[28mm]">{t.invoiceNumber}</span>: <strong>{purchase.code}</strong>
                     </div>
                     <div>
-                      <span className="inline-block w-[28mm]">{t.subjectLabel}</span>: {documentTemplate.subject || 'Pemesanan / Pembelian Unit Motor'} ({t.lampiran})
+                      <span className="inline-block w-[28mm]">{t.subjectLabel}</span>: {localizedSubject || 'Pemesanan / Pembelian Unit Motor'} ({t.lampiran})
                     </div>
                     <div>
                       <span className="inline-block w-[28mm]">{t.destinationWarehouse}</span>: {purchase.warehouse?.name || '-'}
@@ -588,7 +597,7 @@ export default function PurchasePrintDocument({
                       <span className="inline-block w-[28mm]">{t.lembar}</span>: <strong>2 / 2 ({t.lampiran})</strong>
                     </div>
                   </div>
-                  <div>Yogyakarta, {formatLongDate(purchase.created_at, documentTemplate.language)}</div>
+                  <div>Yogyakarta, {formatLongDate(purchase.created_at, currentLang)}</div>
                 </div>
 
                 <div className="mt-6 text-[10pt]">
@@ -600,7 +609,7 @@ export default function PurchasePrintDocument({
                 </div>
 
                 <div className="mt-6 text-center text-[12pt] font-semibold tracking-[0.18em]">
-                  <span className="border-b border-slate-900 uppercase">{documentTemplate.subject || 'PURCHASE ORDER'} ({t.lampiran})</span>
+                  <span className="border-b border-slate-900 uppercase">{localizedSubject || 'PURCHASE ORDER'} ({t.lampiran})</span>
                 </div>
 
                 <div className="mt-5 overflow-hidden rounded-[12px] border border-slate-200">
@@ -658,8 +667,8 @@ export default function PurchasePrintDocument({
                   </table>
                 </div>
 
-                {documentTemplate.footerInformation && (
-                  <div className="mt-4 rounded border border-slate-200 p-3 text-[9pt] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: documentTemplate.footerInformation }} />
+                {localizedFooter && (
+                  <div className="mt-4 rounded border border-slate-200 p-3 text-[9pt] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: localizedFooter }} />
                 )}
               </div>
 

@@ -111,7 +111,7 @@ export const getDocumentTemplateLanguages = async (): Promise<DocumentTemplateSu
     const response = await apiClient.get<LaravelApiResponse<DocumentTemplateSupportedLanguage[]>>(
       `${basePath}/languages`
     );
-    const data = ensureSuccess(response.data);
+    const data = ensureSuccess(response.data) as DocumentTemplateSupportedLanguage[] | { data?: DocumentTemplateSupportedLanguage[] };
     return Array.isArray(data) ? data : (data?.data ?? SUPPORTED_DOCUMENT_TEMPLATE_LANGUAGES);
   } catch {
     return SUPPORTED_DOCUMENT_TEMPLATE_LANGUAGES;

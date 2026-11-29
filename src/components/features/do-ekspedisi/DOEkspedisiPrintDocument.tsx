@@ -2,6 +2,7 @@ import React from 'react';
 import type { DocumentTemplate } from '@/@types/document-template.types';
 import type { DoEkspedisi } from '@/@types/do-ekspedisi.types';
 import { getObjectStorageUrl } from '@/components/ui/storage-image';
+import { getLocalizedContent } from '@/services/document-template.service';
 import { getDoEkspedisiStatusLabel } from './do-ekspedisi-status';
 
 const formatCompactDate = (value: string | Date | null | undefined) => {
@@ -30,8 +31,9 @@ const formatCompactDateTime = (value: string | Date | null | undefined) => {
   }).format(date);
 };
 
-const htmlToPlainText = (value?: string | null) =>
-  (value ?? '')
+const htmlToPlainText = (value?: string | Record<string, string> | null) => {
+  const content = typeof value === 'object' && value !== null ? getLocalizedContent(value, 'id') : (value ?? '');
+  return content
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
     .replace(/<[^>]*>/g, '')
@@ -43,6 +45,7 @@ const htmlToPlainText = (value?: string | null) =>
     .replace(/&#(?:39|x27);/gi, "'")
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+};
 
 const formatCurrency = (value: number | string | null | undefined) =>
   new Intl.NumberFormat('id-ID', {

@@ -7,6 +7,7 @@ import type {
 } from '@/@types/driver-cash-advance.types';
 import { getObjectStorageUrl } from '@/components/ui/storage-image';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
+import { getLocalizedContent } from '@/services/document-template.service';
 
 const formatCompactDate = (value: string | Date | null | undefined) => {
   if (!value) return '-';
@@ -20,8 +21,9 @@ const formatCompactDate = (value: string | Date | null | undefined) => {
   }).format(date);
 };
 
-const htmlToPlainText = (value?: string | null) =>
-  (value ?? '')
+const htmlToPlainText = (value?: string | Record<string, string> | null) => {
+  const content = typeof value === 'object' && value !== null ? getLocalizedContent(value, 'id') : (value ?? '');
+  return content
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
     .replace(/<[^>]*>/g, '')
@@ -33,6 +35,7 @@ const htmlToPlainText = (value?: string | null) =>
     .replace(/&#(?:39|x27);/gi, "'")
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+};
 
 const cashAmount = (history: DriverCashAdvanceBillingHistory, code: string) =>
   history.cashes?.find((cash) => cash.code === code)?.pivot.amount ?? 0;

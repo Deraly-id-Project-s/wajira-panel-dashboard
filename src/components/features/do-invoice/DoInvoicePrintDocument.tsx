@@ -4,13 +4,16 @@ import type { DocumentTemplate } from '@/@types/document-template.types';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { getObjectStorageUrl } from '@/components/ui/storage-image';
 import { formatDate } from '@/lib/utils/format';
+import { getLocalizedContent } from '@/services/document-template.service';
 
-const htmlToPlainText = (value?: string | null) =>
-  (value ?? '')
+const htmlToPlainText = (value?: string | Record<string, string> | null) => {
+  const content = typeof value === 'object' && value !== null ? getLocalizedContent(value, 'id') : (value ?? '');
+  return content
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p>/gi, '\n')
     .replace(/<[^>]*>/g, '')
     .trim();
+};
 
 interface DoInvoicePrintDocumentProps {
   invoice: DoInvoice;

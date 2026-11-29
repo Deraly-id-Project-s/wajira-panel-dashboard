@@ -4,6 +4,7 @@ import type { DocumentTemplate } from '@/@types/document-template.types';
 import type { ProfitLossReportLine } from '@/@types/profit-loss-report.types';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { getObjectStorageUrl } from '@/components/ui/storage-image';
+import { getLocalizedContent } from '@/services/document-template.service';
 import { cn } from '@/lib/utils';
 
 export interface ProfitLossPrintSection {
@@ -72,8 +73,9 @@ const getLineIdentity = (line: ProfitLossReportLine) => ({
 const formatCompactDate = (date: Date) =>
   new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
 
-const htmlToPlainText = (value?: string | null) =>
-  (value ?? '')
+const htmlToPlainText = (value?: string | Record<string, string> | null) => {
+  const content = typeof value === 'object' && value !== null ? getLocalizedContent(value, 'id') : (value ?? '');
+  return content
     .replace(/<br\s*\/?\s*>/gi, '\n')
     .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
     .replace(/<[^>]*>/g, '')
@@ -85,6 +87,7 @@ const htmlToPlainText = (value?: string | null) =>
     .replace(/&#(?:39|x27);/gi, "'")
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+};
 
 const formatAccountingAmount = (value: number, currency: 'idr' | 'usd', deduction = false) => {
   const formatted = currenciesFormat(currency, Math.abs(value));

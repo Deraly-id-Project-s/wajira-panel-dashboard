@@ -58,6 +58,7 @@ import { getObjectStorageUrl } from '@/components/ui/storage-image';
 import { useDocumentTemplates } from '@/hooks/useDocumentTemplate';
 import { useCreateDocumentArchive } from '@/hooks/useDocumentArchive';
 import { getLatestDocumentNumber } from '@/services/document-archive.service';
+import { getLocalizedContent } from '@/services/document-template.service';
 import type { DocumentArchive } from '@/@types/document-archive.types';
 import {
   formatReportArchiveValue,
@@ -337,7 +338,8 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
     const tmpl = templates.find((t) => String(t.id) === templateId);
     if (!tmpl) return;
 
-    if (tmpl.subject) setSubject(tmpl.subject);
+    const localizedSubject = getLocalizedContent(tmpl.subject);
+    if (localizedSubject) setSubject(localizedSubject);
     if (tmpl.tableColor && /^#[0-9a-f]{6}$/i.test(tmpl.tableColor)) {
       setTableColor(tmpl.tableColor);
     }
@@ -361,13 +363,15 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
       );
     }
 
-    if (tmpl.headerInformation && headerEditor) {
-      headerEditor.commands.setContent(tmpl.headerInformation);
-      setHeaderHtml(tmpl.headerInformation);
+    const localizedHeader = getLocalizedContent(tmpl.headerInformation);
+    if (localizedHeader && headerEditor) {
+      headerEditor.commands.setContent(localizedHeader);
+      setHeaderHtml(localizedHeader);
     }
-    if (tmpl.footerInformation && footerEditor) {
-      footerEditor.commands.setContent(tmpl.footerInformation);
-      setFooterHtml(tmpl.footerInformation);
+    const localizedFooter = getLocalizedContent(tmpl.footerInformation);
+    if (localizedFooter && footerEditor) {
+      footerEditor.commands.setContent(localizedFooter);
+      setFooterHtml(localizedFooter);
     }
     toast.success(`Template ${tmpl.name} berhasil diterapkan`);
   };
@@ -1019,7 +1023,7 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
                     <SelectContent>
                       {templates.map((tmpl) => (
                         <SelectItem key={tmpl.id} value={String(tmpl.id)} className="text-xs">
-                          {tmpl.name} ({tmpl.language.toUpperCase()})
+                          {tmpl.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
