@@ -89,7 +89,7 @@ export function DocumentTemplateTable({ data, loading, canEdit, canDelete, onEdi
       accessorKey: 'personSigner',
       cell: (item) => {
         if (item.signers && item.signers.length > 0) {
-          const names = item.signers.map((s) => s.signerName).filter(Boolean);
+          const names = item.signers.map((s) => s.signer_name).filter(Boolean);
           if (names.length > 1) {
             return (
               <div className="flex flex-col text-xs">

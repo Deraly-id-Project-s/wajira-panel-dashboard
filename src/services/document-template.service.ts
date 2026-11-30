@@ -198,9 +198,10 @@ const toFormData = (payload: DocumentTemplatePayload, method?: 'PUT') => {
       body.append(`signers[${index}][signer_name]`, signer.signer_name ?? '');
       body.append(`signers[${index}][signer_type]`, signer.signer_type ?? '');
       body.append(`signers[${index}][signer_order]`, String(signer.signer_order ?? index + 1));
-      if (signer.signature instanceof File) {
-        body.append(`signers[${index}][signature]`, signer.signature);
-      }
+      body.append(
+        `signers[${index}][signature]`,
+        signer.signature instanceof File ? signer.signature : ''
+      );
     });
   }
 

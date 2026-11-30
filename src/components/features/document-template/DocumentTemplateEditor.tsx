@@ -110,6 +110,19 @@ const UI_TEXT = {
   saving: 'Menyimpan Template...',
 };
 
+const SIGNER_TYPE_OPTIONS = [
+  { value: 'signer', label: 'Hormat Kami' },
+  { value: 'verify', label: 'Mengetahui' },
+] as const;
+
+type SignerType = (typeof SIGNER_TYPE_OPTIONS)[number]['value'];
+
+const getSignerType = (value?: string, label?: string): SignerType =>
+  value === 'verify' || /mengetahui|verify/i.test(label ?? '') ? 'verify' : 'signer';
+
+const getSignerTypeLabel = (type: SignerType): string =>
+  SIGNER_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? SIGNER_TYPE_OPTIONS[0].label;
+
 /** Teks konten default & elemen preview dokumen cetak per bahasa */
 const DOCUMENT_PREVIEW_TRANSLATIONS: Record<
   DocumentTemplateLanguageCode,
@@ -381,6 +394,7 @@ export interface EditorSignatureBlock extends SignatureBlock {
   signerDbId?: number | string;
   signatureFile?: File | null;
   scale?: number;
+  signerType?: SignerType;
 }
 
 export interface ScaledCustomTextBlock extends CustomTextBlock {
@@ -760,23 +774,28 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
   // Multiple Signatures Array initialized from initialData?.signers with fallback
   const [signatures, setSignatures] = useState<EditorSignatureBlock[]>(() => {
     if (Array.isArray(initialData?.signers) && initialData.signers.length > 0) {
-      return initialData.signers.map((s, idx) => ({
-        id: s.id ? `sig-${s.id}` : `sig-${Date.now()}-${idx}`,
-        signerDbId: s.id,
-        label: s.signer_type || translations[langInit]?.closing || 'Hormat kami,',
-        signerName: s.signer_name || '',
-        signatureUrl: s.signature ? (typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null) : null,
-        signatureFile: null,
-        x: idx === 0 ? 520 : 80 + idx * 210,
-        y: 920,
-        width: 190,
-        scale: 1,
-      }));
+      return initialData.signers.map((s, idx) => {
+        const signerType = getSignerType(s.signer_type, s.signer_type);
+        return {
+          id: s.id ? `sig-${s.id}` : `sig-${Date.now()}-${idx}`,
+          signerDbId: s.id,
+          signerType,
+          label: getSignerTypeLabel(signerType),
+          signerName: s.signer_name || '',
+          signatureUrl: s.signature ? (typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null) : null,
+          signatureFile: null,
+          x: idx === 0 ? 520 : 80 + idx * 210,
+          y: 920,
+          width: 190,
+          scale: 1,
+        };
+      });
     }
     return [
       {
         id: 'sig-primary',
-        label: translations[langInit]?.closing || 'Hormat kami,',
+        signerType: 'signer' as SignerType,
+        label: getSignerTypeLabel('signer'),
         signerName: initialData?.personSigner ?? 'Zaifudin Yukhri',
         signatureUrl: initialData?.personSignature ? getObjectStorageUrl(initialData.personSignature) : null,
         signatureFile: null,
@@ -1216,7 +1235,8 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
   const handleAddSignature = () => {
     const newSig: EditorSignatureBlock = {
       id: `sig-${Date.now()}`,
-      label: 'Mengetahui,',
+      signerType: 'verify' as SignerType,
+      label: getSignerTypeLabel('verify'),
       signerName: 'Nama Penandatangan Tambahan',
       signatureUrl: null,
       signatureFile: null,
@@ -1431,7 +1451,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     const signersPayload = signatures.map((sig, idx) => ({
       ...(sig.signerDbId ? { id: sig.signerDbId } : {}),
       signer_name: sig.signerName,
-      signer_type: sig.label,
+      signer_type: sig.signerType ?? getSignerType(undefined, sig.label),
       signer_order: idx + 1,
       signature: sig.signatureFile ?? null,
     }));
@@ -2237,17 +2257,31 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-0.5">
-                          <Label className="text-[10px] text-slate-500">Jabatan / Keterangan</Label>
-                          <Input
-                            value={sig.label}
-                            onChange={(e) =>
+                          <Label className="text-[10px] text-slate-500">Jenis Jabatan</Label>
+                          <Select
+                            value={sig.signerType ?? getSignerType(undefined, sig.label)}
+                            onValueChange={(value) => {
+                              const signerType = value as SignerType;
                               setSignatures((prev) =>
-                                prev.map((s) => (s.id === sig.id ? { ...s, label: e.target.value } : s))
-                              )
-                            }
-                            placeholder="Hormat kami,"
-                            className="text-xs h-7"
-                          />
+                                prev.map((s) =>
+                                  s.id === sig.id
+                                    ? { ...s, signerType, label: getSignerTypeLabel(signerType) }
+                                    : s
+                                )
+                              );
+                            }}
+                          >
+                            <SelectTrigger size="sm" className="text-xs">
+                              <SelectValue placeholder="Pilih jenis jabatan" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {SIGNER_TYPE_OPTIONS.map((option) => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                         <div className="space-y-0.5">
                           <Label className="text-[10px] text-slate-500">Nama Penandatangan</Label>
