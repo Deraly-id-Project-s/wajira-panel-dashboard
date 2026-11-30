@@ -54,7 +54,7 @@ export interface DocumentTemplatePayload {
   footerInformation: string | Record<string, string>;
   tableColor: string;
   personSignature?: File | null;
-  personSigner?: string;
+  personSigner?: string | null;
   documentTemplate?: File | null;
   signers?: Array<{
     id?: number | string;
