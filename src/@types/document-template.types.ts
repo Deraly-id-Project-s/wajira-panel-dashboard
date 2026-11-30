@@ -9,6 +9,23 @@ export interface DocumentTemplateSupportedLanguage {
   alias?: string;
 }
 
+export interface DocumentTemplateSigner {
+  id?: number | string;
+  document_template_id?: number | string;
+  signer_name: string;
+  signer_type: string;
+  signature?: string | File | null;
+  signer_order?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface DocumentTemplateAdditionalContent<TLocation = any> {
+  type: 'text' | 'image' | string;
+  content: string;
+  location: TLocation;
+}
+
 export interface DocumentTemplate {
   id: string | number;
   uuid?: string;
@@ -20,8 +37,11 @@ export interface DocumentTemplate {
   footerInformation: Record<string, string>;
   tableColor: string;
   personSignature?: string | null;
-  personSigner: string;
+  personSigner?: string;
   documentTemplate?: string | null;
+  signers?: DocumentTemplateSigner[];
+  additional_contents?: DocumentTemplateAdditionalContent[] | null;
+  additionalContents?: DocumentTemplateAdditionalContent[] | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -34,8 +54,16 @@ export interface DocumentTemplatePayload {
   footerInformation: string | Record<string, string>;
   tableColor: string;
   personSignature?: File | null;
-  personSigner: string;
+  personSigner?: string;
   documentTemplate?: File | null;
+  signers?: Array<{
+    id?: number | string;
+    signer_name: string;
+    signer_type: string;
+    signer_order?: number;
+    signature?: File | string | null;
+  }>;
+  additional_contents?: string | DocumentTemplateAdditionalContent[];
 }
 
 export interface DocumentTemplateListParams extends PaginationParams {

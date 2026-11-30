@@ -349,7 +349,19 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
       setBackgroundUrl(fallbackLetterhead);
     }
 
-    if (tmpl.personSigner || tmpl.personSignature) {
+    if (Array.isArray(tmpl.signers) && tmpl.signers.length > 0) {
+      setSignatures(
+        tmpl.signers.map((s, idx) => ({
+          id: s.id ? `sig-${s.id}` : `sig-${Date.now()}-${idx}`,
+          label: s.signer_type || 'Mengetahui,',
+          signerName: s.signer_name || '',
+          signatureUrl: s.signature ? (typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null) : null,
+          x: idx === 0 ? 520 : 80 + idx * 210,
+          y: 920,
+          width: 190,
+        }))
+      );
+    } else if (tmpl.personSigner || tmpl.personSignature) {
       setSignatures((prev) =>
         prev.map((s, idx) =>
           idx === 0
@@ -361,6 +373,54 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
             : s
         )
       );
+    }
+
+    const rawAdditional = tmpl.additional_contents ?? tmpl.additionalContents;
+    let parsedAdditional: any[] = [];
+    if (Array.isArray(rawAdditional)) {
+      parsedAdditional = rawAdditional;
+    } else if (typeof rawAdditional === 'string') {
+      try {
+        parsedAdditional = JSON.parse(rawAdditional);
+      } catch {}
+    }
+    if (Array.isArray(parsedAdditional) && parsedAdditional.length > 0) {
+      const texts = parsedAdditional.filter((item) => item?.type === 'text');
+      if (texts.length > 0) {
+        setTextBlocks(
+          texts.map((item, idx) => ({
+            id: `text-${Date.now()}-${idx}`,
+            text: item.content || '',
+            x: item.location?.x ?? 60,
+            y: item.location?.y ?? 380,
+            width: item.location?.width ?? 300,
+            fontSize: item.location?.fontSize ?? 9,
+            fontWeight: item.location?.fontWeight ?? 'normal',
+            fontStyle: item.location?.fontStyle ?? 'normal',
+            color: item.location?.color ?? '#334155',
+            textAlign: item.location?.textAlign ?? 'left',
+            border: item.location?.border ?? false,
+          }))
+        );
+      }
+      const images = parsedAdditional.filter((item) => item?.type === 'image');
+      if (images.length > 0) {
+        setImageBlocks(
+          images.map((item, idx) => ({
+            id: `img-${Date.now()}-${idx}`,
+            name: `Gambar #${idx + 1}`,
+            url: item.content
+              ? (item.content.startsWith('data:') || item.content.startsWith('http')
+                  ? item.content
+                  : getObjectStorageUrl(item.content))
+              : '',
+            x: item.location?.x ?? 430,
+            y: item.location?.y ?? 890,
+            width: item.location?.width ?? 130,
+            opacity: item.location?.opacity ?? 0.95,
+          }))
+        );
+      }
     }
 
     const localizedHeader = getLocalizedContent(tmpl.headerInformation);

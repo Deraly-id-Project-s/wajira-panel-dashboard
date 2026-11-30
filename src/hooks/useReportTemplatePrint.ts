@@ -51,8 +51,15 @@ export function useReportTemplatePrint(fallbackBackground?: string) {
       ? getObjectStorageUrl(selectedTemplate.documentTemplate)
       : fallbackBackground;
     const signatureUrl = getObjectStorageUrl(selectedTemplate.personSignature);
+    const signerImageUrls = (selectedTemplate.signers ?? [])
+      .map((s) => (s.signature && typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null))
+      .filter((url): url is string => Boolean(url));
 
-    await Promise.all([waitForImage(backgroundUrl), waitForImage(signatureUrl)]);
+    await Promise.all([
+      waitForImage(backgroundUrl),
+      waitForImage(signatureUrl),
+      ...signerImageUrls.map((url) => waitForImage(url)),
+    ]);
     setIsDialogOpen(false);
     setIsPreparingPrint(false);
 

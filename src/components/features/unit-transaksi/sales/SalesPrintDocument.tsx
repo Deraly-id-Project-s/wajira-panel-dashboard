@@ -56,7 +56,7 @@ const translations = {
     invoiceNumber: 'Nomor Invoice',
     subjectLabel: 'Perihal',
     sourceWarehouse: 'Gudang Asal',
-    salutation: 'Dengan hormat,',
+    salutation: ',',
     toLabel: 'Kepada',
     ythCustomer: 'Yth. Customer',
     diTempat: 'Di Tempat',

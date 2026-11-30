@@ -89,22 +89,53 @@ export const getAvailableLanguages = (
   return Array.from(langs);
 };
 
-export const mapDocumentTemplate = (item: any): DocumentTemplate => ({
-  id: item.id ?? item.uuid,
-  uuid: item.uuid,
-  name: item.name ?? '',
-  isLock: Boolean(item.is_lock ?? item.isLock ?? false),
-  isDefault: Boolean(item.is_default ?? item.isDefault ?? false),
-  subject: normalizeMultilingualField(item.subject),
-  headerInformation: normalizeMultilingualField(item.header_information ?? item.headerInformation),
-  footerInformation: normalizeMultilingualField(item.footer_information ?? item.footerInformation),
-  tableColor: item.table_color ?? item.tableColor ?? '#1f4163',
-  personSignature: item.person_signature ?? item.personSignature ?? null,
-  personSigner: item.person_signer ?? item.personSigner ?? '',
-  documentTemplate: item.document_template ?? item.documentTemplate ?? null,
-  createdAt: item.created_at ?? item.createdAt,
-  updatedAt: item.updated_at ?? item.updatedAt,
-});
+export const mapDocumentTemplate = (item: any): DocumentTemplate => {
+  const signers = Array.isArray(item.signers)
+    ? item.signers.map((s: any) => ({
+        id: s.id,
+        document_template_id: s.document_template_id,
+        signer_name: s.signer_name ?? '',
+        signer_type: s.signer_type ?? '',
+        signature: s.signature ?? null,
+        signer_order: s.signer_order ?? 1,
+        createdAt: s.created_at ?? s.createdAt,
+        updatedAt: s.updated_at ?? s.updatedAt,
+      }))
+    : [];
+
+  const rawAdditional = item.additional_contents ?? item.additionalContents;
+  let additionalContents = null;
+  if (Array.isArray(rawAdditional)) {
+    additionalContents = rawAdditional;
+  } else if (typeof rawAdditional === 'string') {
+    try {
+      const parsed = JSON.parse(rawAdditional);
+      if (Array.isArray(parsed)) additionalContents = parsed;
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    id: item.id ?? item.uuid,
+    uuid: item.uuid,
+    name: item.name ?? '',
+    isLock: Boolean(item.is_lock ?? item.isLock ?? false),
+    isDefault: Boolean(item.is_default ?? item.isDefault ?? false),
+    subject: normalizeMultilingualField(item.subject),
+    headerInformation: normalizeMultilingualField(item.header_information ?? item.headerInformation),
+    footerInformation: normalizeMultilingualField(item.footer_information ?? item.footerInformation),
+    tableColor: item.table_color ?? item.tableColor ?? '#1f4163',
+    personSignature: item.person_signature ?? item.personSignature ?? (signers[0]?.signature ? String(signers[0].signature) : null),
+    personSigner: item.person_signer ?? item.personSigner ?? (signers[0]?.signer_name ?? ''),
+    documentTemplate: item.document_template ?? item.documentTemplate ?? null,
+    signers,
+    additional_contents: additionalContents,
+    additionalContents,
+    createdAt: item.created_at ?? item.createdAt,
+    updatedAt: item.updated_at ?? item.updatedAt,
+  };
+};
 
 export const getDocumentTemplateLanguages = async (): Promise<DocumentTemplateSupportedLanguage[]> => {
   try {
@@ -156,8 +187,31 @@ const toFormData = (payload: DocumentTemplatePayload, method?: 'PUT') => {
   body.append('footer_information', serializeMultilingual(payload.footerInformation));
   body.append('table_color', payload.tableColor);
   if (payload.personSignature) body.append('person_signature', payload.personSignature);
-  body.append('person_signer', payload.personSigner);
+  if (payload.personSigner) body.append('person_signer', payload.personSigner);
   if (payload.documentTemplate) body.append('document_template', payload.documentTemplate);
+
+  if (Array.isArray(payload.signers) && payload.signers.length > 0) {
+    payload.signers.forEach((signer, index) => {
+      if (signer.id) {
+        body.append(`signers[${index}][id]`, String(signer.id));
+      }
+      body.append(`signers[${index}][signer_name]`, signer.signer_name ?? '');
+      body.append(`signers[${index}][signer_type]`, signer.signer_type ?? '');
+      body.append(`signers[${index}][signer_order]`, String(signer.signer_order ?? index + 1));
+      if (signer.signature instanceof File) {
+        body.append(`signers[${index}][signature]`, signer.signature);
+      }
+    });
+  }
+
+  if (payload.additional_contents) {
+    const serializedAdditional =
+      typeof payload.additional_contents === 'string'
+        ? payload.additional_contents
+        : JSON.stringify(payload.additional_contents);
+    body.append('additional_contents', serializedAdditional);
+  }
+
   return body;
 };
 

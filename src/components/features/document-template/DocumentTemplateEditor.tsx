@@ -92,9 +92,13 @@ const UI_TEXT = {
   headerInformationLabel: 'Konten Header',
   headerInformationHelp: 'Teks Pengantar',
   headerInformationHint: 'Pesan pengantar yang ditampilkan di bawah subject.',
+  salutationFieldLabel: 'Salam Pembuka (Salutation)',
+  salutationFieldHelp: 'Label pembuka pengantar (misal: Dengan hormat,)',
   paymentInfoLabel: 'Informasi Pembayaran (Footer)',
   paymentInfoHelp: 'Teks Penutup',
   paymentInfoHint: 'Informasi nomor rekening atau instruksi pembayaran dokumen.',
+  paymentTitleFieldLabel: 'Judul Informasi Pembayaran',
+  paymentTitleFieldHelp: 'Label judul penutup pembayaran (misal: Informasi Pembayaran)',
   textBlocksLabel: 'Blok Teks Bebas',
   addTextBlock: 'Tambah Blok Teks',
   signaturesLabel: 'Tata Letak Tanda Tangan',
@@ -347,6 +351,200 @@ const normalizeMap = (val: any, defaultKey: string, fallback: string): Record<st
   return map;
 };
 
+const extractSalutation = (htmlOrText: string): { salutation: string; body: string } => {
+  if (!htmlOrText) return { salutation: '', body: '' };
+  const match = htmlOrText.match(/<[^>]*data-type="salutation"[^>]*>(.*?)<\/[^>]*>/i);
+  if (match) {
+    const salutation = match[1].replace(/<[^>]*>/g, '').trim();
+    const body = htmlOrText.replace(match[0], '').trim();
+    return { salutation, body };
+  }
+  return { salutation: '', body: htmlOrText };
+};
+
+const extractPaymentTitle = (htmlOrText: string): { title: string; body: string } => {
+  if (!htmlOrText) return { title: '', body: '' };
+  const match = htmlOrText.match(/<[^>]*data-type="payment-title"[^>]*>(.*?)<\/[^>]*>/i);
+  if (match) {
+    const title = match[1].replace(/<[^>]*>/g, '').trim();
+    const body = htmlOrText.replace(match[0], '').trim();
+    return { title, body };
+  }
+  return { title: '', body: htmlOrText };
+};
+
+export interface ScaledComponentPosition extends ComponentPosition {
+  scale?: number;
+}
+
+export interface EditorSignatureBlock extends SignatureBlock {
+  signerDbId?: number | string;
+  signatureFile?: File | null;
+  scale?: number;
+}
+
+export interface ScaledCustomTextBlock extends CustomTextBlock {
+  scale?: number;
+}
+
+export interface ScaledCustomImageBlock extends CustomImageBlock {
+  scale?: number;
+}
+
+const adjustScale = (currentScale: number | undefined, delta: number) => {
+  const cur = currentScale ?? 1;
+  return Math.max(0.5, Math.min(2.0, Math.round((cur + delta) * 100) / 100));
+};
+
+function SectionZoomControl({
+  scale = 1,
+  onZoomIn,
+  onZoomOut,
+  onReset,
+}: {
+  scale?: number;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onReset?: () => void;
+}) {
+  return (
+    <div
+      data-html2canvas-ignore="true"
+      className="flex items-center gap-0.5 rounded bg-black/35 px-1 py-0.5 text-[8.5px] font-mono text-white shadow-xs"
+    >
+      <button
+        type="button"
+        title="Perkecil ukuran section (-5%)"
+        onClick={(e) => {
+          e.stopPropagation();
+          onZoomOut();
+        }}
+        className="rounded px-1 text-slate-200 hover:bg-white/20 hover:text-white active:scale-90 transition-transform cursor-pointer"
+      >
+        -
+      </button>
+      <button
+        type="button"
+        title="Klik untuk reset ukuran ke 100%"
+        onClick={(e) => {
+          e.stopPropagation();
+          onReset?.();
+        }}
+        className="px-0.5 font-bold text-white hover:underline cursor-pointer"
+      >
+        {Math.round(scale * 100)}%
+      </button>
+      <button
+        type="button"
+        title="Perbesar ukuran section (+5%)"
+        onClick={(e) => {
+          e.stopPropagation();
+          onZoomIn();
+        }}
+        className="rounded px-1 text-slate-200 hover:bg-white/20 hover:text-white active:scale-90 transition-transform cursor-pointer"
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+function SidebarSectionZoomRow({
+  label = 'Skala / Zoom Section',
+  scale = 1,
+  min = 0.5,
+  max = 1.8,
+  step = 0.05,
+  onChange,
+  onZoomIn,
+  onZoomOut,
+  onReset,
+}: {
+  label?: string;
+  scale?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  onChange?: (val: number) => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onReset: () => void;
+}) {
+  const currentScale = scale ?? 1;
+  return (
+    <div className="rounded border border-slate-200 bg-slate-50/80 p-2 space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold text-slate-700">{label}</span>
+        <span className="font-mono text-[11px] font-bold text-slate-700">
+          {Math.round(currentScale * 100)}%
+        </span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-6 w-6 p-0"
+          onClick={onZoomOut}
+          disabled={currentScale <= min}
+          title="Perkecil (-5%)"
+        >
+          <ZoomOut className="h-3 w-3" />
+        </Button>
+        {onChange && (
+          <input
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={currentScale}
+            onChange={(e) => onChange(Number(e.target.value))}
+            className="w-full h-1 bg-slate-200 rounded cursor-pointer accent-[#1e3a5f]"
+          />
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-6 w-6 p-0"
+          onClick={onZoomIn}
+          disabled={currentScale >= max}
+          title="Perbesar (+5%)"
+        >
+          <ZoomIn className="h-3 w-3" />
+        </Button>
+        {currentScale !== 1 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-6 px-1.5 text-[10px] text-blue-600 hover:text-blue-800"
+            onClick={onReset}
+          >
+            Reset
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DragCenterNotch({ isVisible }: { isVisible: boolean }) {
+  if (!isVisible) return null;
+  return (
+    <>
+      <div
+        data-html2canvas-ignore="true"
+        className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-emerald-500 z-50 pointer-events-none"
+      />
+      <div
+        data-html2canvas-ignore="true"
+        className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-b-[6px] border-b-emerald-500 z-50 pointer-events-none"
+      />
+    </>
+  );
+}
+
 export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, onCancel }: Props) {
   const [documentPreview, setDocumentPreview] = useState<string | null>(initialData?.documentTemplate ?? null);
   const [signaturePreview, setSignaturePreview] = useState<string | null>(initialData?.personSignature ?? null);
@@ -354,15 +552,73 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
   const langInit: DocumentTemplateLanguageCode = 'id';
   const [editingLang, setEditingLang] = useState<DocumentTemplateLanguageCode>(langInit);
 
+  const [salutationMap, setSalutationMap] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    VALID_LANGS.forEach((l) => {
+      map[l] = translations[l]?.salutation || '';
+    });
+    if (initialData?.headerInformation) {
+      const rawMap = normalizeMap(initialData.headerInformation, langInit, '');
+      Object.entries(rawMap).forEach(([l, val]) => {
+        const extracted = extractSalutation(val);
+        if (extracted.salutation) {
+          map[l] = extracted.salutation;
+        }
+      });
+    }
+    return map;
+  });
+
+  const [paymentTitleMap, setPaymentTitleMap] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    VALID_LANGS.forEach((l) => {
+      map[l] = translations[l]?.paymentInfo || '';
+    });
+    if (initialData?.footerInformation) {
+      const rawMap = normalizeMap(initialData.footerInformation, langInit, '');
+      Object.entries(rawMap).forEach(([l, val]) => {
+        const extracted = extractPaymentTitle(val);
+        if (extracted.title) {
+          map[l] = extracted.title;
+        }
+      });
+    }
+    return map;
+  });
+
   const [subjectMap, setSubjectMap] = useState<Record<string, string>>(() =>
     normalizeMap(initialData?.subject, langInit, translations[langInit]?.defaultSubject || 'Invoice')
   );
-  const [headerMap, setHeaderMap] = useState<Record<string, string>>(() =>
-    normalizeMap(initialData?.headerInformation, langInit, `<p>${translations[langInit]?.intro || ''}</p>`)
-  );
-  const [footerMap, setFooterMap] = useState<Record<string, string>>(() =>
-    normalizeMap(initialData?.footerInformation, langInit, translations[langInit]?.defaultFooterInfo || '')
-  );
+  const [headerMap, setHeaderMap] = useState<Record<string, string>>(() => {
+    const rawMap = normalizeMap(
+      initialData?.headerInformation,
+      langInit,
+      `<p>${translations[langInit]?.intro || ''}</p>`
+    );
+    const cleaned: Record<string, string> = {};
+    Object.entries(rawMap).forEach(([l, val]) => {
+      cleaned[l] = extractSalutation(val).body;
+    });
+    if (!cleaned[langInit]) {
+      cleaned[langInit] = `<p>${translations[langInit]?.intro || ''}</p>`;
+    }
+    return cleaned;
+  });
+  const [footerMap, setFooterMap] = useState<Record<string, string>>(() => {
+    const rawMap = normalizeMap(
+      initialData?.footerInformation,
+      langInit,
+      translations[langInit]?.defaultFooterInfo || ''
+    );
+    const cleaned: Record<string, string> = {};
+    Object.entries(rawMap).forEach(([l, val]) => {
+      cleaned[l] = extractPaymentTitle(val).body;
+    });
+    if (!cleaned[langInit]) {
+      cleaned[langInit] = translations[langInit]?.defaultFooterInfo || '';
+    }
+    return cleaned;
+  });
 
   const defaultSubject = subjectMap[langInit] || translations[langInit]?.defaultSubject || '';
   const defaultHeader = headerMap[langInit] || `<p>${translations[langInit]?.intro || ''}</p>`;
@@ -405,6 +661,8 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
   const [zoom, setZoom] = useState(1);
   const [showDragHandles, setShowDragHandles] = useState(true);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [isCentered, setIsCentered] = useState(false);
+  const [dragPointerY, setDragPointerY] = useState(0);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   // Hidden file inputs for canvas/blocks
@@ -412,46 +670,179 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
   const signatureInputRef = useRef<HTMLInputElement>(null);
   const [activeSigIdForUpload, setActiveSigIdForUpload] = useState<string | null>(null);
 
-  // Relocatable Component Positions (Exact from pengarsipan / CustomableReportDocumentDialog)
-  const [headerInfoPos, setHeaderInfoPos] = useState<ComponentPosition>(DEFAULT_CANVAS_POSITIONS.headerInfo);
-  const [introTextPos, setIntroTextPos] = useState<ComponentPosition>(DEFAULT_CANVAS_POSITIONS.introText);
-  const [tablePos, setTablePos] = useState<ComponentPosition>(DEFAULT_CANVAS_POSITIONS.table);
-  const [closingTextPos, setClosingTextPos] = useState<ComponentPosition>(DEFAULT_CANVAS_POSITIONS.closingText);
-  const [printDatePos, setPrintDatePos] = useState<ComponentPosition>(DEFAULT_CANVAS_POSITIONS.printDate);
+  // Section visibility states (hapus/sembunyikan header, footer, kop, & tanggal cetak)
+  const [showHeaderSection, setShowHeaderSection] = useState<boolean>(() => {
+    let raw = initialData?.additional_contents ?? initialData?.additionalContents;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch {}
+    }
+    if (Array.isArray(raw)) {
+      const cfg = raw.find((item: any) => item?.type === 'layout_config');
+      if (typeof cfg?.location?.showHeaderSection === 'boolean') {
+        return cfg.location.showHeaderSection;
+      }
+    }
+    if (initialData?.headerInformation) {
+      const map = normalizeMap(initialData.headerInformation, 'id', '');
+      return Object.values(map).some((v) => v.trim() !== '' && v.trim() !== '<p></p>');
+    }
+    return true;
+  });
 
-  // Signatures Array (Default with 1 primary signer synchronized with form)
-  const [signatures, setSignatures] = useState<SignatureBlock[]>([
-    {
-      id: 'sig-primary',
-      label: translations[langInit]?.closing || 'Hormat kami,',
-      signerName: initialData?.personSigner ?? 'Zaifudin Yukhri',
-      signatureUrl: initialData?.personSignature ? getObjectStorageUrl(initialData.personSignature) : null,
-      x: 520,
-      y: 920,
-      width: 190,
-    },
-  ]);
+  const [showFooterSection, setShowFooterSection] = useState<boolean>(() => {
+    let raw = initialData?.additional_contents ?? initialData?.additionalContents;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch {}
+    }
+    if (Array.isArray(raw)) {
+      const cfg = raw.find((item: any) => item?.type === 'layout_config');
+      if (typeof cfg?.location?.showFooterSection === 'boolean') {
+        return cfg.location.showFooterSection;
+      }
+    }
+    if (initialData?.footerInformation) {
+      const map = normalizeMap(initialData.footerInformation, 'id', '');
+      return Object.values(map).some((v) => v.trim() !== '' && v.trim() !== '<p></p>');
+    }
+    return true;
+  });
 
-  // Custom Text Blocks
-  const [textBlocks, setTextBlocks] = useState<CustomTextBlock[]>([]);
+  const [showHeaderInfo, setShowHeaderInfo] = useState<boolean>(() => {
+    let raw = initialData?.additional_contents ?? initialData?.additionalContents;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch {}
+    }
+    if (Array.isArray(raw)) {
+      const cfg = raw.find((item: any) => item?.type === 'layout_config');
+      if (typeof cfg?.location?.showHeaderInfo === 'boolean') {
+        return cfg.location.showHeaderInfo;
+      }
+    }
+    return true;
+  });
 
-  // Custom Image Blocks (Stamps, Watermarks, Logos)
-  const [imageBlocks, setImageBlocks] = useState<CustomImageBlock[]>([]);
+  const [showPrintDate, setShowPrintDate] = useState<boolean>(() => {
+    let raw = initialData?.additional_contents ?? initialData?.additionalContents;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch {}
+    }
+    if (Array.isArray(raw)) {
+      const cfg = raw.find((item: any) => item?.type === 'layout_config');
+      if (typeof cfg?.location?.showPrintDate === 'boolean') {
+        return cfg.location.showPrintDate;
+      }
+    }
+    return true;
+  });
 
-  // Keep primary signature block synced with form personSigner and signature preview
-  useEffect(() => {
-    setSignatures((prev) =>
-      prev.map((sig, idx) =>
-        idx === 0
-          ? {
-              ...sig,
-              signerName: personSigner || '-',
-              signatureUrl: signaturePreview ? getObjectStorageUrl(signaturePreview) : sig.signatureUrl,
-            }
-          : sig
-      )
-    );
-  }, [personSigner, signaturePreview]);
+  // Helper to extract saved position and zoom from layout_config
+  const getSavedPosition = (key: 'headerInfo' | 'introText' | 'table' | 'closingText' | 'printDate') => {
+    let raw = initialData?.additional_contents ?? initialData?.additionalContents;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch {}
+    }
+    if (Array.isArray(raw)) {
+      const cfg = raw.find((item: any) => item?.type === 'layout_config');
+      if (cfg?.location?.[key]) {
+        return { ...DEFAULT_CANVAS_POSITIONS[key], ...cfg.location[key] };
+      }
+    }
+    return { ...DEFAULT_CANVAS_POSITIONS[key], scale: 1 };
+  };
+
+  // Relocatable Component Positions with independent section zoom scale
+  const [headerInfoPos, setHeaderInfoPos] = useState<ScaledComponentPosition>(() => getSavedPosition('headerInfo'));
+  const [introTextPos, setIntroTextPos] = useState<ScaledComponentPosition>(() => getSavedPosition('introText'));
+  const [tablePos, setTablePos] = useState<ScaledComponentPosition>(() => getSavedPosition('table'));
+  const [closingTextPos, setClosingTextPos] = useState<ScaledComponentPosition>(() => getSavedPosition('closingText'));
+  const [printDatePos, setPrintDatePos] = useState<ScaledComponentPosition>(() => getSavedPosition('printDate'));
+
+  // Multiple Signatures Array initialized from initialData?.signers with fallback
+  const [signatures, setSignatures] = useState<EditorSignatureBlock[]>(() => {
+    if (Array.isArray(initialData?.signers) && initialData.signers.length > 0) {
+      return initialData.signers.map((s, idx) => ({
+        id: s.id ? `sig-${s.id}` : `sig-${Date.now()}-${idx}`,
+        signerDbId: s.id,
+        label: s.signer_type || translations[langInit]?.closing || 'Hormat kami,',
+        signerName: s.signer_name || '',
+        signatureUrl: s.signature ? (typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null) : null,
+        signatureFile: null,
+        x: idx === 0 ? 520 : 80 + idx * 210,
+        y: 920,
+        width: 190,
+        scale: 1,
+      }));
+    }
+    return [
+      {
+        id: 'sig-primary',
+        label: translations[langInit]?.closing || 'Hormat kami,',
+        signerName: initialData?.personSigner ?? 'Zaifudin Yukhri',
+        signatureUrl: initialData?.personSignature ? getObjectStorageUrl(initialData.personSignature) : null,
+        signatureFile: null,
+        x: 520,
+        y: 920,
+        width: 190,
+        scale: 1,
+      },
+    ];
+  });
+
+  // Custom Text Blocks initialized from initialData?.additional_contents / additionalContents
+  const [textBlocks, setTextBlocks] = useState<ScaledCustomTextBlock[]>(() => {
+    let raw = initialData?.additional_contents ?? initialData?.additionalContents;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch { raw = []; }
+    }
+    if (Array.isArray(raw)) {
+      const texts = raw.filter((item: any) => item?.type === 'text');
+      if (texts.length > 0) {
+        return texts.map((item: any, idx: number) => ({
+          id: `text-${idx}-${Date.now()}`,
+          text: item.content || '',
+          x: item.location?.x ?? 60,
+          y: item.location?.y ?? 380,
+          width: item.location?.width ?? 300,
+          scale: item.location?.scale ?? 1,
+          fontSize: item.location?.fontSize ?? 9,
+          fontWeight: item.location?.fontWeight ?? 'normal',
+          fontStyle: item.location?.fontStyle ?? 'normal',
+          color: item.location?.color ?? '#334155',
+          textAlign: item.location?.textAlign ?? 'left',
+          border: item.location?.border ?? false,
+        }));
+      }
+    }
+    return [];
+  });
+
+  // Custom Image Blocks initialized from initialData?.additional_contents / additionalContents
+  const [imageBlocks, setImageBlocks] = useState<ScaledCustomImageBlock[]>(() => {
+    let raw = initialData?.additional_contents ?? initialData?.additionalContents;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch { raw = []; }
+    }
+    if (Array.isArray(raw)) {
+      const images = raw.filter((item: any) => item?.type === 'image');
+      if (images.length > 0) {
+        return images.map((item: any, idx: number) => ({
+          id: `img-${idx}-${Date.now()}`,
+          name: `Gambar #${idx + 1}`,
+          url: item.content
+            ? (item.content.startsWith('data:') || item.content.startsWith('http')
+                ? item.content
+                : getObjectStorageUrl(item.content))
+            : '',
+          x: item.location?.x ?? 430,
+          y: item.location?.y ?? 890,
+          width: item.location?.width ?? 130,
+          scale: item.location?.scale ?? 1,
+          opacity: item.location?.opacity ?? 0.95,
+        }));
+      }
+    }
+    return [];
+  });
 
   // Tiptap Rich Text Editors
   const headerEditor = useEditor({
@@ -494,6 +885,67 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     setValue('footerInformation', nextFooter, { shouldValidate: true });
   };
 
+  // Sync state if initialData arrives or changes asynchronously
+  useEffect(() => {
+    if (!initialData) return;
+    if (initialData.name) setValue('name', initialData.name);
+    if (initialData.tableColor) setValue('tableColor', initialData.tableColor);
+    if (initialData.documentTemplate) setDocumentPreview(initialData.documentTemplate);
+
+    let raw = initialData.additional_contents ?? initialData.additionalContents;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch { raw = []; }
+    }
+    if (Array.isArray(raw)) {
+      const cfg = raw.find((item: any) => item?.type === 'layout_config');
+      if (cfg?.location) {
+        if (cfg.location.headerInfo) setHeaderInfoPos(cfg.location.headerInfo);
+        if (cfg.location.introText) setIntroTextPos(cfg.location.introText);
+        if (cfg.location.table) setTablePos(cfg.location.table);
+        if (cfg.location.closingText) setClosingTextPos(cfg.location.closingText);
+        if (cfg.location.printDate) setPrintDatePos(cfg.location.printDate);
+        if (typeof cfg.location.showHeaderSection === 'boolean') setShowHeaderSection(cfg.location.showHeaderSection);
+        if (typeof cfg.location.showFooterSection === 'boolean') setShowFooterSection(cfg.location.showFooterSection);
+        if (typeof cfg.location.showHeaderInfo === 'boolean') setShowHeaderInfo(cfg.location.showHeaderInfo);
+        if (typeof cfg.location.showPrintDate === 'boolean') setShowPrintDate(cfg.location.showPrintDate);
+      }
+      const texts = raw.filter((item: any) => item?.type === 'text');
+      if (texts.length > 0) {
+        setTextBlocks(texts.map((item: any, idx: number) => ({
+          id: `text-${idx}-${Date.now()}`,
+          text: item.content || '',
+          x: item.location?.x ?? 60,
+          y: item.location?.y ?? 380,
+          width: item.location?.width ?? 300,
+          scale: item.location?.scale ?? 1,
+          fontSize: item.location?.fontSize ?? 9,
+          fontWeight: item.location?.fontWeight ?? 'normal',
+          fontStyle: item.location?.fontStyle ?? 'normal',
+          color: item.location?.color ?? '#334155',
+          textAlign: item.location?.textAlign ?? 'left',
+          border: item.location?.border ?? false,
+        })));
+      }
+      const images = raw.filter((item: any) => item?.type === 'image');
+      if (images.length > 0) {
+        setImageBlocks(images.map((item: any, idx: number) => ({
+          id: `img-${idx}-${Date.now()}`,
+          name: `Gambar #${idx + 1}`,
+          url: item.content
+            ? (item.content.startsWith('data:') || item.content.startsWith('http')
+                ? item.content
+                : getObjectStorageUrl(item.content))
+            : '',
+          x: item.location?.x ?? 430,
+          y: item.location?.y ?? 890,
+          width: item.location?.width ?? 130,
+          scale: item.location?.scale ?? 1,
+          opacity: item.location?.opacity ?? 0.95,
+        })));
+      }
+    }
+  }, [initialData, setValue]);
+
   // File Preview Helper
   const fileUrl = (file: File | null, setPreview: (url: string | null) => void) => {
     if (!file) {
@@ -521,6 +973,67 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     | 'text'
     | 'image';
 
+  const getItemWidth = (itemType: ItemType, itemId: string): number => {
+    switch (itemType) {
+      case 'headerInfo':
+        return (headerInfoPos.width ?? 684) * (headerInfoPos.scale ?? 1);
+      case 'introText':
+        return (introTextPos.width ?? 684) * (introTextPos.scale ?? 1);
+      case 'table':
+        return (tablePos.width ?? 684) * (tablePos.scale ?? 1);
+      case 'closingText':
+        return (closingTextPos.width ?? 684) * (closingTextPos.scale ?? 1);
+      case 'printDate':
+        return (printDatePos.width ?? 320) * (printDatePos.scale ?? 1);
+      case 'signature': {
+        const s = signatures.find((sig) => sig.id === itemId);
+        return (s?.width ?? 190) * (s?.scale ?? 1);
+      }
+      case 'text': {
+        const t = textBlocks.find((tb) => tb.id === itemId);
+        return (t?.width ?? 300) * (t?.scale ?? 1);
+      }
+      case 'image': {
+        const img = imageBlocks.find((i) => i.id === itemId);
+        return (img?.width ?? 130) * (img?.scale ?? 1);
+      }
+      default:
+        return 684;
+    }
+  };
+
+  const handleCenterSection = (type: ItemType, id: string) => {
+    const w = getItemWidth(type, id);
+    const centerX = Math.max(0, Math.round((794 - w) / 2));
+    switch (type) {
+      case 'headerInfo':
+        setHeaderInfoPos((prev) => ({ ...prev, x: centerX }));
+        break;
+      case 'introText':
+        setIntroTextPos((prev) => ({ ...prev, x: centerX }));
+        break;
+      case 'table':
+        setTablePos((prev) => ({ ...prev, x: centerX }));
+        break;
+      case 'closingText':
+        setClosingTextPos((prev) => ({ ...prev, x: centerX }));
+        break;
+      case 'printDate':
+        setPrintDatePos((prev) => ({ ...prev, x: centerX }));
+        break;
+      case 'signature':
+        setSignatures((prev) => prev.map((s) => (s.id === id ? { ...s, x: centerX } : s)));
+        break;
+      case 'text':
+        setTextBlocks((prev) => prev.map((t) => (t.id === id ? { ...t, x: centerX } : t)));
+        break;
+      case 'image':
+        setImageBlocks((prev) => prev.map((img) => (img.id === id ? { ...img, x: centerX } : img)));
+        break;
+    }
+    toast.success('Section diposisikan tepat di tengah dokumen');
+  };
+
   const handleDragStart = (
     e: React.PointerEvent,
     itemId: string,
@@ -539,12 +1052,24 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     const startPointerY = e.clientY;
     const currentZoom = zoom || 1;
 
+    const CANVAS_WIDTH = 794;
+    const itemWidth = getItemWidth(itemType, itemId);
+    const exactCenterX = Math.max(0, Math.round((CANVAS_WIDTH - itemWidth) / 2));
+    const SNAP_THRESHOLD = 8;
+
     const handlePointerMove = (moveEvent: PointerEvent) => {
       const deltaX = (moveEvent.clientX - startPointerX) / currentZoom;
       const deltaY = (moveEvent.clientY - startPointerY) / currentZoom;
 
-      const nextX = Math.max(0, Math.min(740, Math.round(currentX + deltaX)));
+      const rawNextX = Math.round(currentX + deltaX);
+      const nearCenter = Math.abs(rawNextX - exactCenterX) <= SNAP_THRESHOLD;
+      const nextX = nearCenter
+        ? exactCenterX
+        : Math.max(0, Math.min(740, rawNextX));
       const nextY = Math.max(0, Math.min(1080, Math.round(currentY + deltaY)));
+
+      setIsCentered(nearCenter);
+      setDragPointerY(nextY);
 
       switch (itemType) {
         case 'headerInfo':
@@ -582,6 +1107,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
 
     const handlePointerUp = () => {
       setActiveDragId(null);
+      setIsCentered(false);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
@@ -590,33 +1116,114 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     window.addEventListener('pointerup', handlePointerUp);
   };
 
-  // Reset positions to standard A4 layout
+  // Zoom In / Zoom Out handler for each individual section
+  const handleZoomSection = (
+    type: 'headerInfo' | 'introText' | 'table' | 'closingText' | 'printDate' | 'signature' | 'text' | 'image',
+    id: string,
+    delta: number
+  ) => {
+    switch (type) {
+      case 'headerInfo':
+        setHeaderInfoPos((prev) => ({ ...prev, scale: adjustScale(prev.scale, delta) }));
+        break;
+      case 'introText':
+        setIntroTextPos((prev) => ({ ...prev, scale: adjustScale(prev.scale, delta) }));
+        break;
+      case 'table':
+        setTablePos((prev) => ({ ...prev, scale: adjustScale(prev.scale, delta) }));
+        break;
+      case 'closingText':
+        setClosingTextPos((prev) => ({ ...prev, scale: adjustScale(prev.scale, delta) }));
+        break;
+      case 'printDate':
+        setPrintDatePos((prev) => ({ ...prev, scale: adjustScale(prev.scale, delta) }));
+        break;
+      case 'signature':
+        setSignatures((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, scale: adjustScale(s.scale, delta) } : s))
+        );
+        break;
+      case 'text':
+        setTextBlocks((prev) =>
+          prev.map((t) => (t.id === id ? { ...t, scale: adjustScale(t.scale, delta) } : t))
+        );
+        break;
+      case 'image':
+        setImageBlocks((prev) =>
+          prev.map((img) => (img.id === id ? { ...img, scale: adjustScale(img.scale, delta) } : img))
+        );
+        break;
+    }
+  };
+
+  const handleResetSectionZoom = (
+    type: 'headerInfo' | 'introText' | 'table' | 'closingText' | 'printDate' | 'signature' | 'text' | 'image',
+    id: string
+  ) => {
+    switch (type) {
+      case 'headerInfo':
+        setHeaderInfoPos((prev) => ({ ...prev, scale: 1 }));
+        break;
+      case 'introText':
+        setIntroTextPos((prev) => ({ ...prev, scale: 1 }));
+        break;
+      case 'table':
+        setTablePos((prev) => ({ ...prev, scale: 1 }));
+        break;
+      case 'closingText':
+        setClosingTextPos((prev) => ({ ...prev, scale: 1 }));
+        break;
+      case 'printDate':
+        setPrintDatePos((prev) => ({ ...prev, scale: 1 }));
+        break;
+      case 'signature':
+        setSignatures((prev) => prev.map((s) => (s.id === id ? { ...s, scale: 1 } : s)));
+        break;
+      case 'text':
+        setTextBlocks((prev) => prev.map((t) => (t.id === id ? { ...t, scale: 1 } : t)));
+        break;
+      case 'image':
+        setImageBlocks((prev) => prev.map((img) => (img.id === id ? { ...img, scale: 1 } : img)));
+        break;
+    }
+  };
+
+  // Reset positions and zoom to standard A4 layout
   const handleResetAllPositions = () => {
-    setHeaderInfoPos(DEFAULT_CANVAS_POSITIONS.headerInfo);
-    setIntroTextPos(DEFAULT_CANVAS_POSITIONS.introText);
-    setTablePos(DEFAULT_CANVAS_POSITIONS.table);
-    setClosingTextPos(DEFAULT_CANVAS_POSITIONS.closingText);
-    setPrintDatePos(DEFAULT_CANVAS_POSITIONS.printDate);
+    setHeaderInfoPos({ ...DEFAULT_CANVAS_POSITIONS.headerInfo, scale: 1 });
+    setIntroTextPos({ ...DEFAULT_CANVAS_POSITIONS.introText, scale: 1 });
+    setTablePos({ ...DEFAULT_CANVAS_POSITIONS.table, scale: 1 });
+    setClosingTextPos({ ...DEFAULT_CANVAS_POSITIONS.closingText, scale: 1 });
+    setPrintDatePos({ ...DEFAULT_CANVAS_POSITIONS.printDate, scale: 1 });
+    setShowHeaderSection(true);
+    setShowFooterSection(true);
+    setShowHeaderInfo(true);
+    setShowPrintDate(true);
     setSignatures((prev) =>
       prev.map((s, idx) => ({
         ...s,
         x: idx === 0 ? 520 : 80 + idx * 210,
         y: 920,
+        scale: 1,
       }))
     );
-    toast.success('Tata letak template dirapikan ke posisi standar');
+    setTextBlocks((prev) => prev.map((t) => ({ ...t, scale: 1 })));
+    setImageBlocks((prev) => prev.map((img) => ({ ...img, scale: 1 })));
+    toast.success('Tata letak dan ukuran template dirapikan ke posisi standar');
   };
 
   // Signature Block Management
   const handleAddSignature = () => {
-    const newSig: SignatureBlock = {
+    const newSig: EditorSignatureBlock = {
       id: `sig-${Date.now()}`,
       label: 'Mengetahui,',
       signerName: 'Nama Penandatangan Tambahan',
       signatureUrl: null,
+      signatureFile: null,
       x: 80,
       y: 920,
       width: 190,
+      scale: 1,
     };
     setSignatures((prev) => [...prev, newSig]);
     setActiveTab('media');
@@ -648,9 +1255,9 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     reader.onload = () => {
       const result = reader.result as string;
       setSignatures((prev) =>
-        prev.map((s) => (s.id === activeSigIdForUpload ? { ...s, signatureUrl: result } : s))
+        prev.map((s) => (s.id === activeSigIdForUpload ? { ...s, signatureUrl: result, signatureFile: file } : s))
       );
-      if (activeSigIdForUpload === 'sig-primary') {
+      if (activeSigIdForUpload === 'sig-primary' || activeSigIdForUpload === signatures[0]?.id) {
         setValue('personSignature', file, { shouldValidate: true });
         setSignaturePreview(result);
       }
@@ -661,12 +1268,13 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
 
   // Custom Text Block Management
   const handleAddTextBlock = () => {
-    const newBlock: CustomTextBlock = {
+    const newBlock: ScaledCustomTextBlock = {
       id: `text-${Date.now()}`,
       text: 'Catatan tambahan template baru di sini...',
       x: 60,
       y: 380,
       width: 300,
+      scale: 1,
       fontSize: 9,
       fontWeight: 'normal',
       fontStyle: 'normal',
@@ -703,13 +1311,14 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result as string;
-      const newImg: CustomImageBlock = {
+      const newImg: ScaledCustomImageBlock = {
         id: `img-${Date.now()}`,
         name: file.name.slice(0, 18),
         url: result,
         x: 430,
         y: 890,
         width: 130,
+        scale: 1,
         opacity: 0.95,
       };
       setImageBlocks((prev) => [...prev, newImg]);
@@ -765,8 +1374,37 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
   const submit = (values: DocumentTemplateFormValues) => {
     const curHeader = headerEditor?.getHTML() || '';
     const curFooter = footerEditor?.getHTML() || '';
-    const finalHeader = { ...headerMap, [editingLang]: curHeader };
-    const finalFooter = { ...footerMap, [editingLang]: curFooter };
+    const activeHeaderMap = { ...headerMap, [editingLang]: curHeader };
+    const activeFooterMap = { ...footerMap, [editingLang]: curFooter };
+
+    const finalHeader: Record<string, string> = {};
+    Object.entries(activeHeaderMap).forEach(([l, bodyHtml]) => {
+      const salutation =
+        typeof salutationMap[l] !== 'undefined'
+          ? salutationMap[l]
+          : (translations[l as DocumentTemplateLanguageCode]?.salutation || '');
+      const cleanBody = extractSalutation(bodyHtml).body;
+      if (salutation.trim()) {
+        finalHeader[l] = `<p data-type="salutation" class="salutation-text font-medium text-slate-800 mb-1">${salutation.trim()}</p>${cleanBody}`;
+      } else {
+        finalHeader[l] = cleanBody;
+      }
+    });
+
+    const finalFooter: Record<string, string> = {};
+    Object.entries(activeFooterMap).forEach(([l, bodyHtml]) => {
+      const title =
+        typeof paymentTitleMap[l] !== 'undefined'
+          ? paymentTitleMap[l]
+          : (translations[l as DocumentTemplateLanguageCode]?.paymentInfo || '');
+      const cleanBody = extractPaymentTitle(bodyHtml).body;
+      if (title.trim()) {
+        finalFooter[l] = `<div data-type="payment-title" class="payment-title-text font-semibold text-slate-800 mb-1">${title.trim()}</div>${cleanBody}`;
+      } else {
+        finalFooter[l] = cleanBody;
+      }
+    });
+
     const finalSubject = { ...subjectMap };
 
     // Pastikan fallback 'id' tidak kosong
@@ -788,11 +1426,70 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
       return res;
     };
 
+    const primarySigner = signatures[0]?.signerName || values.personSigner || 'Zaifudin Yukhri';
+
+    const signersPayload = signatures.map((sig, idx) => ({
+      ...(sig.signerDbId ? { id: sig.signerDbId } : {}),
+      signer_name: sig.signerName,
+      signer_type: sig.label,
+      signer_order: idx + 1,
+      signature: sig.signatureFile ?? null,
+    }));
+
+    const additionalContentsPayload = [
+      ...textBlocks.map((tb) => ({
+        type: 'text',
+        content: tb.text,
+        location: {
+          x: tb.x,
+          y: tb.y,
+          width: tb.width,
+          scale: tb.scale ?? 1,
+          fontSize: tb.fontSize,
+          fontWeight: tb.fontWeight,
+          fontStyle: tb.fontStyle,
+          color: tb.color,
+          textAlign: tb.textAlign,
+          border: tb.border,
+        },
+      })),
+      ...imageBlocks.map((img) => ({
+        type: 'image',
+        content: img.url,
+        location: {
+          x: img.x,
+          y: img.y,
+          width: img.width,
+          scale: img.scale ?? 1,
+          opacity: img.opacity,
+        },
+      })),
+      {
+        type: 'layout_config',
+        content: 'layout_positions',
+        location: {
+          headerInfo: headerInfoPos,
+          introText: introTextPos,
+          table: tablePos,
+          closingText: closingTextPos,
+          printDate: printDatePos,
+          showHeaderSection,
+          showFooterSection,
+          showHeaderInfo,
+          showPrintDate,
+        },
+      },
+    ];
+
     onSubmit({
       ...values,
+      personSigner: primarySigner,
+      personSignature: signatures[0]?.signatureFile || null,
       subject: cleanMap(finalSubject),
-      headerInformation: cleanMap(finalHeader),
-      footerInformation: cleanMap(finalFooter),
+      headerInformation: showHeaderSection ? cleanMap(finalHeader) : { id: '' },
+      footerInformation: showFooterSection ? cleanMap(finalFooter) : { id: '' },
+      signers: signersPayload,
+      additional_contents: JSON.stringify(additionalContentsPayload),
     });
   };
 
@@ -802,6 +1499,14 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     translations[editingLang]?.defaultSubject ||
     translations.id?.defaultSubject ||
     '';
+  const activeSalutation =
+    typeof salutationMap[editingLang] !== 'undefined'
+      ? salutationMap[editingLang]
+      : (translations[editingLang]?.salutation ?? 'Dengan hormat,');
+  const activePaymentTitle =
+    typeof paymentTitleMap[editingLang] !== 'undefined'
+      ? paymentTitleMap[editingLang]
+      : (translations[editingLang]?.paymentInfo ?? 'Informasi Pembayaran');
   const headerHtml =
     editingLang === previewLang && headerEditor
       ? headerEditor.getHTML()
@@ -889,34 +1594,6 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
               </div>
 
               <div>
-                <Label htmlFor="personSigner">{UI_TEXT.signerLabel}</Label>
-                <Input
-                  id="personSigner"
-                  {...register('personSigner')}
-                  className="mt-1"
-                  placeholder={UI_TEXT.signerPlaceholder}
-                />
-                {errors.personSigner && (
-                  <p className="mt-1 text-xs text-red-600">{errors.personSigner.message}</p>
-                )}
-              </div>
-
-              <div>
-                <Label htmlFor="person-signature">{UI_TEXT.signatureLabel}</Label>
-                <FileInput
-                  id="person-signature"
-                  accept="image/png,image/jpeg"
-                  value={watch('personSignature')}
-                  onFileChange={(file) => {
-                    setValue('personSignature', file, { shouldValidate: true });
-                    fileUrl(file, setSignaturePreview);
-                  }}
-                  className="mt-1"
-                />
-                <p className="mt-1 text-xs text-slate-500">{UI_TEXT.signatureHint}</p>
-              </div>
-
-              <div>
                 <Label>{UI_TEXT.documentLabel}</Label>
                 <FileInput
                   id="document-template"
@@ -930,6 +1607,118 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                 />
                 <p className="mt-1 text-xs text-slate-500">{UI_TEXT.documentHint}</p>
               </div>
+
+              {/* Kop & Judul Dokumen Zoom & Toggle */}
+              {showHeaderInfo ? (
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold text-slate-800">Kop & Judul Dokumen</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowHeaderInfo(false);
+                        toast.info('Bagian Kop & Judul disembunyikan');
+                      }}
+                      className="h-6 px-1.5 text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 gap-1"
+                      title="Sembunyikan / Hapus Bagian Kop & Judul"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Hapus
+                    </Button>
+                  </div>
+                  <SidebarSectionZoomRow
+                    label="Skala / Zoom Kop & Judul"
+                    scale={headerInfoPos.scale ?? 1}
+                    onChange={(val) => setHeaderInfoPos((prev) => ({ ...prev, scale: val }))}
+                    onZoomIn={() => handleZoomSection('headerInfo', 'headerInfo', 0.05)}
+                    onZoomOut={() => handleZoomSection('headerInfo', 'headerInfo', -0.05)}
+                    onReset={() => handleResetSectionZoom('headerInfo', 'headerInfo')}
+                  />
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-blue-300 bg-blue-50/70 p-2.5 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-semibold text-xs text-blue-900 block">Kop & Judul Dokumen Dihapus</span>
+                    <span className="text-[10px] text-blue-700">Bagian ini disembunyikan dari lembar dokumen.</span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setShowHeaderInfo(true);
+                      toast.success('Kop & Judul Dokumen diaktifkan kembali');
+                    }}
+                    className="h-6 text-xs border-blue-400 text-blue-900 bg-white hover:bg-blue-100 gap-1"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Aktifkan
+                  </Button>
+                </div>
+              )}
+
+              {/* Table Scale / Zoom Control */}
+              <SidebarSectionZoomRow
+                label="Skala / Zoom Tabel Data"
+                scale={tablePos.scale ?? 1}
+                onChange={(val) => setTablePos((prev) => ({ ...prev, scale: val }))}
+                onZoomIn={() => handleZoomSection('table', 'table', 0.05)}
+                onZoomOut={() => handleZoomSection('table', 'table', -0.05)}
+                onReset={() => handleResetSectionZoom('table', 'table')}
+              />
+
+              {/* Tanggal Cetak Zoom & Toggle */}
+              {showPrintDate ? (
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold text-slate-800">Tanggal Cetak</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowPrintDate(false);
+                        toast.info('Bagian Tanggal Cetak disembunyikan');
+                      }}
+                      className="h-6 px-1.5 text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 gap-1"
+                      title="Sembunyikan Tanggal Cetak"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Hapus
+                    </Button>
+                  </div>
+                  <SidebarSectionZoomRow
+                    label="Skala / Zoom Tanggal Cetak"
+                    scale={printDatePos.scale ?? 1}
+                    onChange={(val) => setPrintDatePos((prev) => ({ ...prev, scale: val }))}
+                    onZoomIn={() => handleZoomSection('printDate', 'printDate', 0.05)}
+                    onZoomOut={() => handleZoomSection('printDate', 'printDate', -0.05)}
+                    onReset={() => handleResetSectionZoom('printDate', 'printDate')}
+                  />
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2.5 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-semibold text-xs text-slate-800 block">Tanggal Cetak Dihapus</span>
+                    <span className="text-[10px] text-slate-500">Footer tanggal cetak tidak ditampilkan.</span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setShowPrintDate(true);
+                      toast.success('Tanggal Cetak diaktifkan kembali');
+                    }}
+                    className="h-6 text-xs border-slate-400 text-slate-800 bg-white hover:bg-slate-100 gap-1"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Aktifkan
+                  </Button>
+                </div>
+              )}
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                 <Button
@@ -961,6 +1750,8 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                   {LANGUAGE_OPTIONS.map((opt) => {
                     const isFilled = Boolean(
                       subjectMap[opt.code]?.trim() ||
+                      salutationMap[opt.code]?.trim() ||
+                      paymentTitleMap[opt.code]?.trim() ||
                       (headerMap[opt.code] && headerMap[opt.code] !== '<p></p>') ||
                       (footerMap[opt.code] && footerMap[opt.code] !== '<p></p>')
                     );
@@ -1016,41 +1807,189 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <Label>
-                    {UI_TEXT.headerInformationLabel} ({LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.flag}{' '}
-                    {LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.nativeName})
-                  </Label>
-                  <span className="text-[10px] text-slate-400">{UI_TEXT.headerInformationHelp}</span>
-                </div>
-                <p className="text-xs text-slate-500 mb-2">{UI_TEXT.headerInformationHint}</p>
-                <EditorToolbar editor={headerEditor} />
-                <div className="mt-2 min-h-[90px] rounded-md border border-slate-200 bg-white p-2.5 text-xs">
-                  <EditorContent editor={headerEditor} className="prose prose-xs max-w-none" />
-                </div>
-                {errors.headerInformation && (
-                  <p className="mt-1 text-xs text-red-600">{errors.headerInformation.message as string}</p>
-                )}
-              </div>
+              {/* Bagian Paragraf Pengantar (Header Section) */}
+              {showHeaderSection ? (
+                <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 shadow-2xs">
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="font-semibold text-slate-800">
+                      {UI_TEXT.headerInformationLabel} ({LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.flag}{' '}
+                      {LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.nativeName})
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-slate-400">{UI_TEXT.headerInformationHelp}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setShowHeaderSection(false);
+                          toast.info('Bagian Header dinonaktifkan / dihapus dari dokumen');
+                        }}
+                        className="h-6 px-1.5 text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 gap-1"
+                        title="Hapus Bagian Header dari dokumen"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hapus Bagian
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500 mb-1">{UI_TEXT.headerInformationHint}</p>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <Label>
-                    {UI_TEXT.paymentInfoLabel} ({LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.flag}{' '}
-                    {LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.nativeName})
-                  </Label>
-                  <span className="text-[10px] text-slate-400">{UI_TEXT.paymentInfoHelp}</span>
+                  <SidebarSectionZoomRow
+                    label="Skala / Zoom Konten Header"
+                    scale={introTextPos.scale ?? 1}
+                    onChange={(val) => setIntroTextPos((prev) => ({ ...prev, scale: val }))}
+                    onZoomIn={() => handleZoomSection('introText', 'introText', 0.05)}
+                    onZoomOut={() => handleZoomSection('introText', 'introText', -0.05)}
+                    onReset={() => handleResetSectionZoom('introText', 'introText')}
+                  />
+
+                  <div>
+                    <Label htmlFor="multilingual-salutation" className="text-[11px] text-slate-600 font-medium">
+                      {UI_TEXT.salutationFieldLabel}
+                    </Label>
+                    <Input
+                      id="multilingual-salutation"
+                      value={salutationMap[editingLang] ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSalutationMap((prev) => ({ ...prev, [editingLang]: val }));
+                      }}
+                      placeholder={docPreview.salutation || 'Dengan hormat,'}
+                      className="mt-1 h-8 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-[11px] text-slate-600 font-medium mb-1 block">
+                      Isi Paragraf Pengantar
+                    </Label>
+                    <EditorToolbar editor={headerEditor} />
+                    <div className="mt-1.5 min-h-[90px] rounded-md border border-slate-200 bg-white p-2.5 text-xs">
+                      <EditorContent editor={headerEditor} className="prose prose-xs max-w-none" />
+                    </div>
+                    {errors.headerInformation && (
+                      <p className="mt-1 text-xs text-red-600">{errors.headerInformation.message as string}</p>
+                    )}
+                  </div>
                 </div>
-                <p className="text-xs text-slate-500 mb-2">{UI_TEXT.paymentInfoHint}</p>
-                <EditorToolbar editor={footerEditor} />
-                <div className="mt-2 min-h-[90px] rounded-md border border-slate-200 bg-white p-2.5 text-xs">
-                  <EditorContent editor={footerEditor} className="prose prose-xs max-w-none" />
+              ) : (
+                <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50/70 p-3 flex items-center justify-between">
+                  <div>
+                    <span className="font-semibold text-xs text-amber-900 block">
+                      Bagian Paragraf Pengantar (Header) Dihapus
+                    </span>
+                    <span className="text-[11px] text-amber-700">
+                      Bagian ini disembunyikan dan tidak akan dicetak di dokumen template.
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setShowHeaderSection(true);
+                      toast.success('Bagian Header diaktifkan kembali');
+                    }}
+                    className="h-7 text-xs border-amber-400 text-amber-900 bg-white hover:bg-amber-100 gap-1"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Aktifkan Kembali
+                  </Button>
                 </div>
-                {errors.footerInformation && (
-                  <p className="mt-1 text-xs text-red-600">{errors.footerInformation.message as string}</p>
-                )}
-              </div>
+              )}
+
+              {/* Bagian Informasi Pembayaran (Footer Section) */}
+              {showFooterSection ? (
+                <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 shadow-2xs">
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="font-semibold text-slate-800">
+                      {UI_TEXT.paymentInfoLabel} ({LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.flag}{' '}
+                      {LANGUAGE_OPTIONS.find((l) => l.code === editingLang)?.nativeName})
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-slate-400">{UI_TEXT.paymentInfoHelp}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setShowFooterSection(false);
+                          toast.info('Bagian Footer dinonaktifkan / dihapus dari dokumen');
+                        }}
+                        className="h-6 px-1.5 text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 gap-1"
+                        title="Hapus Bagian Footer dari dokumen"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hapus Bagian
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500 mb-1">{UI_TEXT.paymentInfoHint}</p>
+
+                  <SidebarSectionZoomRow
+                    label="Skala / Zoom Konten Footer"
+                    scale={closingTextPos.scale ?? 1}
+                    onChange={(val) => setClosingTextPos((prev) => ({ ...prev, scale: val }))}
+                    onZoomIn={() => handleZoomSection('closingText', 'closingText', 0.05)}
+                    onZoomOut={() => handleZoomSection('closingText', 'closingText', -0.05)}
+                    onReset={() => handleResetSectionZoom('closingText', 'closingText')}
+                  />
+
+                  <div>
+                    <Label htmlFor="multilingual-payment-title" className="text-[11px] text-slate-600 font-medium">
+                      {UI_TEXT.paymentTitleFieldLabel}
+                    </Label>
+                    <Input
+                      id="multilingual-payment-title"
+                      value={paymentTitleMap[editingLang] ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPaymentTitleMap((prev) => ({ ...prev, [editingLang]: val }));
+                      }}
+                      placeholder={docPreview.paymentInfo || 'Informasi Pembayaran'}
+                      className="mt-1 h-8 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-[11px] text-slate-600 font-medium mb-1 block">
+                      Detail / Instruksi Rekening Pembayaran
+                    </Label>
+                    <EditorToolbar editor={footerEditor} />
+                    <div className="mt-1.5 min-h-[90px] rounded-md border border-slate-200 bg-white p-2.5 text-xs">
+                      <EditorContent editor={footerEditor} className="prose prose-xs max-w-none" />
+                    </div>
+                    {errors.footerInformation && (
+                      <p className="mt-1 text-xs text-red-600">{errors.footerInformation.message as string}</p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-indigo-300 bg-indigo-50/70 p-3 flex items-center justify-between">
+                  <div>
+                    <span className="font-semibold text-xs text-indigo-900 block">
+                      Bagian Informasi Pembayaran (Footer) Dihapus
+                    </span>
+                    <span className="text-[11px] text-indigo-700">
+                      Bagian ini disembunyikan dan tidak akan dicetak di dokumen template.
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setShowFooterSection(true);
+                      toast.success('Bagian Footer diaktifkan kembali');
+                    }}
+                    className="h-7 text-xs border-indigo-400 text-indigo-900 bg-white hover:bg-indigo-100 gap-1"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Aktifkan Kembali
+                  </Button>
+                </div>
+              )}
 
               {/* Custom Text Blocks Manager */}
               <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-3">
@@ -1176,7 +2115,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between pt-1">
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-100">
                           <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-slate-600">
                             <input
                               type="checkbox"
@@ -1198,6 +2137,46 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                               }
                               className="h-5 w-7 cursor-pointer rounded border p-0"
                             />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                          <div className="flex items-center gap-1">
+                            <Label className="text-[10px] text-slate-500">Zoom:</Label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleZoomSection('text', tb.id, -0.05)}
+                              className="h-5 w-5 p-0 text-slate-600 hover:text-slate-900"
+                              title="Perkecil Teks"
+                            >
+                              <ZoomOut className="h-3 w-3" />
+                            </Button>
+                            <span className="text-[10px] font-mono font-semibold text-slate-700 w-8 text-center">
+                              {Math.round((tb.scale ?? 1) * 100)}%
+                            </span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleZoomSection('text', tb.id, 0.05)}
+                              className="h-5 w-5 p-0 text-slate-600 hover:text-slate-900"
+                              title="Perbesar Teks"
+                            >
+                              <ZoomIn className="h-3 w-3" />
+                            </Button>
+                            {(tb.scale ?? 1) !== 1 && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-5 px-1 text-[9px] text-blue-600 hover:text-blue-800"
+                                onClick={() => handleResetSectionZoom('text', tb.id)}
+                              >
+                                Reset
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1289,22 +2268,61 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleTriggerUploadSignature(sig.id)}
-                          className="h-6 text-[10px] gap-1"
-                        >
-                          <Upload className="h-3 w-3" />
-                          {sig.signatureUrl ? 'Ganti TTD' : 'Upload TTD'}
-                        </Button>
-                        {sig.signatureUrl && (
-                          <span className="text-[10px] text-emerald-600 font-medium">
-                            ✓ TTD Terpasang
+                      <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                        <div className="flex items-center gap-1">
+                          <Label className="text-[10px] text-slate-500">Zoom:</Label>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleZoomSection('signature', sig.id, -0.05)}
+                            className="h-5 w-5 p-0 text-slate-600 hover:text-slate-900"
+                            title="Perkecil TTD"
+                          >
+                            <ZoomOut className="h-3 w-3" />
+                          </Button>
+                          <span className="text-[10px] font-mono font-semibold text-slate-700 w-8 text-center">
+                            {Math.round((sig.scale ?? 1) * 100)}%
                           </span>
-                        )}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleZoomSection('signature', sig.id, 0.05)}
+                            className="h-5 w-5 p-0 text-slate-600 hover:text-slate-900"
+                            title="Perbesar TTD"
+                          >
+                            <ZoomIn className="h-3 w-3" />
+                          </Button>
+                          {(sig.scale ?? 1) !== 1 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-5 px-1 text-[9px] text-blue-600 hover:text-blue-800"
+                              onClick={() => handleResetSectionZoom('signature', sig.id)}
+                            >
+                              Reset
+                            </Button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleTriggerUploadSignature(sig.id)}
+                            className="h-6 text-[10px] gap-1"
+                          >
+                            <Upload className="h-3 w-3" />
+                            {sig.signatureUrl ? 'Ganti TTD' : 'Upload TTD'}
+                          </Button>
+                          {sig.signatureUrl && (
+                            <span className="text-[10px] text-emerald-600 font-medium">
+                              ✓ Terpasang
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1391,6 +2409,46 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                               }
                               className="w-full h-1 bg-slate-200 rounded cursor-pointer"
                             />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                          <div className="flex items-center gap-1">
+                            <Label className="text-[10px] text-slate-500">Zoom:</Label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleZoomSection('image', img.id, -0.05)}
+                              className="h-5 w-5 p-0 text-slate-600 hover:text-slate-900"
+                              title="Perkecil Gambar"
+                            >
+                              <ZoomOut className="h-3 w-3" />
+                            </Button>
+                            <span className="text-[10px] font-mono font-semibold text-slate-700 w-8 text-center">
+                              {Math.round((img.scale ?? 1) * 100)}%
+                            </span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleZoomSection('image', img.id, 0.05)}
+                              className="h-5 w-5 p-0 text-slate-600 hover:text-slate-900"
+                              title="Perbesar Gambar"
+                            >
+                              <ZoomIn className="h-3 w-3" />
+                            </Button>
+                            {(img.scale ?? 1) !== 1 && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-5 px-1 text-[9px] text-blue-600 hover:text-blue-800"
+                                onClick={() => handleResetSectionZoom('image', img.id)}
+                              >
+                                Reset
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1526,60 +2584,141 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                   backgroundRepeat: 'no-repeat',
                 }}
               >
-                {/* 1. RELOCATABLE KOP & HEADER INFO */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: `${headerInfoPos.x}px`,
-                    top: `${headerInfoPos.y}px`,
-                    width: `${headerInfoPos.width}px`,
-                  }}
-                  onPointerDown={(e) =>
-                    handleDragStart(e, 'headerInfo', 'headerInfo', headerInfoPos.x, headerInfoPos.y)
-                  }
-                  className={cn(
-                    'group select-none rounded border transition-all cursor-move',
-                    activeDragId === 'headerInfo'
-                      ? 'border-blue-500 ring-2 ring-blue-400 shadow-lg z-40 bg-blue-50/70'
-                      : 'border-transparent hover:border-blue-400 hover:bg-blue-50/40'
-                  )}
-                >
-                  {showDragHandles && (
+                {/* CENTER ALIGNMENT GUIDE LINE & POINTER (Hanya aktif saat sedang drag geser) */}
+                {activeDragId && (
+                  <div
+                    data-html2canvas-ignore="true"
+                    className="pointer-events-none absolute inset-y-0 left-1/2 z-40 -translate-x-1/2"
+                  >
+                    {/* Garis Vertikal Tengah */}
                     <div
-                      data-html2canvas-ignore="true"
-                      className="flex items-center justify-between rounded-t bg-blue-700 px-2 py-0.5 text-[9px] font-medium text-white shadow-xs cursor-move touch-none select-none opacity-90 group-hover:opacity-100"
-                    >
-                      <div className="flex items-center gap-1">
-                        <GripVertical className="h-3 w-3" />
-                        <span>Kop & Judul Dokumen (Geser)</span>
-                      </div>
-                      <span className="font-mono text-[8px] opacity-80">
-                        X:{headerInfoPos.x} Y:{headerInfoPos.y}
-                      </span>
-                    </div>
-                  )}
+                      className={cn(
+                        'h-full w-[2px] transition-all duration-150',
+                        isCentered
+                          ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.9)] opacity-100 ring-2 ring-emerald-300'
+                          : 'border-l border-dashed border-blue-400 opacity-60'
+                      )}
+                    />
 
-                  <header className="border-b-2 p-2" style={{ borderColor: tableColor }}>
-                    <div className="flex items-start justify-between gap-4 text-xs">
-                      <div>
-                        <p>{t.invoiceNumber}: <strong>INV/2026/0001</strong></p>
-                        <p>{t.subjectLabel}: <strong>{activeSubject || '-'}</strong></p>
-                        <p>{t.toLabel}: {t.customerDummy || 'Customer Dummy'}</p>
-                        <p>{t.sheetLabel || 'Lembar'}: <strong>1</strong></p>
+                    {/* Pointer Badge Tengah Dokumen */}
+                    {isCentered && (
+                      <div
+                        className="absolute -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-[10px] font-bold text-white shadow-xl pointer-events-none transition-all duration-100 whitespace-nowrap"
+                        style={{
+                          top: `${Math.max(25, Math.min(1070, dragPointerY))}px`,
+                        }}
+                      >
+                        <span className="relative flex h-2 w-2">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                        </span>
+                        <span>Tepat di Tengah Dokumen (50%)</span>
                       </div>
-                      <p className="text-slate-600">{t.dateLabel}</p>
-                    </div>
-                    <h1
-                      className="mt-4 text-center text-lg font-bold tracking-widest uppercase"
-                      style={{ color: tableColor }}
+                    )}
+                  </div>
+                )}
+
+                {/* 1. RELOCATABLE KOP & HEADER INFO */}
+                {showHeaderInfo && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: `${headerInfoPos.x}px`,
+                      top: `${headerInfoPos.y}px`,
+                      width: `${headerInfoPos.width}px`,
+                    }}
+                    onPointerDown={(e) =>
+                      handleDragStart(e, 'headerInfo', 'headerInfo', headerInfoPos.x, headerInfoPos.y)
+                    }
+                    className={cn(
+                      'group select-none rounded border transition-all cursor-move',
+                      activeDragId === 'headerInfo'
+                        ? 'border-blue-500 ring-2 ring-blue-400 shadow-lg z-40 bg-blue-50/70'
+                        : 'border-transparent hover:border-blue-400 hover:bg-blue-50/40'
+                    )}
+                  >
+                    <DragCenterNotch isVisible={activeDragId === 'headerInfo' && isCentered} />
+
+                    {showDragHandles && (
+                      <div
+                        data-html2canvas-ignore="true"
+                        className="flex items-center justify-between rounded-t bg-blue-700 px-2 py-0.5 text-[9px] font-medium text-white shadow-xs cursor-move touch-none select-none opacity-90 group-hover:opacity-100"
+                      >
+                        <div className="flex items-center gap-1">
+                          <GripVertical className="h-3 w-3" />
+                          <span>Kop & Judul Dokumen (Geser)</span>
+                          {activeDragId === 'headerInfo' && isCentered && (
+                            <span className="rounded bg-emerald-500 px-1 py-0.2 text-[8px] font-bold text-white shadow-xs">
+                              ✓ Tengah
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCenterSection('headerInfo', 'headerInfo');
+                            }}
+                            className="rounded px-1 text-slate-200 hover:bg-white/20 hover:text-white cursor-pointer text-[8px]"
+                            title="Posisikan tepat di tengah dokumen"
+                          >
+                            Tengah
+                          </button>
+                          <SectionZoomControl
+                            scale={headerInfoPos.scale ?? 1}
+                            onZoomIn={() => handleZoomSection('headerInfo', 'headerInfo', 0.05)}
+                            onZoomOut={() => handleZoomSection('headerInfo', 'headerInfo', -0.05)}
+                            onReset={() => handleResetSectionZoom('headerInfo', 'headerInfo')}
+                          />
+                          <span className="font-mono text-[8px] opacity-80">
+                            X:{headerInfoPos.x} Y:{headerInfoPos.y}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowHeaderInfo(false);
+                              toast.info('Bagian Kop & Judul disembunyikan');
+                            }}
+                            className="ml-1 text-white hover:text-rose-200 cursor-pointer p-0.5 rounded"
+                            title="Hapus / Sembunyikan Bagian Kop"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <header
+                      className="border-b-2 p-2"
+                      style={{
+                        borderColor: tableColor,
+                        transform: headerInfoPos.scale && headerInfoPos.scale !== 1 ? `scale(${headerInfoPos.scale})` : undefined,
+                        transformOrigin: 'top left',
+                      }}
                     >
-                      {activeSubject || t.fallbackSubject}
-                    </h1>
-                  </header>
-                </div>
+                      <div className="flex items-start justify-between gap-4 text-xs">
+                        <div>
+                          <p>{t.invoiceNumber}: <strong>INV/2026/0001</strong></p>
+                          <p>{t.subjectLabel}: <strong>{activeSubject || '-'}</strong></p>
+                          <p>{t.toLabel}: {t.customerDummy || 'Customer Dummy'}</p>
+                          <p>{t.sheetLabel || 'Lembar'}: <strong>1</strong></p>
+                        </div>
+                        <p className="text-slate-600">{t.dateLabel}</p>
+                      </div>
+                      <h1
+                        className="mt-4 text-center text-lg font-bold tracking-widest uppercase"
+                        style={{ color: tableColor }}
+                      >
+                        {activeSubject || t.fallbackSubject}
+                      </h1>
+                    </header>
+                  </div>
+                )}
 
                 {/* 2. RELOCATABLE KONTEN HEADER / INTRO TEXT */}
-                {headerHtml && (
+                {showHeaderSection && (activeSalutation || headerHtml) && (
                   <div
                     style={{
                       position: 'absolute',
@@ -1597,6 +2736,8 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                         : 'border-transparent hover:border-amber-400 hover:bg-amber-50/40'
                     )}
                   >
+                    <DragCenterNotch isVisible={activeDragId === 'introText' && isCentered} />
+
                     {showDragHandles && (
                       <div
                         data-html2canvas-ignore="true"
@@ -1605,15 +2746,59 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                         <div className="flex items-center gap-1">
                           <GripVertical className="h-3 w-3" />
                           <span>Paragraf Pengantar (Geser)</span>
+                          {activeDragId === 'introText' && isCentered && (
+                            <span className="rounded bg-emerald-500 px-1 py-0.2 text-[8px] font-bold text-white shadow-xs">
+                              ✓ Tengah
+                            </span>
+                          )}
                         </div>
-                        <span className="font-mono text-[8px] opacity-80">
-                          X:{introTextPos.x} Y:{introTextPos.y}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCenterSection('introText', 'introText');
+                            }}
+                            className="rounded px-1 text-slate-200 hover:bg-white/20 hover:text-white cursor-pointer text-[8px]"
+                            title="Posisikan tepat di tengah dokumen"
+                          >
+                            Tengah
+                          </button>
+                          <SectionZoomControl
+                            scale={introTextPos.scale ?? 1}
+                            onZoomIn={() => handleZoomSection('introText', 'introText', 0.05)}
+                            onZoomOut={() => handleZoomSection('introText', 'introText', -0.05)}
+                            onReset={() => handleResetSectionZoom('introText', 'introText')}
+                          />
+                          <span className="font-mono text-[8px] opacity-80">
+                            X:{introTextPos.x} Y:{introTextPos.y}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowHeaderSection(false);
+                              toast.info('Bagian Header dinonaktifkan / dihapus');
+                            }}
+                            className="ml-1 text-white hover:text-rose-200 cursor-pointer p-0.5 rounded"
+                            title="Hapus Bagian Header"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
                     )}
 
-                    <div className="p-2 text-xs">
-                      <p className="font-medium text-slate-800 mb-1">{t.salutation}</p>
+                    <div
+                      className="p-2 text-xs"
+                      style={{
+                        transform: introTextPos.scale && introTextPos.scale !== 1 ? `scale(${introTextPos.scale})` : undefined,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      {activeSalutation ? (
+                        <p className="font-medium text-slate-800 mb-1">{activeSalutation}</p>
+                      ) : null}
                       <div
                         className="text-slate-700 leading-relaxed prose prose-xs max-w-none"
                         dangerouslySetInnerHTML={{ __html: headerHtml }}
@@ -1630,32 +2815,64 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                     top: `${tablePos.y}px`,
                     width: `${tablePos.width}px`,
                   }}
+                  onPointerDown={(e) =>
+                    handleDragStart(e, 'table', 'table', tablePos.x, tablePos.y)
+                  }
                   className={cn(
-                    'group select-none rounded border transition-all',
+                    'group select-none rounded border transition-all cursor-move',
                     activeDragId === 'table'
-                      ? 'border-cyan-500 ring-2 ring-cyan-400 shadow-lg z-40'
+                      ? 'border-cyan-500 ring-2 ring-cyan-400 shadow-lg z-40 bg-cyan-50/20'
                       : 'border-transparent hover:border-cyan-400'
                   )}
                 >
+                  <DragCenterNotch isVisible={activeDragId === 'table' && isCentered} />
+
                   {showDragHandles && (
                     <div
                       data-html2canvas-ignore="true"
-                      onPointerDown={(e) =>
-                        handleDragStart(e, 'table', 'table', tablePos.x, tablePos.y)
-                      }
                       className="flex items-center justify-between rounded-t bg-cyan-700 px-2 py-0.5 text-[9px] font-medium text-white shadow-xs cursor-move touch-none select-none opacity-90 group-hover:opacity-100"
                     >
                       <div className="flex items-center gap-1">
                         <GripVertical className="h-3 w-3" />
                         <span>Tabel Data Transaksi (Geser)</span>
+                        {activeDragId === 'table' && isCentered && (
+                          <span className="rounded bg-emerald-500 px-1 py-0.2 text-[8px] font-bold text-white shadow-xs">
+                            ✓ Tengah
+                          </span>
+                        )}
                       </div>
-                      <span className="font-mono text-[8px] opacity-80">
-                        X:{tablePos.x} Y:{tablePos.y}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCenterSection('table', 'table');
+                          }}
+                          className="rounded px-1 text-slate-200 hover:bg-white/20 hover:text-white cursor-pointer text-[8px]"
+                          title="Posisikan tepat di tengah dokumen"
+                        >
+                          Tengah
+                        </button>
+                        <SectionZoomControl
+                          scale={tablePos.scale ?? 1}
+                          onZoomIn={() => handleZoomSection('table', 'table', 0.05)}
+                          onZoomOut={() => handleZoomSection('table', 'table', -0.05)}
+                          onReset={() => handleResetSectionZoom('table', 'table')}
+                        />
+                        <span className="font-mono text-[8px] opacity-80">
+                          X:{tablePos.x} Y:{tablePos.y}
+                        </span>
+                      </div>
                     </div>
                   )}
 
-                  <div className="overflow-hidden border border-slate-300 bg-white">
+                  <div
+                    className="overflow-hidden border border-slate-300 bg-white"
+                    style={{
+                      transform: tablePos.scale && tablePos.scale !== 1 ? `scale(${tablePos.scale})` : undefined,
+                      transformOrigin: 'top left',
+                    }}
+                  >
                     <table className="w-full table-fixed border-collapse text-xs">
                       <thead>
                         <tr style={{ backgroundColor: tableColor }} className="text-white">
@@ -1709,7 +2926,7 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                 </div>
 
                 {/* 4. RELOCATABLE INFORMASI PEMBAYARAN / FOOTER INFO */}
-                {footerHtml && (
+                {showFooterSection && (activePaymentTitle || footerHtml) && (
                   <div
                     style={{
                       position: 'absolute',
@@ -1733,6 +2950,8 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                         : 'border-transparent hover:border-indigo-400 hover:bg-indigo-50/40'
                     )}
                   >
+                    <DragCenterNotch isVisible={activeDragId === 'closingText' && isCentered} />
+
                     {showDragHandles && (
                       <div
                         data-html2canvas-ignore="true"
@@ -1741,15 +2960,59 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                         <div className="flex items-center gap-1">
                           <GripVertical className="h-3 w-3" />
                           <span>Informasi Pembayaran / Footer (Geser)</span>
+                          {activeDragId === 'closingText' && isCentered && (
+                            <span className="rounded bg-emerald-500 px-1 py-0.2 text-[8px] font-bold text-white shadow-xs">
+                              ✓ Tengah
+                            </span>
+                          )}
                         </div>
-                        <span className="font-mono text-[8px] opacity-80">
-                          X:{closingTextPos.x} Y:{closingTextPos.y}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCenterSection('closingText', 'closingText');
+                            }}
+                            className="rounded px-1 text-slate-200 hover:bg-white/20 hover:text-white cursor-pointer text-[8px]"
+                            title="Posisikan tepat di tengah dokumen"
+                          >
+                            Tengah
+                          </button>
+                          <SectionZoomControl
+                            scale={closingTextPos.scale ?? 1}
+                            onZoomIn={() => handleZoomSection('closingText', 'closingText', 0.05)}
+                            onZoomOut={() => handleZoomSection('closingText', 'closingText', -0.05)}
+                            onReset={() => handleResetSectionZoom('closingText', 'closingText')}
+                          />
+                          <span className="font-mono text-[8px] opacity-80">
+                            X:{closingTextPos.x} Y:{closingTextPos.y}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFooterSection(false);
+                              toast.info('Bagian Footer dinonaktifkan / dihapus');
+                            }}
+                            className="ml-1 text-white hover:text-rose-200 cursor-pointer p-0.5 rounded"
+                            title="Hapus Bagian Footer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
                     )}
 
-                    <div className="rounded border border-slate-300 bg-white/90 p-2.5 text-xs">
-                      <div className="font-semibold text-slate-800 mb-1">{t.paymentInfo}</div>
+                    <div
+                      className="rounded border border-slate-300 bg-white/90 p-2.5 text-xs"
+                      style={{
+                        transform: closingTextPos.scale && closingTextPos.scale !== 1 ? `scale(${closingTextPos.scale})` : undefined,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      {activePaymentTitle ? (
+                        <div className="font-semibold text-slate-800 mb-1">{activePaymentTitle}</div>
+                      ) : null}
                       <div
                         className="text-slate-700 leading-relaxed whitespace-pre-line prose prose-xs max-w-none"
                         dangerouslySetInnerHTML={{ __html: footerHtml }}
@@ -1787,13 +3050,40 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                           <GripVertical className="h-3 w-3" />
                           <span>TTD #{idx + 1} (Geser)</span>
                         </div>
-                        <span className="font-mono text-[8px] opacity-80">
-                          X:{sig.x} Y:{sig.y}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <SectionZoomControl
+                            scale={sig.scale ?? 1}
+                            onZoomIn={() => handleZoomSection('signature', sig.id, 0.05)}
+                            onZoomOut={() => handleZoomSection('signature', sig.id, -0.05)}
+                            onReset={() => handleResetSectionZoom('signature', sig.id)}
+                          />
+                          <span className="font-mono text-[8px] opacity-80">
+                            X:{sig.x} Y:{sig.y}
+                          </span>
+                          {signatures.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteSignature(sig.id);
+                              }}
+                              className="ml-1 text-white hover:text-rose-200 cursor-pointer p-0.5 rounded"
+                              title="Hapus Penandatangan Ini"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )}
 
-                    <div className="p-2 text-center text-xs text-slate-800">
+                    <div
+                      className="p-2 text-center text-xs text-slate-800"
+                      style={{
+                        transform: sig.scale && sig.scale !== 1 ? `scale(${sig.scale})` : undefined,
+                        transformOrigin: 'top center',
+                      }}
+                    >
                       <p className="text-slate-600 mb-1">{sig.label || t.closing}</p>
                       <div className="flex h-[18mm] items-center justify-center">
                         {sig.signatureUrl ? (
@@ -1843,14 +3133,35 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                           <GripVertical className="h-3 w-3" />
                           <span>Teks #{idx + 1} (Geser)</span>
                         </div>
-                        <span className="font-mono text-[8px] opacity-80">
-                          X:{tb.x} Y:{tb.y}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <SectionZoomControl
+                            scale={tb.scale ?? 1}
+                            onZoomIn={() => handleZoomSection('text', tb.id, 0.05)}
+                            onZoomOut={() => handleZoomSection('text', tb.id, -0.05)}
+                            onReset={() => handleResetSectionZoom('text', tb.id)}
+                          />
+                          <span className="font-mono text-[8px] opacity-80">
+                            X:{tb.x} Y:{tb.y}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteTextBlock(tb.id);
+                            }}
+                            className="ml-1 text-white hover:text-rose-200 cursor-pointer p-0.5 rounded"
+                            title="Hapus Blok Teks"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
                     )}
 
                     <div
                       style={{
+                        transform: tb.scale && tb.scale !== 1 ? `scale(${tb.scale})` : undefined,
+                        transformOrigin: 'top left',
                         fontSize: `${tb.fontSize}pt`,
                         fontWeight: tb.fontWeight,
                         fontStyle: tb.fontStyle,
@@ -1894,59 +3205,113 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
                           <GripVertical className="h-3 w-3" />
                           <span>Gambar #{idx + 1}</span>
                         </div>
-                        <span className="font-mono text-[8px] opacity-80">
-                          X:{img.x} Y:{img.y}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <SectionZoomControl
+                            scale={img.scale ?? 1}
+                            onZoomIn={() => handleZoomSection('image', img.id, 0.05)}
+                            onZoomOut={() => handleZoomSection('image', img.id, -0.05)}
+                            onReset={() => handleResetSectionZoom('image', img.id)}
+                          />
+                          <span className="font-mono text-[8px] opacity-80">
+                            X:{img.x} Y:{img.y}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteImageBlock(img.id);
+                            }}
+                            className="ml-1 text-white hover:text-rose-200 cursor-pointer p-0.5 rounded"
+                            title="Hapus Gambar"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
                     )}
 
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={img.url}
-                      alt={img.name}
-                      style={{ width: `${img.width}px`, opacity: img.opacity }}
-                      className="pointer-events-none object-contain select-none"
-                    />
+                    <div
+                      style={{
+                        transform: img.scale && img.scale !== 1 ? `scale(${img.scale})` : undefined,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={img.url}
+                        alt={img.name}
+                        style={{ width: `${img.width}px`, opacity: img.opacity }}
+                        className="pointer-events-none object-contain select-none"
+                      />
+                    </div>
                   </div>
                 ))}
 
                 {/* 8. RELOCATABLE PRINT DATE */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: `${printDatePos.x}px`,
-                    top: `${printDatePos.y}px`,
-                    width: `${printDatePos.width}px`,
-                  }}
-                  onPointerDown={(e) =>
-                    handleDragStart(e, 'printDate', 'printDate', printDatePos.x, printDatePos.y)
-                  }
-                  className={cn(
-                    'group select-none rounded border transition-all cursor-move',
-                    activeDragId === 'printDate'
-                      ? 'border-slate-500 ring-2 ring-slate-400 shadow-lg z-40 bg-slate-50'
-                      : 'border-transparent hover:border-slate-400 hover:bg-slate-50/40'
-                  )}
-                >
-                  {showDragHandles && (
-                    <div
-                      data-html2canvas-ignore="true"
-                      className="flex items-center justify-between rounded-t bg-slate-700 px-2 py-0.5 text-[9px] font-medium text-white shadow-xs cursor-move touch-none select-none opacity-90 group-hover:opacity-100"
-                    >
-                      <div className="flex items-center gap-1">
-                        <GripVertical className="h-3 w-3" />
-                        <span>Tanggal Cetak (Geser)</span>
+                {showPrintDate && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: `${printDatePos.x}px`,
+                      top: `${printDatePos.y}px`,
+                      width: `${printDatePos.width}px`,
+                    }}
+                    onPointerDown={(e) =>
+                      handleDragStart(e, 'printDate', 'printDate', printDatePos.x, printDatePos.y)
+                    }
+                    className={cn(
+                      'group select-none rounded border transition-all cursor-move',
+                      activeDragId === 'printDate'
+                        ? 'border-slate-500 ring-2 ring-slate-400 shadow-lg z-40 bg-slate-50'
+                        : 'border-transparent hover:border-slate-400 hover:bg-slate-50/40'
+                    )}
+                  >
+                    {showDragHandles && (
+                      <div
+                        data-html2canvas-ignore="true"
+                        className="flex items-center justify-between rounded-t bg-slate-700 px-2 py-0.5 text-[9px] font-medium text-white shadow-xs cursor-move touch-none select-none opacity-90 group-hover:opacity-100"
+                      >
+                        <div className="flex items-center gap-1">
+                          <GripVertical className="h-3 w-3" />
+                          <span>Tanggal Cetak (Geser)</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <SectionZoomControl
+                            scale={printDatePos.scale ?? 1}
+                            onZoomIn={() => handleZoomSection('printDate', 'printDate', 0.05)}
+                            onZoomOut={() => handleZoomSection('printDate', 'printDate', -0.05)}
+                            onReset={() => handleResetSectionZoom('printDate', 'printDate')}
+                          />
+                          <span className="font-mono text-[8px] opacity-80">
+                            X:{printDatePos.x} Y:{printDatePos.y}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowPrintDate(false);
+                              toast.info('Bagian Tanggal Cetak disembunyikan');
+                            }}
+                            className="ml-1 text-white hover:text-rose-200 cursor-pointer p-0.5 rounded"
+                            title="Hapus Tanggal Cetak"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
-                      <span className="font-mono text-[8px] opacity-80">
-                        X:{printDatePos.x} Y:{printDatePos.y}
-                      </span>
-                    </div>
-                  )}
+                    )}
 
-                  <p className="p-1 text-[7pt] text-slate-500 font-mono">
-                    Dicetak otomatis oleh Sistem Wajira Panel · {new Date().toLocaleString('id-ID')}
-                  </p>
-                </div>
+                    <p
+                      className="p-1 text-[7pt] text-slate-500 font-mono"
+                      style={{
+                        transform: printDatePos.scale && printDatePos.scale !== 1 ? `scale(${printDatePos.scale})` : undefined,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      Dicetak otomatis oleh Sistem Wajira Panel · {new Date().toLocaleString('id-ID')}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

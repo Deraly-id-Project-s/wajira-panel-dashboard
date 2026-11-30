@@ -84,7 +84,25 @@ export function DocumentTemplateTable({ data, loading, canEdit, canDelete, onEdi
         </span>
       ),
     },
-    { header: 'PENANDATANGAN', accessorKey: 'personSigner' },
+    {
+      header: 'PENANDATANGAN',
+      accessorKey: 'personSigner',
+      cell: (item) => {
+        if (item.signers && item.signers.length > 0) {
+          const names = item.signers.map((s) => s.signerName).filter(Boolean);
+          if (names.length > 1) {
+            return (
+              <div className="flex flex-col text-xs">
+                <span className="font-medium text-slate-800">{names[0]}</span>
+                <span className="text-[10px] text-slate-500 font-medium">+{names.length - 1} lainnya</span>
+              </div>
+            );
+          }
+          return <span className="text-slate-800">{names[0] || item.personSigner || '-'}</span>;
+        }
+        return <span className="text-slate-800">{item.personSigner || '-'}</span>;
+      },
+    },
     {
       header: 'DIPERBARUI',
       accessorKey: 'updatedAt',
