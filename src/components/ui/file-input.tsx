@@ -45,9 +45,22 @@ export function FileInput({
       setPreviewUrl(null);
       return;
     }
-    const url = URL.createObjectURL(value);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
+    let cancelled = false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (!cancelled) {
+        setPreviewUrl(typeof reader.result === 'string' ? reader.result : null);
+      }
+    };
+    reader.onerror = () => {
+      if (!cancelled) {
+        setPreviewUrl(null);
+      }
+    };
+    reader.readAsDataURL(value);
+    return () => {
+      cancelled = true;
+    };
   }, [isImage, value]);
 
   React.useEffect(() => {

@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
     const contentSecurityPolicy = isProduction
       ? [
         "default-src 'self'",
-        `img-src 'self' data: https: ${objectBucketOrigin}`,
+        `img-src 'self' data: blob: https: ${objectBucketOrigin}`,
         "style-src 'self' 'unsafe-inline'",
         "script-src 'self'",
         "font-src 'self' https://fonts.gstatic.com",
