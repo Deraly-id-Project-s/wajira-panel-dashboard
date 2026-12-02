@@ -9,6 +9,13 @@ export interface DocumentTemplateSupportedLanguage {
   alias?: string;
 }
 
+export interface DocumentTemplateSignerLocation {
+  x: number;
+  y: number;
+  width?: number;
+  scale?: number;
+}
+
 export interface DocumentTemplateSigner {
   id?: number | string;
   document_template_id?: number | string;
@@ -16,6 +23,7 @@ export interface DocumentTemplateSigner {
   signer_type: string;
   signature?: string | File | null;
   signer_order?: number;
+  location?: DocumentTemplateSignerLocation | string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -62,6 +70,7 @@ export interface DocumentTemplatePayload {
     signer_type: string;
     signer_order?: number;
     signature?: File | string | null;
+    location?: DocumentTemplateSignerLocation | string | null;
   }>;
   additional_contents?: string | DocumentTemplateAdditionalContent[];
 }

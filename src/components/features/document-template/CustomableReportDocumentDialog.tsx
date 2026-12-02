@@ -58,7 +58,13 @@ import { getObjectStorageUrl } from '@/components/ui/storage-image';
 import { useDocumentTemplates } from '@/hooks/useDocumentTemplate';
 import { useCreateDocumentArchive } from '@/hooks/useDocumentArchive';
 import { getLatestDocumentNumber } from '@/services/document-archive.service';
-import { getLocalizedContent } from '@/services/document-template.service';
+import {
+  DOCUMENT_TEMPLATE_LANGUAGE_OPTIONS,
+  getAvailableLanguages,
+  getLocalizedContent,
+  parseSignerLocation,
+} from '@/services/document-template.service';
+import type { DocumentTemplate, DocumentTemplateLanguageCode } from '@/@types/document-template.types';
 import type { DocumentArchive } from '@/@types/document-archive.types';
 import {
   formatReportArchiveValue,
@@ -225,8 +231,18 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
   const { data: templatesData } = useDocumentTemplates({ page: 1, perPage: 100 });
   const templates = useMemo(() => templatesData?.data ?? [], [templatesData?.data]);
 
-  // Selected template state
+  // Selected template & language state
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+  const [selectedLang, setSelectedLang] = useState<DocumentTemplateLanguageCode>('id');
+
+  const selectedTemplate = useMemo(
+    () => templates.find((t) => String(t.id) === selectedTemplateId) ?? null,
+    [templates, selectedTemplateId],
+  );
+  const availableLanguages = useMemo(
+    () => new Set(getAvailableLanguages(selectedTemplate)),
+    [selectedTemplate],
+  );
 
   // Customizable document state
   const [subject, setSubject] = useState(reportTitle);
@@ -332,14 +348,32 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
     },
   });
 
+  const applyTemplateLocalizedContent = (
+    tmpl: DocumentTemplate,
+    lang: DocumentTemplateLanguageCode
+  ) => {
+    const localizedSubject = getLocalizedContent(tmpl.subject, lang);
+    if (localizedSubject) setSubject(localizedSubject);
+
+    const localizedHeader = getLocalizedContent(tmpl.headerInformation, lang);
+    if (localizedHeader && headerEditor) {
+      headerEditor.commands.setContent(localizedHeader);
+      setHeaderHtml(localizedHeader);
+    }
+
+    const localizedFooter = getLocalizedContent(tmpl.footerInformation, lang);
+    if (localizedFooter && footerEditor) {
+      footerEditor.commands.setContent(localizedFooter);
+      setFooterHtml(localizedFooter);
+    }
+  };
+
   // When a master template is selected, adopt its style and content
   const handleTemplateChange = (templateId: string) => {
     setSelectedTemplateId(templateId);
     const tmpl = templates.find((t) => String(t.id) === templateId);
     if (!tmpl) return;
 
-    const localizedSubject = getLocalizedContent(tmpl.subject);
-    if (localizedSubject) setSubject(localizedSubject);
     if (tmpl.tableColor && /^#[0-9a-f]{6}$/i.test(tmpl.tableColor)) {
       setTableColor(tmpl.tableColor);
     }
@@ -351,15 +385,18 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
 
     if (Array.isArray(tmpl.signers) && tmpl.signers.length > 0) {
       setSignatures(
-        tmpl.signers.map((s, idx) => ({
-          id: s.id ? `sig-${s.id}` : `sig-${Date.now()}-${idx}`,
-          label: s.signer_type || 'Mengetahui,',
-          signerName: s.signer_name || '',
-          signatureUrl: s.signature ? (typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null) : null,
-          x: idx === 0 ? 520 : 80 + idx * 210,
-          y: 920,
-          width: 190,
-        }))
+        tmpl.signers.map((s, idx) => {
+          const loc = parseSignerLocation(s.location, idx);
+          return {
+            id: s.id ? `sig-${s.id}` : `sig-${Date.now()}-${idx}`,
+            label: s.signer_type || 'Mengetahui,',
+            signerName: s.signer_name || '',
+            signatureUrl: s.signature ? (typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null) : null,
+            x: loc.x,
+            y: loc.y,
+            width: loc.width,
+          };
+        })
       );
     } else if (tmpl.personSigner || tmpl.personSignature) {
       setSignatures((prev) =>
@@ -423,17 +460,15 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
       }
     }
 
-    const localizedHeader = getLocalizedContent(tmpl.headerInformation);
-    if (localizedHeader && headerEditor) {
-      headerEditor.commands.setContent(localizedHeader);
-      setHeaderHtml(localizedHeader);
-    }
-    const localizedFooter = getLocalizedContent(tmpl.footerInformation);
-    if (localizedFooter && footerEditor) {
-      footerEditor.commands.setContent(localizedFooter);
-      setFooterHtml(localizedFooter);
-    }
+    applyTemplateLocalizedContent(tmpl, selectedLang);
     toast.success(`Template ${tmpl.name} berhasil diterapkan`);
+  };
+
+  const handleLanguageChange = (lang: DocumentTemplateLanguageCode) => {
+    setSelectedLang(lang);
+    if (selectedTemplate) {
+      applyTemplateLocalizedContent(selectedTemplate, lang);
+    }
   };
 
   // Fetch suggested document code from backend DocumentArchiveService
@@ -1088,6 +1123,50 @@ export function CustomableReportDocumentDialog<T extends object = Record<string,
                       ))}
                     </SelectContent>
                   </Select>
+                  {selectedTemplate && (
+                    <div className="pt-1 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-blue-900">
+                          Pilih Bahasa Dokumen:
+                        </span>
+                        <span className="text-[10px] text-blue-700">
+                          Aktif: <strong className="uppercase font-mono">{selectedLang}</strong>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                        {DOCUMENT_TEMPLATE_LANGUAGE_OPTIONS.map((opt) => {
+                          const isFilled = availableLanguages.has(opt.code);
+                          const isSelected = selectedLang === opt.code;
+
+                          return (
+                            <button
+                              key={opt.code}
+                              type="button"
+                              onClick={() => handleLanguageChange(opt.code)}
+                              className={cn(
+                                'flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border font-medium transition-all whitespace-nowrap cursor-pointer',
+                                isSelected
+                                  ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] shadow-xs'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                              )}
+                            >
+                              <span>{opt.flag}</span>
+                              <span>{opt.code.toUpperCase()}</span>
+                              {isFilled && (
+                                <span
+                                  className={cn(
+                                    'h-1.5 w-1.5 rounded-full',
+                                    isSelected ? 'bg-emerald-300' : 'bg-emerald-500'
+                                  )}
+                                  title="Konten terisi"
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <p className="text-[11px] text-blue-700">
                     Memilih template akan mengimpor background kop surat, aksen warna, dan penandatangan standar.
                   </p>

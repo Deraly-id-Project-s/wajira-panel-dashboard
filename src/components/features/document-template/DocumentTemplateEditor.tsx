@@ -48,6 +48,10 @@ import {
   DEFAULT_CANVAS_POSITIONS,
   generatePdfFromHtmlElement,
 } from '@/lib/custom-document-helpers';
+import {
+  DOCUMENT_TEMPLATE_LANGUAGE_OPTIONS,
+  parseSignerLocation,
+} from '@/services/document-template.service';
 import { cn } from '@/lib/utils';
 
 const dummyRows = [
@@ -56,19 +60,7 @@ const dummyRows = [
   ['3', 'Honda Beat CBS', 'Merah', 'MH1JM8114PK345678', 'JM81E-3456789', 'Rp 18.050.000'],
 ];
 
-export const LANGUAGE_OPTIONS: {
-  code: 'id' | 'en' | 'zh' | 'es' | 'ja' | 'hi';
-  label: string;
-  flag: string;
-  nativeName: string;
-}[] = [
-  { code: 'id', label: 'Bahasa Indonesia', flag: '🇮🇩', nativeName: 'Bahasa Indonesia' },
-  { code: 'en', label: 'English', flag: '🇬🇧', nativeName: 'English' },
-  { code: 'zh', label: 'Chinese (中文)', flag: '🇨🇳', nativeName: '中文 (Zhōngwén)' },
-  { code: 'es', label: 'Spanish (Español)', flag: '🇪🇸', nativeName: 'Español' },
-  { code: 'ja', label: 'Japanese (日本語)', flag: '🇯🇵', nativeName: '日本語' },
-  { code: 'hi', label: 'Hindi (हिन्दी)', flag: '🇮🇳', nativeName: 'हिन्दी' },
-];
+export const LANGUAGE_OPTIONS = DOCUMENT_TEMPLATE_LANGUAGE_OPTIONS;
 
 /** Teks antarmuka web / menu / tab (tetap statis dalam Bahasa Indonesia) */
 const UI_TEXT = {
@@ -771,25 +763,31 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
   const [closingTextPos, setClosingTextPos] = useState<ScaledComponentPosition>(() => getSavedPosition('closingText'));
   const [printDatePos, setPrintDatePos] = useState<ScaledComponentPosition>(() => getSavedPosition('printDate'));
 
+  const mapSignersToEditorBlocks = (
+    signers: NonNullable<DocumentTemplate['signers']>
+  ): EditorSignatureBlock[] =>
+    signers.map((s, idx) => {
+      const signerType = getSignerType(s.signer_type, s.signer_type);
+      const loc = parseSignerLocation(s.location, idx);
+      return {
+        id: s.id ? `sig-${s.id}` : `sig-${Date.now()}-${idx}`,
+        signerDbId: s.id,
+        signerType,
+        label: getSignerTypeLabel(signerType),
+        signerName: s.signer_name || '',
+        signatureUrl: s.signature ? (typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null) : null,
+        signatureFile: null,
+        x: loc.x,
+        y: loc.y,
+        width: loc.width,
+        scale: loc.scale,
+      };
+    });
+
   // Multiple Signatures Array initialized from initialData?.signers with fallback
   const [signatures, setSignatures] = useState<EditorSignatureBlock[]>(() => {
     if (Array.isArray(initialData?.signers) && initialData.signers.length > 0) {
-      return initialData.signers.map((s, idx) => {
-        const signerType = getSignerType(s.signer_type, s.signer_type);
-        return {
-          id: s.id ? `sig-${s.id}` : `sig-${Date.now()}-${idx}`,
-          signerDbId: s.id,
-          signerType,
-          label: getSignerTypeLabel(signerType),
-          signerName: s.signer_name || '',
-          signatureUrl: s.signature ? (typeof s.signature === 'string' ? getObjectStorageUrl(s.signature) : null) : null,
-          signatureFile: null,
-          x: idx === 0 ? 520 : 80 + idx * 210,
-          y: 920,
-          width: 190,
-          scale: 1,
-        };
-      });
+      return mapSignersToEditorBlocks(initialData.signers);
     }
     return [
       {
@@ -910,6 +908,9 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
     if (initialData.name) setValue('name', initialData.name);
     if (initialData.tableColor) setValue('tableColor', initialData.tableColor);
     if (initialData.documentTemplate) setDocumentPreview(initialData.documentTemplate);
+    if (Array.isArray(initialData.signers) && initialData.signers.length > 0) {
+      setSignatures(mapSignersToEditorBlocks(initialData.signers));
+    }
 
     let raw = initialData.additional_contents ?? initialData.additionalContents;
     if (typeof raw === 'string') {
@@ -1454,6 +1455,12 @@ export function DocumentTemplateEditor({ initialData, isSubmitting, onSubmit, on
       signer_type: sig.signerType ?? getSignerType(undefined, sig.label),
       signer_order: idx + 1,
       signature: sig.signatureFile ?? null,
+      location: {
+        x: sig.x,
+        y: sig.y,
+        width: sig.width,
+        scale: sig.scale ?? 1,
+      },
     }));
 
     const additionalContentsPayload = [

@@ -1,8 +1,10 @@
 import type {
   DocumentTemplate,
+  DocumentTemplateLanguageCode,
   DocumentTemplateListParams,
   DocumentTemplateListResponse,
   DocumentTemplatePayload,
+  DocumentTemplateSignerLocation,
   DocumentTemplateSupportedLanguage,
 } from '@/@types/document-template.types';
 import { apiClient } from '@/lib/api/client';
@@ -10,6 +12,20 @@ import { buildLaravelPaginationQuery } from '@/lib/api/pagination';
 import { ApiResponseError, ensureSuccess, LaravelApiResponse, toPaginatedResult } from '@/lib/api/response';
 
 const basePath = '/wapi/other/document-template';
+
+export const DOCUMENT_TEMPLATE_LANGUAGE_OPTIONS: {
+  code: DocumentTemplateLanguageCode;
+  label: string;
+  flag: string;
+  nativeName: string;
+}[] = [
+  { code: 'id', label: 'Bahasa Indonesia', flag: '🇮🇩', nativeName: 'Bahasa Indonesia' },
+  { code: 'en', label: 'English', flag: '🇬🇧', nativeName: 'English' },
+  { code: 'zh', label: 'Chinese (中文)', flag: '🇨🇳', nativeName: '中文 (Zhōngwén)' },
+  { code: 'es', label: 'Spanish (Español)', flag: '🇪🇸', nativeName: 'Español' },
+  { code: 'ja', label: 'Japanese (日本語)', flag: '🇯🇵', nativeName: '日本語' },
+  { code: 'hi', label: 'Hindi (हिन्दी)', flag: '🇮🇳', nativeName: 'हिन्दी' },
+];
 
 export const SUPPORTED_DOCUMENT_TEMPLATE_LANGUAGES: DocumentTemplateSupportedLanguage[] = [
   { code: 'id', name: 'Indonesian', native_name: 'Bahasa Indonesia', alias: 'id' },
@@ -89,6 +105,59 @@ export const getAvailableLanguages = (
   return Array.from(langs);
 };
 
+export const parseSignerLocation = (
+  location: unknown,
+  index: number = 0
+): Required<DocumentTemplateSignerLocation> => {
+  const fallback: Required<DocumentTemplateSignerLocation> = {
+    x: index === 0 ? 520 : 80 + index * 210,
+    y: 920,
+    width: 190,
+    scale: 1,
+  };
+
+  if (!location) return fallback;
+
+  let parsed: unknown = location;
+  if (typeof location === 'string') {
+    const trimmed = location.trim();
+    if (!trimmed) return fallback;
+
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch {
+        return fallback;
+      }
+    } else if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(trimmed)) {
+      const [rawX, rawY] = trimmed.split(',').map((v) => Number(v.trim()));
+      return {
+        ...fallback,
+        x: Number.isFinite(rawX) ? rawX : fallback.x,
+        y: Number.isFinite(rawY) ? rawY : fallback.y,
+      };
+    } else {
+      return fallback;
+    }
+  }
+
+  if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+    const obj = parsed as Record<string, unknown>;
+    const toNum = (val: unknown, def: number) => {
+      const n = typeof val === 'number' ? val : Number(val);
+      return Number.isFinite(n) ? n : def;
+    };
+    return {
+      x: toNum(obj.x, fallback.x),
+      y: toNum(obj.y, fallback.y),
+      width: toNum(obj.width, fallback.width),
+      scale: toNum(obj.scale, fallback.scale),
+    };
+  }
+
+  return fallback;
+};
+
 export const mapDocumentTemplate = (item: any): DocumentTemplate => {
   const signers = Array.isArray(item.signers)
     ? item.signers.map((s: any) => ({
@@ -98,6 +167,7 @@ export const mapDocumentTemplate = (item: any): DocumentTemplate => {
         signer_type: s.signer_type ?? '',
         signature: s.signature ?? null,
         signer_order: s.signer_order ?? 1,
+        location: s.location ?? null,
         createdAt: s.created_at ?? s.createdAt,
         updatedAt: s.updated_at ?? s.updatedAt,
       }))
@@ -202,6 +272,13 @@ const toFormData = (payload: DocumentTemplatePayload, method?: 'PUT') => {
         `signers[${index}][signature]`,
         signer.signature instanceof File ? signer.signature : ''
       );
+      if (typeof signer.location !== 'undefined' && signer.location !== null) {
+        const serializedLocation =
+          typeof signer.location === 'string'
+            ? signer.location
+            : JSON.stringify(signer.location);
+        body.append(`signers[${index}][location]`, serializedLocation);
+      }
     });
   }
 
