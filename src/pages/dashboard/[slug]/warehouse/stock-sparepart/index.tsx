@@ -6,6 +6,7 @@ import StockSparepartFilterDialog, {
   type StockSparepartFilterDraft,
 } from '@/components/features/stock-sparepart/StockSparepartFilterDialog';
 import StockSparepartTable from '@/components/features/stock-sparepart/StockSparepartTable';
+import { StockSparepartStatsOverview } from '@/components/features/stock-sparepart/StockSparepartStatsOverview';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -49,15 +50,19 @@ export default function StockSparepartPage() {
     });
   }, [activityType, inStock, isFilterModalOpen, perPage, specified, stockState]);
 
-  const params = useMemo(() => ({
-    page,
-    perPage,
+  const filterParams = useMemo(() => ({
     search,
     stock_state: stockState,
     in_stock: inStock,
     activity_type: activityType,
     specified,
-  }), [activityType, inStock, page, perPage, search, specified, stockState]);
+  }), [activityType, inStock, search, specified, stockState]);
+
+  const params = useMemo(() => ({
+    page,
+    perPage,
+    ...filterParams,
+  }), [page, perPage, filterParams]);
 
   const { data, isLoading, isError, isFetching } = useStockSpareparts(companyId, params);
 
@@ -172,6 +177,7 @@ export default function StockSparepartPage() {
     <DashboardLayout>
       <div className="space-y-6">
         {pageHeader}
+        <StockSparepartStatsOverview companyId={companyId} filters={filterParams} />
         <SearchPagination
           searchValue={search}
           onSearchChange={(value) => { setSearch(value); setPage(1); }}

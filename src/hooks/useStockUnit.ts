@@ -1,27 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
-import { getStockUnits } from '@/services/stock-unit.service';
+import { getStockUnits, getStockUnitStats } from '@/services/stock-unit.service';
 import type { PaginationParams } from '@/@types/pagination.types';
+import type { StockUnitFilterParams } from '@/@types/stock-unit.types';
 
 export const useStockUnits = (
   companyId: number | string | null,
-  params: PaginationParams & {
-    stock_state?: string;
-    machine_number?: string;
-    chassis_number?: string;
-    color?: string;
-    in_stock?: boolean | string;
-    is_forecast?: boolean | string;
-    is_sold_unit?: boolean | string;
-    status?: string;
-    specified?: string;
-    activity_type?: string;
-    unit_transaction_item_id?: number | string;
-    unit_type_brand_id?: number | string;
-  },
+  params: PaginationParams & StockUnitFilterParams,
 ) =>
   useQuery({
     queryKey: ['stock-unit', companyId, params],
     queryFn: () => getStockUnits(companyId!, params),
     enabled: !!companyId,
     placeholderData: (previous) => previous,
+  });
+
+export const useStockUnitStats = (
+  companyId: number | string | null,
+  params: StockUnitFilterParams = {},
+) =>
+  useQuery({
+    queryKey: ['stock-unit-stats', companyId, params],
+    queryFn: () => getStockUnitStats(companyId!, params),
+    enabled: !!companyId,
+    placeholderData: (previous) => previous,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
   });

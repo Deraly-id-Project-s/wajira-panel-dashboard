@@ -1,4 +1,8 @@
-import { StockSparepart } from '@/@types/stock-sparepart.types';
+import {
+  StockSparepart,
+  type StockSparepartFilterParams,
+  type StockSparepartStats,
+} from '@/@types/stock-sparepart.types';
 import type { Status, StockStatus } from '@/@types/stock-unit.types';
 import type { PaginationParams } from '@/@types/pagination.types';
 import { apiClient } from '@/lib/api/client';
@@ -94,4 +98,38 @@ export const getStockSpareparts = async (
     },
     mapStockSparepart,
   );
+};
+
+export const buildStockSparepartFilterQuery = (
+  params: StockSparepartFilterParams = {},
+): Record<string, unknown> => {
+  const queryParams: Record<string, unknown> = {
+    search: params.search?.trim() ? params.search.trim() : undefined,
+    stock_state: params.stock_state,
+    activity_type: params.activity_type,
+    specified: params.specified,
+    warehouse_sub_block_id: params.warehouse_sub_block_id,
+    status: params.status,
+    in_stock: params.in_stock,
+  };
+
+  Object.keys(queryParams).forEach((key) => {
+    if (queryParams[key] === undefined || queryParams[key] === '') {
+      delete queryParams[key];
+    }
+  });
+
+  return queryParams;
+};
+
+export const getStockSparepartStats = async (
+  warehouseOrCompanyId: number | string,
+  params: StockSparepartFilterParams = {},
+): Promise<StockSparepartStats> => {
+  const response = await apiClient.get<LaravelApiResponse<StockSparepartStats>>(
+    `/wapi/warehouse/warehouse-get-sparepart/${warehouseOrCompanyId}/stats`,
+    { params: buildStockSparepartFilterQuery(params) },
+  );
+
+  return ensureSuccess(response.data);
 };

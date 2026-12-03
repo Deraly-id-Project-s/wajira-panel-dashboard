@@ -42,6 +42,72 @@ export interface InitImportStockResponse {
   data?: any;
 }
 
+export interface StockUnitFilterParams {
+  stock_state?: string;
+  status?: string;
+  machine_number?: string;
+  chassis_number?: string;
+  color?: string;
+  search?: string;
+  in_stock?: boolean | string;
+  is_forecast?: boolean | string;
+  is_sold_unit?: boolean | string;
+  specified?: string;
+  activity_type?: string;
+  unit_transaction_id?: number | string;
+  unit_transaction_item_id?: number | string;
+  warehouse_sub_block_id?: number | string;
+  unit_type_brand_id?: number | string;
+  brand_id?: number | string;
+}
+
+export interface StockUnitStatsBreakdownItem {
+  label: string;
+  total: number;
+  percentage: number;
+}
+
+export interface StockUnitStatsChartGroup {
+  labels: string[];
+  series: number[];
+  items: StockUnitStatsBreakdownItem[];
+}
+
+export interface StockUnitStatsSupplierItem {
+  supplier_id: number;
+  supplier_name: string;
+  supplier_code?: string | null;
+  total_units: number;
+}
+
+export interface StockUnitStatsCustomerItem {
+  customer_id: number;
+  customer_name: string;
+  customer_code?: string | null;
+  total_units: number;
+}
+
+export interface StockUnitStats {
+  warehouse: {
+    id: number;
+    uuid?: string;
+    name: string;
+    capacity: number;
+  } | null;
+  summary: {
+    total_units: number;
+    total_available: number;
+    total_forecast: number;
+    total_sold: number;
+    total_reserved: number;
+  };
+  by_status: StockUnitStatsChartGroup;
+  by_stock_state: StockUnitStatsChartGroup;
+  by_color: StockUnitStatsChartGroup;
+  by_supplier: StockUnitStatsSupplierItem[];
+  by_customer: StockUnitStatsCustomerItem[];
+}
+
 export interface StockUnit {
   id: string;
   namaUnit: string;

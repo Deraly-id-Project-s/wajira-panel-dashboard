@@ -1,4 +1,12 @@
-import { StockUnit, StockStatus, Status, InitImportStockPayload, InitImportStockResponse } from '@/@types/stock-unit.types';
+import {
+  StockUnit,
+  StockStatus,
+  Status,
+  InitImportStockPayload,
+  InitImportStockResponse,
+  StockUnitFilterParams,
+  StockUnitStats,
+} from '@/@types/stock-unit.types';
 import type { PaginationParams } from '@/@types/pagination.types';
 import { apiClient } from '@/lib/api/client';
 import { buildLaravelPaginationQuery } from '@/lib/api/pagination';
@@ -206,6 +214,50 @@ export const exportStockUnits = async (
     const message = await extractBlobErrorMessage(error, 'Gagal mengekspor data stok unit');
     throw new ApiResponseError(message);
   }
+};
+
+export const buildStockUnitFilterQuery = (params: StockUnitFilterParams = {}): Record<string, unknown> => {
+  const queryParams: Record<string, unknown> = {
+    search: params.search?.trim() ? params.search.trim() : undefined,
+    stock_state: params.stock_state,
+    status: params.status,
+    machine_number: params.machine_number,
+    chassis_number: params.chassis_number,
+    color: params.color,
+    specified: params.specified,
+    activity_type: params.activity_type,
+    unit_transaction_id: params.unit_transaction_id,
+    unit_transaction_item_id: params.unit_transaction_item_id,
+    warehouse_sub_block_id: params.warehouse_sub_block_id,
+    unit_type_brand_id: params.unit_type_brand_id,
+    brand_id: params.brand_id,
+    in_stock: params.in_stock,
+    is_forecast: params.is_forecast,
+    is_sold_unit: params.is_sold_unit,
+  };
+
+  Object.keys(queryParams).forEach((key) => {
+    if (queryParams[key] === undefined || queryParams[key] === '') {
+      delete queryParams[key];
+    }
+  });
+
+  return queryParams;
+};
+
+/**
+ * Mengambil statistik agregasi stok unit gudang (summary, status, stock_state, color, supplier, customer)
+ */
+export const getStockUnitStats = async (
+  warehouseOrCompanyId: number | string,
+  params: StockUnitFilterParams = {},
+): Promise<StockUnitStats> => {
+  const response = await apiClient.get<LaravelApiResponse<StockUnitStats>>(
+    `/wapi/warehouse/warehouse-get-unit-transaction-item-details/${warehouseOrCompanyId}/stats`,
+    { params: buildStockUnitFilterQuery(params) },
+  );
+
+  return ensureSuccess(response.data);
 };
 
 /**

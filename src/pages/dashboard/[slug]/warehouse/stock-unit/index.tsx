@@ -3,6 +3,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import StockUnitTable from '@/components/features/stock-unit/StockUnitTable';
 import StockUnitFilterDropdown from '@/components/features/stock-unit/StockUnitFilterTabs';
+import { StockUnitStatsOverview } from '@/components/features/stock-unit/StockUnitStatsOverview';
 import { useStockUnits } from '@/hooks/useStockUnit';
 import { useCompany } from '@/contexts/CompanyContext';
 import { Card } from '@/components/ui/card';
@@ -138,9 +139,7 @@ export default function StockUnitPage() {
     setIsFilterModalOpen(false);
   };
 
-  const params = useMemo(() => ({
-    page,
-    perPage,
+  const filterParams = useMemo(() => ({
     search,
     stock_state: stockState,
     in_stock: inStock,
@@ -151,7 +150,13 @@ export default function StockUnitPage() {
     color: color,
     specified: specified,
     unit_type_brand_id: unitTypeBrandId,
-  }), [page, perPage, search, stockState, inStock, activityType, unitTransactionItemId, machineNumber, chassisNumber, color, specified, unitTypeBrandId]);
+  }), [search, stockState, inStock, activityType, unitTransactionItemId, machineNumber, chassisNumber, color, specified, unitTypeBrandId]);
+
+  const params = useMemo(() => ({
+    page,
+    perPage,
+    ...filterParams,
+  }), [page, perPage, filterParams]);
 
   const { data, isLoading, isError, isFetching, refetch } = useStockUnits(companyId, params);
 
@@ -253,6 +258,7 @@ export default function StockUnitPage() {
             </div>
           }
         />
+        <StockUnitStatsOverview companyId={companyId} filters={filterParams} />
         {isError ? (
           <Card className="rounded-md p-6">
             <div className="text-center text-destructive">Gagal memuat data</div>
