@@ -357,7 +357,7 @@ export function WarehouseStatsBoard({
           {visibleBreakdowns.length > 0 && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {entityBreakdowns.map((breakdown) => (
-                <EntityBreakdownCard key={breakdown.key} {...breakdown} unitLabel={unitLabel} />
+                <EntityBreakdownCard {...breakdown} key={breakdown.key} unitLabel={unitLabel} />
               ))}
             </div>
           )}

@@ -1,4 +1,6 @@
 import { CustomerOverview, ProductOverview } from '@/@types/dashboard';
+import type { ApexOptions } from 'apexcharts';
+import { ApexChart } from '@/components/ui/apex-chart';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { ReferenceLink } from '@/components/ui/reference-link';
@@ -6,7 +8,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ArrowUpDown, Package } from 'lucide-react';
 import router from 'next/router';
 import { useMemo, useState } from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface CustomerOverviewCardProps {
   data?: CustomerOverview;
@@ -27,6 +28,18 @@ const DONUT_COLORS = [
   '#06B6D4', // Cyan
   '#6366F1', // Indigo
 ];
+
+const escapeHtml = (value: unknown) =>
+  String(value).replace(/[&<>"']/g, (char) => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[char];
+  });
 
 function StatItem({
   label,
@@ -50,26 +63,6 @@ function StatItem({
 
 function LoadingCard() {
   return <div className="h-80 animate-pulse rounded-md bg-slate-100" />;
-}
-
-function CustomProductTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
-  if (!active || !payload || !payload.length) return null;
-  const item = payload[0];
-
-  return (
-    <div className="rounded-md bg-slate-900 px-3 py-2 text-white shadow-xl text-xs space-y-1">
-      <p className="font-semibold text-slate-200">{item.name}</p>
-      <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-        <span className="text-slate-400">Total Terjual:</span>
-        <span className="font-bold text-emerald-400">{item.value.toLocaleString('id-ID')} unit</span>
-      </div>
-      {item.payload.actual !== undefined && (
-        <div className="text-[11px] text-slate-300">
-          Actual: <span className="font-semibold">{item.payload.actual}</span> | Forecast: <span className="font-semibold">{item.payload.forecast}</span>
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function CustomerOverviewCard({ data, isLoading }: CustomerOverviewCardProps) {
@@ -165,6 +158,33 @@ export function ProductOverviewCard({ data, isLoading }: ProductOverviewCardProp
       .filter((item) => item.value > 0);
   }, [data?.topProducts]);
 
+  const donutOptions = useMemo<ApexOptions>(
+    () => ({
+      labels: donutData.map((item) => item.name),
+      colors: DONUT_COLORS,
+      dataLabels: { enabled: false },
+      stroke: { width: 3, colors: ['#ffffff'] },
+      legend: { show: false },
+      plotOptions: { pie: { donut: { size: '70%' } } },
+      tooltip: {
+        custom: ({ seriesIndex }) => {
+          const item = donutData[seriesIndex];
+          if (!item) return '';
+          const details =
+            item.actual !== undefined
+              ? `<div style="font-size:11px;color:#cbd5e1;">Actual: <b>${escapeHtml(item.actual)}</b> | Forecast: <b>${escapeHtml(item.forecast ?? '-')}</b></div>`
+              : '';
+          return `<div style="border-radius:6px;background:#0f172a;padding:8px 12px;color:#fff;font-size:12px;box-shadow:0 10px 15px -3px rgba(0,0,0,.3);">
+            <p style="margin:0 0 4px;font-weight:600;color:#e2e8f0;">${escapeHtml(item.name)}</p>
+            <div style="color:#94a3b8;">Total Terjual: <span style="font-weight:700;color:#34d399;">${escapeHtml(item.value.toLocaleString('id-ID'))} unit</span></div>
+            ${details}
+          </div>`;
+        },
+      },
+    }),
+    [donutData],
+  );
+
   if (isLoading) return <LoadingCard />;
   if (!data) return null;
 
@@ -185,27 +205,12 @@ export function ProductOverviewCard({ data, isLoading }: ProductOverviewCardProp
           {donutData.length > 0 ? (
             <>
               <div className="relative h-[180px] w-full max-w-[240px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={donutData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={55}
-                      outerRadius={75}
-                      paddingAngle={3}
-                      startAngle={90}
-                      endAngle={450}
-                    >
-                      {donutData.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={DONUT_COLORS[index % DONUT_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<CustomProductTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <ApexChart
+                  type="donut"
+                  series={donutData.map((item) => item.value)}
+                  options={donutOptions}
+                  height={180}
+                />
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                   <span className="text-2xl font-bold text-slate-900">{data.totalSold}</span>
                   <span className="text-[11px] font-medium text-slate-500">Terjual</span>

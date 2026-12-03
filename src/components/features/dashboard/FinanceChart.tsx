@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
+import type { ApexOptions } from 'apexcharts';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
-import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { ApexChart } from '@/components/ui/apex-chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { FinanceSeriesPoint, FinanceSeriesValues } from '@/@types/dashboard';
 import { formatCompactNumber } from '@/lib/utils/format';
@@ -45,24 +46,6 @@ function resolveSeriesValues(
   };
 }
 
-function CustomTooltip({ active, payload }: any) {
-  if (!active || !payload?.length) return null;
-
-  return (
-    <div className="rounded-md bg-primary px-3 py-2 text-xs text-white shadow-lg">
-      <div className="space-y-1">
-        {payload.map((item: any) => (
-          <div key={item.name} className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-            <span className="inline-block h-2 w-2 rounded-md" style={{ backgroundColor: item.color }} />
-            <span className="font-medium">{item.name}</span>
-            <span className="font-semibold">Rp {tooltipFormatter(item.value)}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function SkeletonChart({ actions }: { actions?: React.ReactNode }) {
   return (
     <CollapsibleBox
@@ -92,6 +75,44 @@ export function FinanceChart({ data, isLoading }: FinanceChartProps) {
       };
     });
   }, [data, mode, transactionType]);
+
+  const chartSeries = useMemo(
+    () =>
+      SERIES_META.map((series) => ({
+        name: series.label,
+        data: chartData.map((row) => Number(row[series.label]) || 0),
+      })),
+    [chartData],
+  );
+
+  const chartOptions = useMemo<ApexOptions>(
+    () => ({
+      colors: SERIES_META.map((series) => series.color),
+      stroke: { curve: 'smooth', width: 3 },
+      markers: { size: 0, hover: { size: 5 } },
+      dataLabels: { enabled: false },
+      grid: { borderColor: '#E5E7EB', strokeDashArray: 3 },
+      xaxis: {
+        categories: chartData.map((row) => row.month),
+        axisBorder: { show: false },
+        axisTicks: { show: false },
+        labels: { style: { colors: '#6B7280', fontSize: '12px' } },
+      },
+      yaxis: {
+        labels: {
+          style: { colors: '#6B7280', fontSize: '12px' },
+          formatter: (value: number) => formatCompactNumber(value),
+        },
+      },
+      tooltip: {
+        shared: true,
+        intersect: false,
+        y: { formatter: (value: number) => `Rp ${tooltipFormatter(value)}` },
+      },
+      legend: { show: false },
+    }),
+    [chartData],
+  );
 
   const filterActions = (
     <div className="flex flex-wrap items-center gap-3">
@@ -157,26 +178,7 @@ export function FinanceChart({ data, isLoading }: FinanceChartProps) {
       defaultExpanded
       actions={filterActions}
     >
-      <div className="h-96">
-        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={320}>
-          <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#6B7280', fontSize: 12 }} />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: '#6B7280', fontSize: 12 }}
-              width={65}
-              domain={[0, 'auto']}
-              tickFormatter={(value) => formatCompactNumber(value)}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            {SERIES_META.map((series) => (
-              <Line key={series.key} type="monotone" dataKey={series.label} stroke={series.color} strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      <ApexChart type="line" series={chartSeries} options={chartOptions} height={384} />
 
       <div className="mt-4 flex flex-wrap items-center gap-6">
         {SERIES_META.map((series) => (

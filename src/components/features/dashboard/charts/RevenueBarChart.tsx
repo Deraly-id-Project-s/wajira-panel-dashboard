@@ -1,56 +1,8 @@
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { useMemo } from 'react';
+import type { ApexOptions } from 'apexcharts';
+import { ApexChart } from '@/components/ui/apex-chart';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useDashboardData } from '@/hooks/useDashboardData';
-
-/**
- * Custom Tooltip Component - Exact Figma Specs
- * Background: #000000, Text: #FFFFFF
- * Padding: 8px horizontal, 6px vertical
- * Border radius: 8px
- */
-function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name?: string; value?: number }> | undefined; label?: string }) {
-  if (!active || !payload || !payload.length) return null;
-
-  return (
-    <div className="relative">
-      <div
-        style={{
-          backgroundColor: '#000000',
-          color: '#FFFFFF',
-          padding: '6px 8px',
-          borderRadius: '8px',
-          fontSize: '12px',
-          fontWeight: '500',
-        }}
-      >
-        <p className="mb-1">{label}</p>
-        <div className="space-y-0.5">
-          {payload.map((entry: any, index: number) => (
-            <div key={index} className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-              <div className="h-2 w-2 rounded-md" style={{ backgroundColor: entry.color }} />
-              <span className="text-xs">{entry.name}:</span>
-              <span className="text-xs font-semibold">{entry.value}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      {/* Tooltip Arrow */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: '-4px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: 0,
-          height: 0,
-          borderLeft: '4px solid transparent',
-          borderRight: '4px solid transparent',
-          borderTop: '4px solid #000000',
-        }}
-      />
-    </div>
-  );
-}
 
 /**
  * Revenue Bar Chart - Exact Figma Specifications
@@ -67,6 +19,41 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
  */
 export function RevenueBarChart() {
   const { data, isLoading } = useDashboardData();
+  const monthlyRevenue = useMemo(() => data?.monthlyRevenue || [], [data?.monthlyRevenue]);
+
+  const chartSeries = useMemo(
+    () => [
+      { name: 'BCA IDR', data: monthlyRevenue.map((item) => Number(item.bcaIdr) || 0) },
+      { name: 'BCA USD', data: monthlyRevenue.map((item) => Number(item.bcaUsd) || 0) },
+      { name: 'CASH', data: monthlyRevenue.map((item) => Number(item.cash) || 0) },
+    ],
+    [monthlyRevenue],
+  );
+
+  const chartOptions = useMemo<ApexOptions>(
+    () => ({
+      colors: ['#B0160D', '#ECB45B', '#1C3A58'],
+      plotOptions: { bar: { columnWidth: '35%', borderRadius: 2, borderRadiusApplication: 'end' } },
+      dataLabels: { enabled: false },
+      stroke: { show: true, width: 0 },
+      grid: { borderColor: '#E5E5E5', strokeDashArray: 0 },
+      xaxis: {
+        categories: monthlyRevenue.map((item) => item.month),
+        axisBorder: { show: false },
+        axisTicks: { show: false },
+        labels: { style: { colors: '#737373', fontSize: '12px' } },
+      },
+      yaxis: {
+        min: 0,
+        max: 100,
+        tickAmount: 10,
+        labels: { style: { colors: '#737373', fontSize: '12px' } },
+      },
+      tooltip: { shared: true, intersect: false },
+      legend: { show: false },
+    }),
+    [monthlyRevenue],
+  );
 
   if (isLoading) {
     return (
@@ -88,30 +75,7 @@ export function RevenueBarChart() {
       </CardHeader>
 
       <CardContent style={{ height: '400px' }}>
-        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={320}>
-          <BarChart
-            data={data?.monthlyRevenue || []}
-            barCategoryGap={17} // Gap between groups
-            barSize={12} // Bar width
-          >
-            {/* Grid Lines - Horizontal, #E5E5E5 */}
-            <CartesianGrid strokeDasharray="0" stroke="#E5E5E5" strokeWidth={1} vertical={false} />
-
-            {/* X-Axis */}
-            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#737373' }} dy={10} />
-
-            {/* Y-Axis: 0-100, interval 10 */}
-            <YAxis domain={[0, 100]} ticks={[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#737373' }} width={30} />
-
-            {/* Custom Tooltip */}
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'transparent' }} position={{ y: -80 }} />
-
-            {/* Bars - Exact Colors */}
-            <Bar dataKey="bcaIdr" name="BCA IDR" fill="#B0160D" radius={[2, 2, 0, 0]} />
-            <Bar dataKey="bcaUsd" name="BCA USD" fill="#ECB45B" radius={[2, 2, 0, 0]} />
-            <Bar dataKey="cash" name="CASH" fill="#1C3A58" radius={[2, 2, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <ApexChart type="bar" series={chartSeries} options={chartOptions} height={320} />
         {/* Legend - Horizontal at bottom */}
         <div className="mx-4 flex items-center justify-center gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">

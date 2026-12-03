@@ -1,4 +1,6 @@
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import { useMemo } from 'react';
+import type { ApexOptions } from 'apexcharts';
+import { ApexChart } from '@/components/ui/apex-chart';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { formatNumber } from '@/lib/utils/format';
@@ -12,28 +14,6 @@ import { formatNumber } from '@/lib/utils/format';
 const COLORS = ['#ECB45B', '#B0160D', '#1C3A58'];
 
 /**
- * Custom Tooltip
- */
-function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ name?: string; value?: number }> | undefined }) {
-  if (!active || !payload || !payload.length) return null;
-
-  return (
-    <div
-      style={{
-        backgroundColor: '#000000',
-        color: '#FFFFFF',
-        padding: '6px 8px',
-        borderRadius: '8px',
-        fontSize: '12px',
-      }}
-    >
-      <p className="font-medium">{payload[0].name}</p>
-      <p className="text-xs">{formatNumber(payload[0].value as number)}</p>
-    </div>
-  );
-}
-
-/**
  * Income Donut Chart - Exact Figma Specifications
  *
  * SPECS:
@@ -45,6 +25,20 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
  */
 export function IncomeDonutChart() {
   const { data, isLoading } = useDashboardData();
+  const breakdown = useMemo(() => data?.incomeBreakdown || [], [data?.incomeBreakdown]);
+
+  const chartOptions = useMemo<ApexOptions>(
+    () => ({
+      labels: breakdown.map((item) => item.category),
+      colors: COLORS,
+      dataLabels: { enabled: false },
+      stroke: { width: 0 },
+      legend: { show: false },
+      plotOptions: { pie: { donut: { size: '78%' } } },
+      tooltip: { y: { formatter: (value: number) => formatNumber(value) } },
+    }),
+    [breakdown],
+  );
 
   if (isLoading) {
     return (
@@ -67,29 +61,7 @@ export function IncomeDonutChart() {
 
       <CardContent>
         {/* Donut Chart - 187px diameter */}
-        <div style={{ height: '187px' }}>
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={187}>
-            <PieChart>
-              <Pie
-                data={data?.incomeBreakdown || []}
-                dataKey="value"
-                nameKey="category"
-                cx="50%"
-                cy="50%"
-                innerRadius={73} // Donut hole
-                outerRadius={93} // ~20px thickness
-                paddingAngle={0}
-                startAngle={90}
-                endAngle={450}
-              >
-                {(data?.incomeBreakdown || []).map((_, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip content={<CustomTooltip />} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+        <ApexChart type="donut" series={breakdown.map((item) => item.value)} options={chartOptions} height={187} />
 
         {/* Legend - Exact Figma Specs */}
         <div className="mt-4 space-y-2">
