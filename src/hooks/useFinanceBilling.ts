@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { FinanceBillingItemPayload, FinanceBillingPayload } from '@/@types/finance-billing.types';
-import { createFinanceBilling, createFinanceBillingItem, deleteFinanceBilling, deleteFinanceBillingItem, fetchFinanceBilling, fetchFinanceBillingDetail, updateFinanceBilling, updateFinanceBillingItem } from '@/services/financeBilling.service';
+import type { FinanceBillingBulkPayload, FinanceBillingItemPayload, FinanceBillingPayload } from '@/@types/finance-billing.types';
+import { createBulkFinanceBilling, createFinanceBilling, createFinanceBillingItem, deleteFinanceBilling, deleteFinanceBillingItem, fetchFinanceBilling, fetchFinanceBillingDetail, updateFinanceBilling, updateFinanceBillingItem } from '@/services/financeBilling.service';
 
 const FINANCE_BILLING_KEY = 'finance-billing';
 
@@ -91,6 +91,20 @@ export function useCreateFinanceBilling() {
 
   return useMutation({
     mutationFn: (payload: FinanceBillingPayload) => createFinanceBilling(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: financeBillingKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['cash-flow'] });
+      queryClient.invalidateQueries({ queryKey: ['finance-refunds'] });
+      queryClient.invalidateQueries({ queryKey: ['finance-refund-detail'] });
+    },
+  });
+}
+
+export function useCreateBulkFinanceBilling() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: FinanceBillingBulkPayload) => createBulkFinanceBilling(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financeBillingKeys.all });
       queryClient.invalidateQueries({ queryKey: ['cash-flow'] });

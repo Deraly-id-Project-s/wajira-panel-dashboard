@@ -158,6 +158,7 @@ export default function KasHarianForm({
                 append({
                   cash_id: 0,
                   amount: 0,
+                  amount_original: 0,
                   type: firstRowType,
                 });
               }}
@@ -193,7 +194,16 @@ export default function KasHarianForm({
                             </FormLabel>
                             <Select
                               value={field.value ? String(field.value) : ''}
-                              onValueChange={(val) => field.onChange(Number(val))}
+                              onValueChange={(val) => {
+                                const nextCashId = Number(val);
+                                field.onChange(nextCashId);
+                                const nextKas = kasList.find((k) => Number(k.id) === nextCashId);
+                                const nextIsUsd = (nextKas?.currency_type || '').toLowerCase() === 'usd';
+                                if (!nextIsUsd) {
+                                  const currentAmount = Number(form.getValues(`cash_flow_cashes.${index}.amount`) || 0);
+                                  form.setValue(`cash_flow_cashes.${index}.amount_original`, currentAmount);
+                                }
+                              }}
                               disabled={isBusy || isKasLoading}
                             >
                               <FormControl>
@@ -323,7 +333,15 @@ export default function KasHarianForm({
                               <MoneyInput
                                 currency={isUsdCash ? 'USD' : 'IDR'}
                                 value={field.value}
-                                onChangeValue={(val) => field.onChange(val)}
+                                onChangeValue={(val) => {
+                                  field.onChange(val);
+                                  if (!isUsdCash) {
+                                    form.setValue(`cash_flow_cashes.${index}.amount_original`, val, {
+                                      shouldDirty: true,
+                                      shouldValidate: true,
+                                    });
+                                  }
+                                }}
                                 disabled={isBusy}
                                 placeholder="0"
                                 className="h-10 bg-white"
@@ -352,6 +370,35 @@ export default function KasHarianForm({
                       ) : null}
                     </div>
                   </div>
+
+                  {isUsdCash && (
+                    <div className="mt-3 pt-3 border-t border-slate-200/70 grid grid-cols-1 md:grid-cols-12 gap-4">
+                      <div className="md:col-span-5">
+                        <FormField
+                          control={form.control}
+                          name={`cash_flow_cashes.${index}.amount_original`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-medium text-slate-700">
+                                Nominal Kurensi (IDR)
+                              </FormLabel>
+                              <FormControl>
+                                <MoneyInput
+                                  currency="IDR"
+                                  value={field.value ?? 0}
+                                  onChangeValue={(val) => field.onChange(val)}
+                                  disabled={isBusy}
+                                  placeholder="0"
+                                  className="h-10 bg-white"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

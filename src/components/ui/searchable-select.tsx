@@ -64,6 +64,18 @@ export function SearchableSelect({
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const listId = React.useId();
+
+  const focusSearchInput = React.useCallback(() => {
+    searchInputRef.current?.focus();
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const frameId = requestAnimationFrame(focusSearchInput);
+    return () => cancelAnimationFrame(frameId);
+  }, [open, focusSearchInput]);
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
@@ -135,7 +147,7 @@ export function SearchableSelect({
           type="button"
           role="combobox"
           aria-expanded={open}
-          aria-controls="searchable-select-list"
+          aria-controls={listId}
           disabled={disabled}
           onClick={() => {
             onTriggerClick?.();
@@ -157,6 +169,10 @@ export function SearchableSelect({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          focusSearchInput();
+        }}
         className="w-[--radix-popover-trigger-width] min-w-[220px] p-0 pointer-events-auto flex flex-col z-[10050]"
         align="start"
       >
@@ -164,6 +180,8 @@ export function SearchableSelect({
           <div className="flex h-9 items-center gap-2 border-b px-3" data-slot="command-input-wrapper">
             <Search className="size-4 shrink-0 opacity-50" />
             <input
+              ref={searchInputRef}
+              autoFocus
               autoComplete="off"
               placeholder={searchPlaceholder}
               value={query}
@@ -182,7 +200,7 @@ export function SearchableSelect({
             />
           </div>
           <CommandList
-            id="searchable-select-list"
+            id={listId}
             className="flex-1 min-h-0 max-h-60 overflow-y-auto"
             onScroll={(event) => {
               const target = event.currentTarget;

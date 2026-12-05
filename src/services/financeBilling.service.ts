@@ -1,5 +1,6 @@
 import type {
   FinanceBilling,
+  FinanceBillingBulkPayload,
   FinanceBillingDetail,
   FinanceBillingDetailResponse,
   FinanceBillingItem,
@@ -221,7 +222,6 @@ const normalizeFinanceBilling = (item: any): FinanceBilling => ({
   id: toNumber(item?.id),
   uuid: item?.uuid,
   cash_flow_id: toNumber(item?.cash_flow_id),
-  cash_id: toNumber(item?.cash_id),
   account_id: toNumber(item?.account_id),
   type: item?.type ?? undefined,
   amount: toNumber(item?.amount),
@@ -231,74 +231,109 @@ const normalizeFinanceBilling = (item: any): FinanceBilling => ({
   note: item?.note ?? '',
   created_at: item?.created_at ?? '',
   updated_at: item?.updated_at ?? '',
-  cash: {
-    id: toNumber(item?.cash?.id),
-    uuid: item?.cash?.uuid,
-    company_id: item?.cash?.company_id ? toNumber(item?.cash.company_id) : undefined,
-    code: item?.cash?.code ?? '-',
-    cash_name: item?.cash?.cash_name ?? '-',
-  },
+  account: item?.account
+    ? {
+        id: toNumber(item.account.id),
+        uuid: item.account.uuid,
+        code: item.account.code ?? '-',
+        name: item.account.name ?? '-',
+        type: item.account.type ?? '',
+      }
+    : null,
 });
 
-export async function createFinanceBilling(payload: FinanceBillingPayload): Promise<FinanceBilling> {
+const buildFinanceBillingFormData = (payload: FinanceBillingPayload, isUpdate = false): FormData => {
   const formData = new FormData();
+  if (isUpdate) {
+    formData.append('_method', 'PUT');
+  }
   if (payload.cash_flow_id != null) {
     formData.append('cash_flow_id', String(payload.cash_flow_id));
   }
   if (payload.finance_refund_id != null) {
     formData.append('finance_refund_id', String(payload.finance_refund_id));
   }
-  formData.append('cash_id', String(payload.cash_id));
   formData.append('account_id', String(payload.account_id));
   if (payload.type) {
     formData.append('type', payload.type);
   }
   formData.append('amount', String(payload.amount));
-  if (payload.amount_original != null) {
-    formData.append('amount_original', String(payload.amount_original));
-  }
+  formData.append('amount_original', String(payload.amount_original ?? payload.amount));
   formData.append('payment_at', payload.payment_at);
   formData.append('note', payload.note);
   if (payload.payment_proof) {
     formData.append('payment_proof', payload.payment_proof);
   }
+  return formData;
+};
 
+export async function createFinanceBilling(payload: FinanceBillingPayload): Promise<FinanceBilling> {
   const response = await apiClient.post<{ status: boolean; message?: string; errors: Record<string, string[]> | null; data: FinanceBilling }>(
     FINANCE_BILLING_CRUD_PATH,
-    formData,
+    buildFinanceBillingFormData(payload),
   );
 
   const data = ensureSuccess(toSuccessPayload(response.data));
   return normalizeFinanceBilling(data);
 }
 
-export async function updateFinanceBilling(id: number | string, payload: FinanceBillingPayload): Promise<FinanceBilling> {
-  const formData = new FormData();
-  formData.append('_method', 'PUT');
-  if (payload.cash_flow_id != null) {
-    formData.append('cash_flow_id', String(payload.cash_flow_id));
-  }
-  if (payload.finance_refund_id != null) {
-    formData.append('finance_refund_id', String(payload.finance_refund_id));
-  }
-  formData.append('cash_id', String(payload.cash_id));
-  formData.append('account_id', String(payload.account_id));
-  if (payload.type) {
-    formData.append('type', payload.type);
-  }
-  formData.append('amount', String(payload.amount));
-  if (payload.amount_original != null) {
-    formData.append('amount_original', String(payload.amount_original));
-  }
-  formData.append('payment_at', payload.payment_at);
-  formData.append('note', payload.note);
-  if (payload.payment_proof) {
-    formData.append('payment_proof', payload.payment_proof);
+export async function createBulkFinanceBilling(payload: FinanceBillingBulkPayload): Promise<FinanceBilling[]> {
+  const hasFile = payload.items.some((item) => item.payment_proof instanceof File);
+
+  if (hasFile) {
+    const formData = new FormData();
+    if (payload.cash_flow_id != null) {
+      formData.append('cash_flow_id', String(payload.cash_flow_id));
+    }
+    if (payload.finance_refund_id != null) {
+      formData.append('finance_refund_id', String(payload.finance_refund_id));
+    }
+    if (payload.payment_at) {
+      formData.append('payment_at', payload.payment_at);
+    }
+    payload.items.forEach((item, index) => {
+      formData.append(`items[${index}][account_id]`, String(item.account_id));
+      formData.append(`items[${index}][type]`, item.type);
+      formData.append(`items[${index}][amount]`, String(item.amount));
+      if (item.amount_original != null) {
+        formData.append(`items[${index}][amount_original]`, String(item.amount_original));
+      }
+      if (item.payment_at) {
+        formData.append(`items[${index}][payment_at]`, item.payment_at);
+      }
+      if (item.note !== undefined) {
+        formData.append(`items[${index}][note]`, item.note);
+      }
+      if (item.payment_proof instanceof File) {
+        formData.append(`items[${index}][payment_proof]`, item.payment_proof);
+      }
+    });
+
+    const response = await apiClient.post<{ status: boolean; message?: string; errors: Record<string, string[]> | null; data: FinanceBilling[] }>(
+      `${FINANCE_BILLING_CRUD_PATH}/bulk-create`,
+      formData,
+    );
+    const data = ensureSuccess(toSuccessPayload(response.data));
+    return Array.isArray(data) ? data.map(normalizeFinanceBilling) : [];
   }
 
+  const response = await apiClient.post<{ status: boolean; message?: string; errors: Record<string, string[]> | null; data: FinanceBilling[] }>(
+    `${FINANCE_BILLING_CRUD_PATH}/bulk-create`,
+    {
+      cash_flow_id: payload.cash_flow_id,
+      finance_refund_id: payload.finance_refund_id,
+      payment_at: payload.payment_at,
+      items: payload.items.map(({ payment_proof: _unused, ...rest }) => rest),
+    },
+  );
+  const data = ensureSuccess(toSuccessPayload(response.data));
+  return Array.isArray(data) ? data.map(normalizeFinanceBilling) : [];
+}
+
+export async function updateFinanceBilling(id: number | string, payload: FinanceBillingPayload): Promise<FinanceBilling> {
   const response = await apiClient.post<{ status: boolean; message?: string; errors: Record<string, string[]> | null; data: FinanceBilling }>(
     `${FINANCE_BILLING_CRUD_PATH}/${id}`,
-    formData,
+    buildFinanceBillingFormData(payload, true),
   );
 
   const data = ensureSuccess(toSuccessPayload(response.data));

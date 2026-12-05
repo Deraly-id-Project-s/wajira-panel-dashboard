@@ -70,6 +70,7 @@ const isImageProof = (value?: string | null) => {
 interface SummaryCardProps {
   label: string;
   value: string;
+  subValue?: string;
   description: string;
   tone: 'green' | 'red' | 'blue' | 'amber';
   icon: React.ReactNode;
@@ -82,13 +83,14 @@ const toneClasses = {
   amber: 'border-amber-100 bg-amber-50/40 text-amber-700',
 };
 
-function SummaryCard({ label, value, description, tone, icon }: SummaryCardProps) {
+function SummaryCard({ label, value, subValue, description, tone, icon }: SummaryCardProps) {
   return (
     <Card className={cn('rounded-md shadow-none', toneClasses[tone])}>
       <CardContent className="flex items-start justify-between gap-4 p-5">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider opacity-75">{label}</p>
           <p className="mt-2 break-words text-lg font-semibold text-slate-900 sm:text-xl">{value}</p>
+          {subValue ? <p className="mt-0.5 text-xs font-medium text-slate-700">{subValue}</p> : null}
           <p className="mt-1 text-xs opacity-75">{description}</p>
         </div>
         <div className="rounded-md border border-current/10 bg-white/70 p-2.5">{icon}</div>
@@ -346,16 +348,13 @@ export default function KasHarianDetailPage() {
     ? fallbackGrandTotalUsd
     : (usdCostsTotal > 0 ? usdCostsTotal : (originalFlowType === 'debet' ? debetUsdTotal : creditUsdTotal));
 
-  // Akumulasi total pembayaran IDR dari semua kas IDR
+  // Akumulasi total pembayaran Finance Billing (full IDR)
   const totalPaidIdr = useMemo(
-    () => financeBillings.filter((fb) => !isUsdKasItem(fb.cash)).reduce((sum, fb) => sum + Number(fb.amount || 0), 0),
+    () => financeBillings.reduce((sum, fb) => sum + Number(fb.amount || 0), 0),
     [financeBillings]
   );
 
-  const totalPaidUsd = useMemo(
-    () => financeBillings.filter((fb) => isUsdKasItem(fb.cash)).reduce((sum, fb) => sum + Number(fb.amount || 0), 0),
-    [financeBillings]
-  );
+  const totalPaidUsd = 0;
 
   // Sisa alokasi dari backend API (atau fallback perhitungan lokal)
   const remainingOriginalIdr = cashFlowDetail?.remaining_payment !== undefined
@@ -386,6 +385,10 @@ export default function KasHarianDetailPage() {
     || cashFlowDetail?.is_posted === '1'
     || cashFlowDetail?.is_posted === 'true';
 
+  const isValid = cashFlowDetail?.is_valid === true
+    || String(cashFlowDetail?.is_valid) === '1'
+    || String(cashFlowDetail?.is_valid) === 'true';
+
   const remainingPayment = remainingOriginalIdr + remainingOriginalUsd;
   const proofUrl = buildProofUrl(cashFlowDetail?.payment_proof);
   const isLoading = cashFlowQuery.isLoading || router.isFallback || !router.isReady;
@@ -394,115 +397,141 @@ export default function KasHarianDetailPage() {
     const summaries = cashFlowDetail?.cash_summaries ?? [];
     const cfCashes = cashFlowDetail?.cash_flow_cashes ?? [];
 
+    const buildKasSummaryCard = ({
+      key,
+      label,
+      description,
+      isUsd,
+      debet,
+      credit,
+      debetOriginal,
+      creditOriginal,
+    }: {
+      key: number | string;
+      label: string;
+      description: string;
+      isUsd: boolean;
+      debet: number;
+      credit: number;
+      debetOriginal: number;
+      creditOriginal: number;
+    }) => {
+      const currency = isUsd ? 'usd' : 'idr';
+
+      if (debet > 0 && credit === 0) {
+        return {
+          key,
+          label,
+          value: currenciesFormat(currency, debet),
+          subValue: isUsd && debetOriginal > 0 ? `Nominal Kurensi: ${currenciesFormat('idr', debetOriginal)}` : undefined,
+          description: `Uang Masuk / Debet (${description})`,
+          tone: 'green' as const,
+          icon: <ArrowDownLeft className="h-5 w-5" />,
+        };
+      }
+      if (credit > 0 && debet === 0) {
+        return {
+          key,
+          label,
+          value: currenciesFormat(currency, credit),
+          subValue: isUsd && creditOriginal > 0 ? `Nominal Kurensi: ${currenciesFormat('idr', creditOriginal)}` : undefined,
+          description: `Uang Keluar / Kredit (${description})`,
+          tone: 'red' as const,
+          icon: <ArrowUpRight className="h-5 w-5" />,
+        };
+      }
+      if (debet > 0 && credit > 0) {
+        return {
+          key,
+          label,
+          value: `+${currenciesFormat(currency, debet)} / -${currenciesFormat(currency, credit)}`,
+          subValue:
+            isUsd && (debetOriginal > 0 || creditOriginal > 0)
+              ? `Nominal Kurensi: +${currenciesFormat('idr', debetOriginal)} / -${currenciesFormat('idr', creditOriginal)}`
+              : undefined,
+          description: `Arus Masuk & Keluar (${description})`,
+          tone: 'blue' as const,
+          icon: <CircleDollarSign className="h-5 w-5" />,
+        };
+      }
+      return {
+        key,
+        label,
+        value: currenciesFormat(currency, 0),
+        subValue: isUsd ? 'Nominal Kurensi: Rp 0' : undefined,
+        description: `Kas ${currency.toUpperCase()}`,
+        tone: isUsd ? ('blue' as const) : ('amber' as const),
+        icon: <Coins className="h-5 w-5" />,
+      };
+    };
+
+    const getKasOriginalTotals = (cashId: number | string) => {
+      const cashFlowsForThisKas = cfCashes.filter((c) => Number(c.cash_id) === Number(cashId));
+      return {
+        cashFlowsForThisKas,
+        debetOriginal: cashFlowsForThisKas
+          .filter((c) => c.type === 'debet' || c.type === 'debit')
+          .reduce((sum, c) => sum + Number(c.amount_original || c.conversion_amount || 0), 0),
+        creditOriginal: cashFlowsForThisKas
+          .filter((c) => c.type === 'credit')
+          .reduce((sum, c) => sum + Number(c.amount_original || c.conversion_amount || 0), 0),
+      };
+    };
+
     if (kasList.length > 0) {
       return kasList.map((kas) => {
         const summary = summaries.find((s) => s.cash_id === kas.id);
         const isUsd = (kas.currency_type || '').toLowerCase() === 'usd';
-        const currency = isUsd ? 'usd' : 'idr';
+        const { cashFlowsForThisKas, debetOriginal, creditOriginal } = getKasOriginalTotals(kas.id);
 
-        let debet = 0;
-        let credit = 0;
+        const debet = summary
+          ? (isUsd ? Number(summary.debet_usd_total || 0) : Number(summary.debet_total || 0))
+          : cashFlowsForThisKas.filter((c) => c.type === 'debet' || c.type === 'debit').reduce((sum, c) => sum + Number(c.amount || 0), 0);
+        const credit = summary
+          ? (isUsd ? Number(summary.credit_usd_total || 0) : Number(summary.credit_total || 0))
+          : cashFlowsForThisKas.filter((c) => c.type === 'credit').reduce((sum, c) => sum + Number(c.amount || 0), 0);
 
-        if (summary) {
-          debet = isUsd ? Number(summary.debet_usd_total || 0) : Number(summary.debet_total || 0);
-          credit = isUsd ? Number(summary.credit_usd_total || 0) : Number(summary.credit_total || 0);
-        } else {
-          const cashFlowsForThisKas = cfCashes.filter((c) => c.cash_id === kas.id);
-          debet = cashFlowsForThisKas.filter((c) => c.type === 'debet').reduce((sum, c) => sum + Number(c.amount || 0), 0);
-          credit = cashFlowsForThisKas.filter((c) => c.type === 'credit').reduce((sum, c) => sum + Number(c.amount || 0), 0);
-        }
-
-        const label = kas.cash_name || kas.code || `Kas #${kas.id}`;
-        const description = kas.description || `Kas ${kas.type || ''} (${currency.toUpperCase()})`;
-
-        if (debet > 0 && credit === 0) {
-          return {
-            key: kas.id,
-            label,
-            value: currenciesFormat(currency, debet),
-            description: `Uang Masuk / Debet (${description})`,
-            tone: 'green' as const,
-            icon: <ArrowDownLeft className="h-5 w-5" />,
-          };
-        }
-        if (credit > 0 && debet === 0) {
-          return {
-            key: kas.id,
-            label,
-            value: currenciesFormat(currency, credit),
-            description: `Uang Keluar / Kredit (${description})`,
-            tone: 'red' as const,
-            icon: <ArrowUpRight className="h-5 w-5" />,
-          };
-        }
-        if (debet > 0 && credit > 0) {
-          return {
-            key: kas.id,
-            label,
-            value: `+${currenciesFormat(currency, debet)} / -${currenciesFormat(currency, credit)}`,
-            description: `Arus Masuk & Keluar (${description})`,
-            tone: 'blue' as const,
-            icon: <CircleDollarSign className="h-5 w-5" />,
-          };
-        }
-        return {
+        return buildKasSummaryCard({
           key: kas.id,
-          label,
-          value: currenciesFormat(currency, 0),
-          description: `Kas ${currency.toUpperCase()}`,
-          tone: isUsd ? ('blue' as const) : ('amber' as const),
-          icon: <Coins className="h-5 w-5" />,
-        };
+          label: kas.cash_name || kas.code || `Kas #${kas.id}`,
+          description: kas.description || `Kas ${kas.type || ''} (${isUsd ? 'USD' : 'IDR'})`,
+          isUsd,
+          debet,
+          credit,
+          debetOriginal,
+          creditOriginal,
+        });
       });
     }
 
     if (summaries.length > 0) {
       return summaries.map((summary) => {
         const isUsd = (summary.cash?.currency_type || '').toLowerCase() === 'usd' || summary.debet_usd_total > 0 || summary.credit_usd_total > 0;
-        const currency = isUsd ? 'usd' : 'idr';
-        const debet = isUsd ? Number(summary.debet_usd_total || 0) : Number(summary.debet_total || 0);
-        const credit = isUsd ? Number(summary.credit_usd_total || 0) : Number(summary.credit_total || 0);
-        const label = summary.cash?.cash_name || summary.cash?.code || `Kas #${summary.cash_id}`;
-        const description = `Kas ${summary.cash?.type || ''} (${currency.toUpperCase()})`;
+        const { debetOriginal, creditOriginal } = getKasOriginalTotals(summary.cash_id);
 
-        if (debet > 0 && credit === 0) {
-          return {
-            key: summary.cash_id,
-            label,
-            value: currenciesFormat(currency, debet),
-            description: `Uang Masuk / Debet (${description})`,
-            tone: 'green' as const,
-            icon: <ArrowDownLeft className="h-5 w-5" />,
-          };
-        }
-        if (credit > 0 && debet === 0) {
-          return {
-            key: summary.cash_id,
-            label,
-            value: currenciesFormat(currency, credit),
-            description: `Uang Keluar / Kredit (${description})`,
-            tone: 'red' as const,
-            icon: <ArrowUpRight className="h-5 w-5" />,
-          };
-        }
-        return {
+        return buildKasSummaryCard({
           key: summary.cash_id,
-          label,
-          value: currenciesFormat(currency, debet || credit),
-          description: `Kas (${currency.toUpperCase()})`,
-          tone: isUsd ? ('blue' as const) : ('amber' as const),
-          icon: <Coins className="h-5 w-5" />,
-        };
+          label: summary.cash?.cash_name || summary.cash?.code || `Kas #${summary.cash_id}`,
+          description: `Kas ${summary.cash?.type || ''} (${isUsd ? 'USD' : 'IDR'})`,
+          isUsd,
+          debet: isUsd ? Number(summary.debet_usd_total || 0) : Number(summary.debet_total || 0),
+          credit: isUsd ? Number(summary.credit_usd_total || 0) : Number(summary.credit_total || 0),
+          debetOriginal,
+          creditOriginal,
+        });
       });
     }
 
+    const fallbackDebetOriginal = Number(cashFlowDetail?.debet_original || 0);
+    const fallbackCreditOriginal = Number(cashFlowDetail?.credit_original || 0);
+
     return [
-      { key: 'debet-idr', label: 'Debet IDR', value: currenciesFormat('idr', debetIdr), description: 'Uang masuk dalam Rupiah', tone: 'green' as const, icon: <ArrowDownLeft className="h-5 w-5" /> },
-      { key: 'credit-idr', label: 'Kredit IDR', value: currenciesFormat('idr', creditIdr), description: 'Uang keluar dalam Rupiah', tone: 'red' as const, icon: <ArrowUpRight className="h-5 w-5" /> },
-      { key: 'debet-usd', label: 'Debet USD', value: currenciesFormat('usd', debetUsd), description: 'Uang masuk dalam Dollar', tone: 'blue' as const, icon: <CircleDollarSign className="h-5 w-5" /> },
-      { key: 'credit-usd', label: 'Kredit USD', value: currenciesFormat('usd', creditUsd), description: 'Uang keluar dalam Dollar', tone: 'amber' as const, icon: <CircleDollarSign className="h-5 w-5" /> },
+      { key: 'debet-idr', label: 'Debet IDR', value: currenciesFormat('idr', debetIdr), subValue: undefined, description: 'Uang masuk dalam Rupiah', tone: 'green' as const, icon: <ArrowDownLeft className="h-5 w-5" /> },
+      { key: 'credit-idr', label: 'Kredit IDR', value: currenciesFormat('idr', creditIdr), subValue: undefined, description: 'Uang keluar dalam Rupiah', tone: 'red' as const, icon: <ArrowUpRight className="h-5 w-5" /> },
+      { key: 'debet-usd', label: 'Debet USD', value: currenciesFormat('usd', debetUsd), subValue: fallbackDebetOriginal > 0 ? `Nominal Kurensi: ${currenciesFormat('idr', fallbackDebetOriginal)}` : undefined, description: 'Uang masuk dalam Dollar', tone: 'blue' as const, icon: <CircleDollarSign className="h-5 w-5" /> },
+      { key: 'credit-usd', label: 'Kredit USD', value: currenciesFormat('usd', creditUsd), subValue: fallbackCreditOriginal > 0 ? `Nominal Kurensi: ${currenciesFormat('idr', fallbackCreditOriginal)}` : undefined, description: 'Uang keluar dalam Dollar', tone: 'amber' as const, icon: <CircleDollarSign className="h-5 w-5" /> },
     ];
-  }, [kasList, cashFlowDetail?.cash_summaries, cashFlowDetail?.cash_flow_cashes, debetIdr, creditIdr, debetUsd, creditUsd]);
+  }, [kasList, cashFlowDetail?.cash_summaries, cashFlowDetail?.cash_flow_cashes, cashFlowDetail?.debet_original, cashFlowDetail?.credit_original, debetIdr, creditIdr, debetUsd, creditUsd]);
   const errorMessage = cashFlowQuery.error instanceof Error ? cashFlowQuery.error.message : null;
 
   useEffect(() => {
@@ -668,7 +697,7 @@ export default function KasHarianDetailPage() {
                   setTargetPaymentStatus(!isMarkedPaid);
                   setIsPaymentToggleOpen(true);
                 }}
-                disabled={(!isMarkedPaid && remainingPayment !== 0 && !cashFlowDetail.is_valid) || isStatusUpdating}
+                disabled={(!isMarkedPaid && remainingPayment !== 0 && !isValid) || isStatusUpdating}
                 loading={isTogglingPaymentStatus}
               >
                 <CheckCircle2 className="mr-2 h-4 w-4" />
@@ -686,8 +715,9 @@ export default function KasHarianDetailPage() {
                   setTargetPostedStatus(!isPosted);
                   setIsPostedToggleOpen(true);
                 }}
-                disabled={isStatusUpdating}
+                disabled={(!isPosted && !isValid) || isStatusUpdating}
                 loading={isTogglingPostedStatus}
+                tooltip={!isPosted && !isValid ? 'Transaksi belum valid untuk diposting ke jurnal' : undefined}
               >
                 <ShieldCheck className="mr-2 h-4 w-4" />
                 {isPosted ? 'Batal Posting Jurnal' : 'Posting Jurnal'}
@@ -904,6 +934,7 @@ export default function KasHarianDetailPage() {
               key={card.key ?? idx}
               label={card.label}
               value={card.value}
+              subValue={card.subValue}
               description={card.description}
               tone={card.tone}
               icon={card.icon}
@@ -980,7 +1011,7 @@ export default function KasHarianDetailPage() {
           </Card>
         ) : null}
 
-        <FinanceBillingTable financeBillings={financeBillings} cashFlowDetail={cashFlowDetail} companyId={companyId} disabled={(isCompletelySettled && isMarkedPaid) || isPosted} />
+        <FinanceBillingTable financeBillings={financeBillings} cashFlowDetail={cashFlowDetail} companyId={companyId} disabled={isPosted} />
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="rounded-md border-slate-200 shadow-sm">

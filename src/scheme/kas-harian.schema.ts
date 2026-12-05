@@ -20,6 +20,7 @@ export const cashFlowCashSchema = z.object({
   id: z.number().optional(),
   cash_id: z.number({ required_error: 'Kas wajib dipilih' }).min(1, 'Kas wajib dipilih'),
   amount: z.number({ required_error: 'Nominal wajib diisi' }).min(0.01, 'Nominal harus lebih dari 0'),
+  amount_original: z.number().min(0, 'Nominal kurensi tidak valid').optional().nullable(),
   conversion_amount: z.number().min(0, 'Nominal konversi tidak valid').optional().nullable(),
   type: z.enum(['debet', 'credit'], { required_error: 'Tipe transaksi wajib dipilih' }),
 });

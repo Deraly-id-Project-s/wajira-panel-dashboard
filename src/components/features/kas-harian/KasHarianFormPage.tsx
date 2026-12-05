@@ -32,6 +32,7 @@ const emptyValues = (companyId: number): KasHarianFormInput => ({
     {
       cash_id: 0,
       amount: 0,
+      amount_original: 0,
       type: 'debet',
     },
   ],
@@ -80,6 +81,7 @@ export default function KasHarianFormPage({ mode }: Props) {
           id: cfc.id,
           cash_id: Number(cfc.cash_id),
           amount: Number(cfc.amount || cfc.amount_original || 0),
+          amount_original: Number(cfc.amount_original ?? cfc.conversion_amount ?? cfc.amount ?? 0),
           conversion_amount: cfc.conversion_amount ? Number(cfc.conversion_amount) : undefined,
           type: (cfc.type === 'credit' ? 'credit' : 'debet') as 'debet' | 'credit',
         }))
@@ -87,6 +89,7 @@ export default function KasHarianFormPage({ mode }: Props) {
           {
             cash_id: Number(cashFlow.cash_id || 0),
             amount: Number(cashFlow.debet || cashFlow.credit || cashFlow.amount || 0),
+            amount_original: Number(cashFlow.debet_original || cashFlow.credit_original || cashFlow.debet || cashFlow.credit || cashFlow.amount || 0),
             conversion_amount: undefined,
             type: (Number(cashFlow.credit ?? 0) > 0 ? 'credit' : 'debet') as 'debet' | 'credit',
           },
@@ -126,7 +129,13 @@ export default function KasHarianFormPage({ mode }: Props) {
       credit: creditSum,
       credit_usd: values.credit_usd ?? 0,
       cash_id: values.cash_flow_cashes[0]?.cash_id,
-      cash_flow_cashes: values.cash_flow_cashes,
+      cash_flow_cashes: (values.cash_flow_cashes || []).map((item) => ({
+        ...item,
+        amount_original:
+          item.amount_original !== undefined && item.amount_original !== null
+            ? item.amount_original
+            : item.amount,
+      })),
       payment_proof: values.payment_proof,
     };
 

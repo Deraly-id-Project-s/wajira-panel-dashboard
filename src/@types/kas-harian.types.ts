@@ -227,6 +227,7 @@ export interface CashFlowCashPayloadItem {
   id?: number;
   cash_id: number;
   amount: number;
+  amount_original?: number | null;
   conversion_amount?: number | null;
   type: 'debet' | 'credit';
 }

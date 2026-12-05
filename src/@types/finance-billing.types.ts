@@ -1,18 +1,9 @@
 import type { LaravelPagination, PaginationMeta } from '@/@types/pagination.types';
 
-export interface FinanceBillingCash {
-  id: number;
-  uuid?: string;
-  company_id?: number;
-  code: string;
-  cash_name: string;
-}
-
 export interface FinanceBilling {
   id: number;
   uuid?: string;
   cash_flow_id: number;
-  cash_id: number;
   account_id: number;
   type?: string;
   amount: number;
@@ -22,7 +13,6 @@ export interface FinanceBilling {
   note: string;
   created_at?: string;
   updated_at?: string;
-  cash: FinanceBillingCash;
   account?: {
     id: number;
     uuid?: string;
@@ -39,7 +29,6 @@ export interface FinanceBilling {
 export interface FinanceBillingPayload {
   cash_flow_id?: number;
   finance_refund_id?: number;
-  cash_id: number;
   account_id: number;
   type?: string;
   amount: number;
@@ -47,6 +36,23 @@ export interface FinanceBillingPayload {
   payment_at: string;
   note: string;
   payment_proof?: File | null;
+}
+
+export interface FinanceBillingBulkItemPayload {
+  account_id: number;
+  type: 'debet' | 'credit';
+  amount: number;
+  amount_original?: number;
+  payment_at?: string;
+  note?: string;
+  payment_proof?: File | null;
+}
+
+export interface FinanceBillingBulkPayload {
+  cash_flow_id?: number;
+  finance_refund_id?: number;
+  payment_at?: string;
+  items: FinanceBillingBulkItemPayload[];
 }
 
 export interface FinanceBillingListItem {

@@ -268,7 +268,6 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
     id: toNumber(fb.id),
     uuid: fb.uuid,
     cash_flow_id: toNumber(fb.cash_flow_id),
-    cash_id: toNumber(fb.cash_id),
     account_id: toNumber(fb.account_id),
     type: fb.type ? String(fb.type).toLowerCase() : (fb.account?.type ? String(fb.account.type).toLowerCase() : undefined),
     amount: toNumber(fb.amount),
@@ -278,13 +277,6 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
     note: fb.note ?? '',
     created_at: fb.created_at ?? '',
     updated_at: fb.updated_at ?? '',
-    cash: {
-      id: toNumber(fb.cash?.id),
-      uuid: fb.cash?.uuid,
-      company_id: fb.cash?.company_id ? toNumber(fb.cash.company_id) : undefined,
-      code: fb.cash?.code ?? '-',
-      cash_name: fb.cash?.cash_name ?? '-',
-    },
     account: fb.account
       ? {
           id: toNumber(fb.account.id),
@@ -412,6 +404,11 @@ const buildCashFlowFormData = (payload: CashFlowPayload) => {
       }
       formData.append(`cash_flow_cashes[${index}][cash_id]`, String(item.cash_id));
       formData.append(`cash_flow_cashes[${index}][amount]`, String(item.amount));
+      const amountOriginal =
+        item.amount_original !== undefined && item.amount_original !== null
+          ? item.amount_original
+          : item.amount;
+      formData.append(`cash_flow_cashes[${index}][amount_original]`, String(amountOriginal));
       if (item.conversion_amount !== undefined && item.conversion_amount !== null) {
         formData.append(`cash_flow_cashes[${index}][conversion_amount]`, String(item.conversion_amount));
       }

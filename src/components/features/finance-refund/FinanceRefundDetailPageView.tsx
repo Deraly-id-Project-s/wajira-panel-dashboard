@@ -30,7 +30,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { CopyBox } from '@/components/ui/copy-box';
 import { LoadingState } from '@/components/ui/loading-state';
 import { FormDialog } from '@/components/ui/form-dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
 import { MoneyInput } from '@/components/ui/money-input';
 import { InputDate } from '@/components/ui/input-date';
 import { Textarea } from '@/components/ui/textarea';
@@ -41,7 +41,6 @@ import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { formatDate } from '@/components/ui/format-date';
 import { useCompany } from '@/contexts/CompanyContext';
-import { useKas } from '@/hooks/useKas';
 import { useAccounts } from '@/hooks/useAccount';
 import { useFinanceRefundDetail, useUpdateFinanceRefundPaidStatus } from '@/hooks/useFinanceRefund';
 import { useCreateFinanceBilling, useDeleteFinanceBilling } from '@/hooks/useFinanceBilling';
@@ -56,7 +55,6 @@ interface FinanceRefundDetailPageViewProps {
 }
 
 interface BillingFormState {
-  cash_id: number;
   account_id: number;
   amount: number;
   payment_at: string;
@@ -64,7 +62,6 @@ interface BillingFormState {
 }
 
 const EMPTY_BILLING_FORM: BillingFormState = {
-  cash_id: 0,
   account_id: 0,
   amount: 0,
   payment_at: new Date().toISOString().slice(0, 10),
@@ -82,7 +79,6 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
 
   const { data: refundDetail, isLoading, isError, refetch } = useFinanceRefundDetail(id);
 
-  const kasQuery = useKas(companyId ?? 1);
   const accountQuery = useAccounts({
     page: 1,
     perPage: 1000,
@@ -91,8 +87,16 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
     enabled: Boolean(companyId),
   });
 
-  const kasOptions = useMemo(() => kasQuery.data?.data ?? [], [kasQuery.data?.data]);
   const akunOptions = useMemo(() => accountQuery.data?.data ?? [], [accountQuery.data?.data]);
+  const accountSelectOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      akunOptions.map((a) => ({
+        value: String(a.id),
+        label: `${a.code} - ${a.name}`,
+        subtitle: a.description || undefined,
+      })),
+    [akunOptions],
+  );
 
   const createBillingMutation = useCreateFinanceBilling();
   const deleteBillingMutation = useDeleteFinanceBilling();
@@ -110,8 +114,7 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
 
   const handleOpenBillingForm = () => {
     setBillingForm({
-      cash_id: kasOptions[0]?.id ? Number(kasOptions[0].id) : 0,
-      account_id: 0,
+      account_id: akunOptions[0]?.id ? Number(akunOptions[0].id) : 0,
       amount: remainingPayment > 0 ? remainingPayment : 0,
       payment_at: new Date().toISOString().slice(0, 10),
       note: `Pembayaran finance refund ${refundDetail?.code ?? ''}`,
@@ -121,25 +124,21 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
 
   const handleSaveBilling = async () => {
     if (!refundDetail) return;
-    if (!billingForm.cash_id || billingForm.cash_id <= 0) {
-      toast.error('Pilih akun kas terlebih dahulu.');
+    if (!billingForm.account_id || billingForm.account_id <= 0) {
+      toast.error('Pilih akun COA terlebih dahulu.');
       return;
     }
     if (billingForm.amount <= 0) {
       toast.error('Nominal pembayaran harus lebih dari 0.');
       return;
     }
-    if (billingForm.amount > remainingPayment) {
-      toast.error(`Nominal tidak boleh melebihi sisa tagihan (${currenciesFormat('idr', remainingPayment)})`);
-      return;
-    }
 
     try {
       await createBillingMutation.mutateAsync({
         finance_refund_id: Number(refundDetail.id),
-        cash_id: billingForm.cash_id,
-        account_id: billingForm.account_id > 0 ? billingForm.account_id : 1,
+        account_id: billingForm.account_id,
         amount: billingForm.amount,
+        amount_original: billingForm.amount,
         payment_at: billingForm.payment_at || new Date().toISOString().slice(0, 10),
         note: billingForm.note || 'Pembayaran finance refund',
       });
@@ -191,13 +190,13 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
         cell: (item) => formatDate(item.payment_at),
       },
       {
-        header: 'KAS / BANK',
-        accessorKey: 'cash',
+        header: 'AKUN COA',
+        accessorKey: 'account',
         sortable: true,
         alignment: 'left',
         cell: (item) => (
           <span className="font-medium text-slate-800">
-            {item.cash?.cash_name || item.cash?.code || '-'}
+            {item.account ? `${item.account.code || '-'} - ${item.account.name || '-'}` : `#${item.account_id}`}
           </span>
         ),
       },
@@ -452,22 +451,16 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
         >
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-800">Akun Kas / Bank</label>
-              <Select
-                value={billingForm.cash_id ? String(billingForm.cash_id) : ''}
-                onValueChange={(val) => setBillingForm((prev) => ({ ...prev, cash_id: Number(val) }))}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih akun kas/bank" />
-                </SelectTrigger>
-                <SelectContent>
-                  {kasOptions.map((k) => (
-                    <SelectItem key={k.id} value={String(k.id)}>
-                      {k.cash_name || `${k.code} - ${k.description}`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <label className="text-sm font-medium text-slate-800">Akun COA</label>
+              <SearchableSelect
+                value={billingForm.account_id ? String(billingForm.account_id) : ''}
+                onChange={(val) => setBillingForm((prev) => ({ ...prev, account_id: Number(val) }))}
+                options={accountSelectOptions}
+                placeholder="Pilih akun COA"
+                searchPlaceholder="Cari akun..."
+                emptyText="Akun tidak ditemukan."
+                loading={accountQuery.isLoading}
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -475,10 +468,7 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
                 <label className="text-sm font-medium text-slate-800">Nominal Pembayaran</label>
                 <MoneyInput
                   value={billingForm.amount}
-                  onChangeValue={(val) => {
-                    const clamped = Math.min(val, remainingPayment);
-                    setBillingForm((prev) => ({ ...prev, amount: clamped }));
-                  }}
+                  onChangeValue={(val) => setBillingForm((prev) => ({ ...prev, amount: val }))}
                   currency="IDR"
                 />
               </div>

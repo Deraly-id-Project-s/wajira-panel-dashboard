@@ -14,7 +14,7 @@ import { useTypeUnits } from '@/hooks/useTypeUnit';
 import type { TypeUnit } from '@/@types/type-unit.types';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
 import { useUnitFormula } from '@/hooks/useUnitFormula';
 import { useTaxDefault } from '@/hooks/useTax';
 import RequiredMark from '@/components/ui/required-mark';
@@ -479,6 +479,16 @@ export function UnitTransactionForm({
     return [createdTypeUnit, ...list];
   }, [createdTypeUnit, suppliedTypeUnitOptions, typeUnitData?.data]);
 
+  const unitTypeSelectOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      typeUnitOptions.map((option) => ({
+        value: String(option.id),
+        label: option.name,
+        subtitle: option.code || undefined,
+      })),
+    [typeUnitOptions]
+  );
+
   const getUnitPrice = (typeUnit: TypeUnit | any, isUsdActive: boolean): number => {
     if (!typeUnit) return 0;
     let rawVal: any;
@@ -611,50 +621,42 @@ export function UnitTransactionForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium">Tipe Unit <RequiredMark /></FormLabel>
-                      <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2">
-                        <Select
-                          value={field.value ? String(field.value) : undefined}
-                          onValueChange={(value) => {
+                      <div
+                        className={cn(
+                          'grid w-full min-w-0 items-center gap-2',
+                          allowCreateTypeUnit && !readOnly ? 'grid-cols-[minmax(0,1fr)_2.5rem]' : 'grid-cols-1'
+                        )}
+                      >
+                        <SearchableSelect
+                          value={field.value ? String(field.value) : ''}
+                          onChange={(value) => {
                             const selected = typeUnitOptions.find((option) => String(option.id) === value);
                             if (selected) selectTypeUnit(selected);
                           }}
+                          options={unitTypeSelectOptions}
+                          disabledValues={excludedTypeUnitIds}
+                          disabledLabel="Sudah ditambahkan"
+                          placeholder="Pilih tipe unit"
+                          searchPlaceholder="Cari tipe unit..."
+                          emptyText="Tipe unit tidak ditemukan."
+                          loading={typeUnitLoading}
                           disabled={readOnly}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="h-10 w-full min-w-0 overflow-hidden bg-transparent">
-                              <SelectValue maxLength={35} placeholder="Pilih tipe unit" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent showSearch searchPlaceholder="Cari tipe unit...">
-                            {typeUnitLoading && <div className="px-3 py-2 text-xs text-muted-foreground">Memuat tipe unit...</div>}
-                            {typeUnitError && (
-                              <div className="px-3 py-2 text-xs text-destructive">
-                                Gagal memuat tipe unit.{' '}
-                                <button type="button" className="underline" onClick={() => refetchTypeUnits()}>
-                                  Coba lagi
-                                </button>
-                              </div>
-                            )}
-                            {typeUnitOptions.map((option) => {
-                              const disabled = excludedTypeUnitIds.includes(String(option.id));
-
-                              return (
-                                <SelectItem key={option.id} value={String(option.id)} disabled={disabled} maxLength={40}>
-                                  <span className="flex w-full min-w-0 items-center gap-2">
-                                    <span className="truncate">{option.name}</span>
-                                    {disabled && <span className="ml-auto text-xs text-muted-foreground">Sudah ditambahkan</span>}
-                                  </span>
-                                </SelectItem>
-                              );
-                            })}
-                          </SelectContent>
-                        </Select>
+                          className="h-10 bg-transparent"
+                        />
                         {allowCreateTypeUnit && !readOnly && (
                           <Button type="button" variant="default" size="icon" aria-label="Tambah tipe unit" onClick={() => setOpenTypeModal(true)}>
                             <Plus className="h-4 w-4" />
                           </Button>
                         )}
                       </div>
+                      {typeUnitError && (
+                        <p className="text-xs text-destructive">
+                          Gagal memuat tipe unit.{' '}
+                          <button type="button" className="underline" onClick={() => void refetchTypeUnits()}>
+                            Coba lagi
+                          </button>
+                        </p>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
