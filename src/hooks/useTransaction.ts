@@ -66,6 +66,19 @@ export const useDeleteTransaction = (companyId: string) => {
   });
 };
 
+export const useSyncTransactionFlowToCashFlow = (companyId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, is_update_approve }: { id: string | number; is_update_approve?: boolean }) =>
+      service.syncTransactionFlowToCashFlow(id, is_update_approve !== undefined ? { is_update_approve } : undefined),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEYS.all });
+      qc.invalidateQueries({ queryKey: KEYS.summary(companyId) });
+      qc.invalidateQueries({ queryKey: ['cash-flow'] });
+    },
+  });
+};
+
 export const useExportTransactions = () =>
   useMutation({
     mutationFn: ({ companyId, search }: { companyId: string; search?: string }) =>

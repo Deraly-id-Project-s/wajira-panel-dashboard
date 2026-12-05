@@ -200,6 +200,9 @@ export interface KasHarian {
   is_ballanced?: boolean | string | null;
   is_balanced?: boolean | string | null;
   is_valid?: boolean;
+  is_update_request?: boolean;
+  is_update_approve?: boolean;
+  is_approve_update?: boolean;
   created_at?: string;
   updated_at?: string;
   last_payment_at?: string | null;
@@ -249,6 +252,9 @@ export interface CashFlowPayload {
   is_posted?: boolean;
   is_usd_transaction?: boolean | number | string | null;
   is_valid?: boolean;
+  is_update_request?: boolean;
+  is_update_approve?: boolean;
+  is_approve_update?: boolean;
 }
 
 export interface CashFlowFilterParams {
@@ -327,4 +333,6 @@ export interface KasHarianListItem {
   is_posted?: boolean;
   is_ballanced?: boolean;
   is_balanced?: boolean;
+  is_update_request?: boolean;
+  is_update_approve?: boolean;
 }

@@ -110,7 +110,6 @@ export default function BillingPaymentEditDialog({
           account_id: selectedAccountId,
           type: paymentType,
           amount,
-          amount_original: isUsd ? amount : 0,
           note: note.trim() || null,
         },
       });

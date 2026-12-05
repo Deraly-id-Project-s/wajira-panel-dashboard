@@ -1,14 +1,36 @@
+export interface GeneralJournalReportPayment {
+  id: number;
+  general_journal_id?: number;
+  account_id: number;
+  type: 'debit' | 'debet' | 'credit';
+  amount: number;
+  note?: string | null;
+  account?: {
+    id: number;
+    uuid?: string;
+    name: string;
+    code: string;
+    type?: string;
+  };
+}
+
 export interface GeneralJournalReportItem {
   id: number;
   uuid?: string;
-  general_journal_id: number;
-  account_id: number;
-  type: 'debet' | 'credit';
-  amount: number;
-  amount_original?: number;
+  company_id?: number;
+  code?: string;
+  date?: string;
+  general_journal_id?: number;
+  account_id?: number;
+  type?: 'debet' | 'debit' | 'credit';
+  amount?: number;
   debit: number;
   credit: number;
-  payment_at: string;
+  paid_debit?: number;
+  paid_credit?: number;
+  total_debit?: number;
+  total_credit?: number;
+  payment_at?: string;
   created_at?: string;
   updated_at?: string;
   note?: string | null;
@@ -16,6 +38,7 @@ export interface GeneralJournalReportItem {
   is_paid?: boolean;
   is_valid?: boolean;
   is_balanced?: boolean;
+  payments?: GeneralJournalReportPayment[];
   account?: {
     id: number;
     uuid?: string;
@@ -32,9 +55,6 @@ export interface GeneralJournalReportItem {
     is_paid: boolean;
     is_valid: boolean;
     is_balanced?: boolean;
-    amount?: number | string | null;
-    amount_original?: number | string | null;
-    is_usd_transaction?: boolean;
   };
 }
 

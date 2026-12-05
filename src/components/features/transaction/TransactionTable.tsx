@@ -14,11 +14,12 @@ interface Props {
   data: Transaction[];
   onEdit: (trx: Transaction) => void;
   onDelete: (trx: Transaction) => void;
+  onSyncCashFlow?: (trx: Transaction) => void;
   canEdit: boolean;
   canDelete: boolean;
 }
 
-export function TransactionTable({ data, onEdit, onDelete, canEdit, canDelete }: Props) {
+export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEdit, canDelete }: Props) {
   const columns = useMemo<ColumnDef<Transaction>[]>(
     () => [
       {
@@ -202,6 +203,15 @@ export function TransactionTable({ data, onEdit, onDelete, canEdit, canDelete }:
                   >
                     Edit
                   </DropdownMenuItem>
+                  {onSyncCashFlow && (
+                    <DropdownMenuItem
+                      onClick={() => onSyncCashFlow(trx)}
+                      disabled={isEditDisabled}
+                      className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer"
+                    >
+                      Sinkronasi Kas Harian
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem
                     onClick={() => onDelete(trx)}
                     disabled={isDeleteDisabled}
@@ -216,7 +226,7 @@ export function TransactionTable({ data, onEdit, onDelete, canEdit, canDelete }:
         },
       },
     ],
-    [canDelete, canEdit, onDelete, onEdit]
+    [canDelete, canEdit, onDelete, onEdit, onSyncCashFlow]
   );
 
   const headerGroups = (

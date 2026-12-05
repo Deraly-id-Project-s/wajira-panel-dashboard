@@ -33,14 +33,9 @@ interface Props {
 const emptyValues = (companyId: number): GeneralJournalFormInput => ({
   company_id: companyId,
   date: new Date(),
-  type: 'debit',
   note: '',
   payment_proof: null,
-  is_usd_transaction: false,
   is_paid: false,
-  amount: 0,
-  amount_original: 0,
-  billings: [],
   payments: [
     {
       account_id: 0,
@@ -92,17 +87,10 @@ export default function GeneralJournalFormPage({ mode }: Props) {
   useEffect(() => {
     if (mode !== 'edit' || !journalDetail) return;
 
-    const firstBilling = journalDetail.billings?.[0];
-    const rawType = String(
-      firstBilling?.cashes?.[0]?.type ||
-      (journalDetail as any)?.type ||
-      (Number(journalDetail.total_credit || 0) > 0 && Number(journalDetail.total_debit || 0) === 0 ? 'credit' : '') ||
-      ''
-    ).toLowerCase();
-    const existingType: 'credit' | 'debit' = rawType === 'credit' || rawType === 'kredit' ? 'credit' : 'debit';
+    const sourcePayments = journalDetail.payments ?? [];
 
-    const initialPayments = (firstBilling?.payments && firstBilling.payments.length > 0)
-      ? firstBilling.payments.map((p) => {
+    const initialPayments = sourcePayments.length > 0
+      ? sourcePayments.map((p) => {
           const amt = Number(p.amount || 0);
           const isDeb = p.type === 'debit';
           return {
@@ -112,7 +100,6 @@ export default function GeneralJournalFormPage({ mode }: Props) {
             credit: !isDeb ? amt : 0,
             type: (p.type === 'credit' ? 'credit' : 'debit') as 'debit' | 'credit',
             amount: amt,
-            amount_original: Number(p.amount_original || 0),
             note: p.note ?? '',
           };
         })
@@ -121,46 +108,24 @@ export default function GeneralJournalFormPage({ mode }: Props) {
     form.reset({
       company_id: journalDetail.company_id,
       date: journalDetail.date ? new Date(journalDetail.date) : new Date(),
-      type: existingType,
       note: journalDetail.note ?? '',
       payment_proof: null,
-      is_usd_transaction: false,
       is_paid: Boolean(journalDetail.is_paid),
-      amount: journalDetail.amount !== null && journalDetail.amount !== undefined ? Number(journalDetail.amount) : undefined,
-      amount_original: journalDetail.amount_original !== null && journalDetail.amount_original !== undefined ? Number(journalDetail.amount_original) : undefined,
-      billings: firstBilling
-        ? [
-            {
-              id: firstBilling.id,
-              date: firstBilling.date ? new Date(firstBilling.date) : new Date(journalDetail.date),
-              note: firstBilling.note ?? '',
-              cashes: [],
-            },
-          ]
-        : [],
       payments: initialPayments,
     });
   }, [journalDetail, form, mode]);
 
   const handleSubmit = async (values: GeneralJournalFormValues) => {
-    const grandAmount = Number(values.amount || 0);
-    const primaryType: 'debit' | 'credit' =
-      String(values.type).toLowerCase() === 'credit' || String(values.type).toLowerCase() === 'kredit'
-        ? 'credit'
-        : 'debit';
-
-    // Format payments untuk Single Form Format 5
     const paymentsPayload = (values.payments || [])
       .filter((p) => Number(p.account_id) > 0 && (Number(p.debit || 0) > 0 || Number(p.credit || 0) > 0))
       .map((p) => {
         const isDeb = Number(p.debit || 0) > 0;
         const amt = isDeb ? Number(p.debit) : Number(p.credit);
         return {
-          id: p.id,
+          ...(p.id ? { id: p.id } : {}),
           account_id: Number(p.account_id),
           type: (isDeb ? 'debit' : 'credit') as 'debit' | 'credit',
           amount: amt,
-          amount_original: amt,
           note: p.note || null,
         };
       });
@@ -168,13 +133,9 @@ export default function GeneralJournalFormPage({ mode }: Props) {
     const payload: GeneralJournalPayload = {
       company_id: values.company_id,
       date: format(values.date, 'yyyy-MM-dd'),
-      type: primaryType,
       note: values.note,
       payment_proof: values.payment_proof,
-      is_usd_transaction: false,
       is_paid: Boolean(values.is_paid),
-      amount: grandAmount,
-      amount_original: grandAmount,
       payments: paymentsPayload,
     };
 

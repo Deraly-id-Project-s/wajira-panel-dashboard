@@ -11,7 +11,8 @@ import { apiClient } from '@/lib/api/client';
 import { ensureSuccess, mapLaravelPaginationMeta, type LaravelApiResponse } from '@/lib/api/response';
 
 const BASE_PATH = '/wapi/finance/general-journal';
-const BILLING_PAYMENT_BASE_PATH = '/wapi/finance/general-journal-billing-payment';
+const BILLING_PAYMENT_BASE_PATH = '/wapi/finance/general-journal-payment';
+const BILLING_PAYMENT_LEGACY_PATH = '/wapi/finance/general-journal-billing-payment';
 
 export interface GeneralJournalListResult {
   data: GeneralJournal[];
@@ -26,20 +27,7 @@ const buildJournalFormData = (payload: GeneralJournalPayload, isUpdate = false):
 
   formData.append('company_id', String(payload.company_id));
   formData.append('date', payload.date);
-  if (payload.type) formData.append('type', payload.type);
   if (payload.note) formData.append('note', payload.note);
-
-  if (payload.amount !== undefined && payload.amount !== null) {
-    formData.append('amount', String(payload.amount));
-  }
-
-  if (payload.amount_original !== undefined && payload.amount_original !== null) {
-    formData.append('amount_original', String(payload.amount_original));
-  }
-
-  if (payload.is_usd_transaction !== undefined) {
-    formData.append('is_usd_transaction', payload.is_usd_transaction ? '1' : '0');
-  }
 
   if (payload.is_paid !== undefined) {
     formData.append('is_paid', payload.is_paid ? 'true' : 'false');
@@ -49,32 +37,12 @@ const buildJournalFormData = (payload: GeneralJournalPayload, isUpdate = false):
     formData.append('payment_proof', payload.payment_proof);
   }
 
-  if (payload.billings && payload.billings.length > 0) {
-    payload.billings.forEach((billing, bIndex) => {
-      if (billing.id) formData.append(`billings[${bIndex}][id]`, String(billing.id));
-      if (billing.date) formData.append(`billings[${bIndex}][date]`, billing.date);
-      if (billing.note) formData.append(`billings[${bIndex}][note]`, billing.note);
-
-      if (billing.cashes && billing.cashes.length > 0) {
-        billing.cashes.forEach((cash, cIndex) => {
-          if (cash.id) formData.append(`billings[${bIndex}][cashes][${cIndex}][id]`, String(cash.id));
-          formData.append(`billings[${bIndex}][cashes][${cIndex}][cash_id]`, String(cash.cash_id));
-          formData.append(`billings[${bIndex}][cashes][${cIndex}][amount]`, String(cash.amount));
-          if (cash.type) formData.append(`billings[${bIndex}][cashes][${cIndex}][type]`, cash.type);
-        });
-      }
-    });
-  }
-
   if (payload.payments && payload.payments.length > 0) {
     payload.payments.forEach((payment, pIndex) => {
       if (payment.id) formData.append(`payments[${pIndex}][id]`, String(payment.id));
       formData.append(`payments[${pIndex}][account_id]`, String(payment.account_id));
       if (payment.type) formData.append(`payments[${pIndex}][type]`, payment.type);
       formData.append(`payments[${pIndex}][amount]`, String(payment.amount));
-      if (payment.amount_original !== undefined) {
-        formData.append(`payments[${pIndex}][amount_original]`, String(payment.amount_original));
-      }
       if (payment.note) formData.append(`payments[${pIndex}][note]`, payment.note);
     });
   }
@@ -121,13 +89,8 @@ export const createGeneralJournal = async (payload: GeneralJournalPayload): Prom
   const jsonBody = {
     company_id: payload.company_id,
     date: payload.date,
-    ...(payload.type ? { type: payload.type } : {}),
     note: payload.note || null,
-    is_usd_transaction: payload.is_usd_transaction,
     ...(payload.is_paid !== undefined ? { is_paid: payload.is_paid } : {}),
-    amount: payload.amount,
-    amount_original: payload.amount_original,
-    billings: payload.billings,
     ...(payload.payments ? { payments: payload.payments } : {}),
   };
 
@@ -150,13 +113,8 @@ export const updateGeneralJournal = async (
   const jsonBody = {
     company_id: payload.company_id,
     date: payload.date,
-    ...(payload.type ? { type: payload.type } : {}),
     note: payload.note || null,
-    is_usd_transaction: payload.is_usd_transaction,
     ...(payload.is_paid !== undefined ? { is_paid: payload.is_paid } : {}),
-    amount: payload.amount,
-    amount_original: payload.amount_original,
-    billings: payload.billings,
     ...(payload.payments ? { payments: payload.payments } : {}),
   };
 
@@ -200,16 +158,16 @@ export const createGeneralJournalBillingPayment = async (
   payload: GeneralJournalBillingPaymentPayload,
 ): Promise<GeneralJournalBillingPayment> => {
   const type = payload.type || 'debit';
+  const generalJournalId = payload.general_journal_id ?? payload.general_journal_billing_id;
 
   if (payload.transaction_proof instanceof File) {
     const formData = new FormData();
-    formData.append('general_journal_billing_id', String(payload.general_journal_billing_id));
+    if (generalJournalId != null) {
+      formData.append('general_journal_id', String(generalJournalId));
+    }
     formData.append('account_id', String(payload.account_id));
     formData.append('type', type);
     formData.append('amount', String(payload.amount));
-    if (payload.amount_original !== undefined) {
-      formData.append('amount_original', String(payload.amount_original));
-    }
     if (payload.note) formData.append('note', payload.note);
     formData.append('transaction_proof', payload.transaction_proof);
 
@@ -223,7 +181,7 @@ export const createGeneralJournalBillingPayment = async (
     } catch (error: any) {
       if (error?.statusCode === 404 || error?.response?.status === 404) {
         const response = await apiClient.post<LaravelApiResponse<GeneralJournalBillingPayment>>(
-          '/wapi/general-journal-billing-payment',
+          BILLING_PAYMENT_LEGACY_PATH,
           formData,
           { headers: { 'Content-Type': 'multipart/form-data' } },
         );
@@ -234,11 +192,10 @@ export const createGeneralJournalBillingPayment = async (
   }
 
   const jsonBody = {
-    general_journal_billing_id: payload.general_journal_billing_id,
+    general_journal_id: generalJournalId,
     account_id: payload.account_id,
     type,
     amount: payload.amount,
-    amount_original: payload.amount_original ?? 0,
     note: payload.note ?? null,
   };
 
@@ -251,7 +208,7 @@ export const createGeneralJournalBillingPayment = async (
   } catch (error: any) {
     if (error?.statusCode === 404 || error?.response?.status === 404) {
       const response = await apiClient.post<LaravelApiResponse<GeneralJournalBillingPayment>>(
-        '/wapi/general-journal-billing-payment',
+        BILLING_PAYMENT_LEGACY_PATH,
         jsonBody,
       );
       return ensureSuccess(response.data);
@@ -270,9 +227,6 @@ export const updateGeneralJournalBillingPayment = async (
     if (payload.account_id !== undefined) formData.append('account_id', String(payload.account_id));
     if (payload.type !== undefined) formData.append('type', payload.type);
     if (payload.amount !== undefined) formData.append('amount', String(payload.amount));
-    if (payload.amount_original !== undefined) {
-      formData.append('amount_original', String(payload.amount_original));
-    }
     if (payload.note !== undefined && payload.note !== null) formData.append('note', payload.note);
     formData.append('transaction_proof', payload.transaction_proof);
 
@@ -286,7 +240,7 @@ export const updateGeneralJournalBillingPayment = async (
     } catch (error: any) {
       if (error?.statusCode === 404 || error?.response?.status === 404) {
         const response = await apiClient.post<LaravelApiResponse<GeneralJournalBillingPayment>>(
-          `/wapi/general-journal-billing-payment/${id}`,
+          `${BILLING_PAYMENT_LEGACY_PATH}/${id}`,
           formData,
           { headers: { 'Content-Type': 'multipart/form-data' } },
         );
@@ -300,7 +254,6 @@ export const updateGeneralJournalBillingPayment = async (
   if (payload.account_id !== undefined) jsonBody.account_id = payload.account_id;
   if (payload.type !== undefined) jsonBody.type = payload.type;
   if (payload.amount !== undefined) jsonBody.amount = payload.amount;
-  if (payload.amount_original !== undefined) jsonBody.amount_original = payload.amount_original;
   if (payload.note !== undefined) jsonBody.note = payload.note;
 
   try {
@@ -312,7 +265,7 @@ export const updateGeneralJournalBillingPayment = async (
   } catch (error: any) {
     if (error?.statusCode === 404 || error?.response?.status === 404) {
       const response = await apiClient.put<LaravelApiResponse<GeneralJournalBillingPayment>>(
-        `/wapi/general-journal-billing-payment/${id}`,
+        `${BILLING_PAYMENT_LEGACY_PATH}/${id}`,
         jsonBody,
       );
       return ensureSuccess(response.data);
@@ -327,7 +280,7 @@ export const deleteGeneralJournalBillingPayment = async (id: number | string): P
     ensureSuccess(response.data);
   } catch (error: any) {
     if (error?.statusCode === 404 || error?.response?.status === 404) {
-      const response = await apiClient.delete<LaravelApiResponse<null>>(`/wapi/general-journal-billing-payment/${id}`);
+      const response = await apiClient.delete<LaravelApiResponse<null>>(`${BILLING_PAYMENT_LEGACY_PATH}/${id}`);
       ensureSuccess(response.data);
       return;
     }

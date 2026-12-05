@@ -115,10 +115,10 @@ export default function FinanceBillingTable({
       account_id: 0,
       debit: 0,
       credit: 0,
-      note: '',
+      note: cashFlowDetail.note || '',
       isDirty: false,
     }),
-    []
+    [cashFlowDetail.note]
   );
 
   const [rows, setRows] = useState<BillingTableRow[]>([]);
@@ -136,14 +136,14 @@ export default function FinanceBillingTable({
         account_id: Number(fb.account_id || 0),
         debit: creditSide ? 0 : amount,
         credit: creditSide ? amount : 0,
-        note: fb.note || '',
+        note: fb.note || cashFlowDetail.note || '',
         payment_at: fb.payment_at || undefined,
         isDirty: false,
       };
     });
 
     setRows(savedRows.length > 0 ? savedRows : [createEmptyRow()]);
-  }, [financeBillings, isFbCredit, createEmptyRow]);
+  }, [financeBillings, isFbCredit, createEmptyRow, cashFlowDetail.note]);
 
   const selectedAccountIds = useMemo(() => {
     const set = new Set<number>();
@@ -196,7 +196,7 @@ export default function FinanceBillingTable({
       account_id: 0,
       debit: Number(row.debit || 0),
       credit: Number(row.credit || 0),
-      note: row.note || '',
+      note: row.note || cashFlowDetail.note || '',
       isDirty: false,
     };
     setRows((prev) => [...prev, newRow]);
@@ -223,7 +223,7 @@ export default function FinanceBillingTable({
 
   const handleSaveAll = async () => {
     const newRowsToCreate = rows.filter(
-      (r) => !r.id && (r.account_id > 0 || r.debit > 0 || r.credit > 0 || r.note.trim() !== '')
+      (r) => !r.id && (r.account_id > 0 || r.debit > 0 || r.credit > 0)
     );
     const dirtySavedRows = rows.filter((r) => Boolean(r.id && r.isDirty));
 
@@ -268,7 +268,7 @@ export default function FinanceBillingTable({
             amount,
             amount_original: amount,
             payment_at: resolvePaymentDate(row.payment_at || cashFlowDetail.date),
-            note: row.note || '',
+            note: row.note || cashFlowDetail.note || '',
           },
         });
       }
@@ -283,7 +283,7 @@ export default function FinanceBillingTable({
             amount,
             amount_original: amount,
             payment_at: defaultPaymentDate,
-            note: row.note || '',
+            note: row.note || cashFlowDetail.note || '',
           };
         });
 

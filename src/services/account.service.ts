@@ -26,6 +26,7 @@ interface AccountApiModel {
   class?: 'assets' | 'liabilities' | 'equity' | 'revenue' | 'expenses' | string | null;
   is_active?: boolean | number;
   is_lock?: boolean | number;
+  is_journal_prevent?: boolean | number;
   created_at?: string;
   updated_at?: string;
 }
@@ -49,6 +50,7 @@ const mapAccount = (payload: AccountApiModel): Account => ({
   description: payload.description ?? null,
   isActive: payload.is_active === undefined ? true : payload.is_active === true || payload.is_active === 1,
   is_lock: payload.is_lock === undefined ? false : payload.is_lock === true || payload.is_lock === 1 || String(payload.is_lock) === '1' || String(payload.is_lock) === 'true',
+  is_journal_prevent: payload.is_journal_prevent === undefined ? false : payload.is_journal_prevent === true || payload.is_journal_prevent === 1 || String(payload.is_journal_prevent) === '1' || String(payload.is_journal_prevent) === 'true',
   createdAt: payload.created_at,
   updatedAt: payload.updated_at,
   companyId: payload.account_group?.company_id ? String(payload.account_group.company_id) : undefined,

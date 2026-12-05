@@ -182,6 +182,17 @@ export const exportTransactions = async (companyId: string, search = ''): Promis
   window.URL.revokeObjectURL(url);
 };
 
+export const syncTransactionFlowToCashFlow = async (
+  id: string | number,
+  body?: { is_update_approve?: boolean },
+): Promise<Record<string, any> | null> => {
+  const response = await apiClient.put<LaravelApiResponse<Record<string, any>>>(
+    `${basePath}/${id}/cash-flow-sync`,
+    body ?? {},
+  );
+  return ensureSuccess(response.data);
+};
+
 export const getTransactionSummary = async (companyId: string): Promise<TransactionSummary> => {
   // Fetch first page with a higher limit to approximate totals.
   const result = await getTransactions(companyId, 1, 500, '');

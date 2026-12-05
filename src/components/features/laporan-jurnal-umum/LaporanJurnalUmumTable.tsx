@@ -49,40 +49,40 @@ export function LaporanJurnalUmumTable({
     () => [
       {
         header: 'Tanggal',
-        accessorKey: 'payment_at',
+        accessorKey: 'date',
         sortable: true,
         alignment: 'center',
-        cell: (item) => formatDate(item.payment_at || item.created_at || item.general_journal?.date),
+        cell: (item) => formatDate(item.date || item.payment_at || item.created_at || item.general_journal?.date),
       },
       {
         header: 'Kode Jurnal',
-        accessorKey: 'general_journal.code',
+        accessorKey: 'code',
         sortable: true,
         alignment: 'left',
-        cell: (item) => <CopyBox text={item.general_journal?.code || '-'} />,
+        cell: (item) => <CopyBox text={item.code || item.general_journal?.code || '-'} />,
       },
       {
         header: 'Status',
-        accessorKey: 'general_journal.is_paid',
+        accessorKey: 'is_paid',
         sortable: true,
         alignment: 'center',
         cell: (item) => {
           const isPaid =
-            item.general_journal?.is_paid !== undefined
-              ? Boolean(item.general_journal.is_paid)
-              : item.is_paid !== undefined
-                ? Boolean(item.is_paid)
+            item.is_paid !== undefined
+              ? Boolean(item.is_paid)
+              : item.general_journal?.is_paid !== undefined
+                ? Boolean(item.general_journal.is_paid)
                 : true;
 
           const isBalanced =
-            item.general_journal?.is_balanced !== undefined
-              ? Boolean(item.general_journal.is_balanced)
-              : item.general_journal?.is_valid !== undefined
-                ? Boolean(item.general_journal.is_valid)
-                : item.is_balanced !== undefined
-                  ? Boolean(item.is_balanced)
-                  : item.is_valid !== undefined
-                    ? Boolean(item.is_valid)
+            item.is_balanced !== undefined
+              ? Boolean(item.is_balanced)
+              : item.general_journal?.is_balanced !== undefined
+                ? Boolean(item.general_journal.is_balanced)
+                : item.is_valid !== undefined
+                  ? Boolean(item.is_valid)
+                  : item.general_journal?.is_valid !== undefined
+                    ? Boolean(item.general_journal.is_valid)
                     : true;
 
           return (
@@ -119,12 +119,39 @@ export function LaporanJurnalUmumTable({
         ),
       },
       {
-        header: 'Posisi',
-        accessorKey: 'type',
-        sortable: true,
-        alignment: 'center',
+        header: 'Akun / Posisi',
+        accessorKey: 'payments',
+        sortable: false,
+        alignment: 'left',
         cell: (item) => {
-          const isDebet = item.type === 'debet';
+          if (item.payments && item.payments.length > 0) {
+            return (
+              <div className="flex flex-col gap-1">
+                {item.payments.slice(0, 3).map((p, idx) => {
+                  const isDeb = String(p.type).toLowerCase() === 'debit' || String(p.type).toLowerCase() === 'debet';
+                  return (
+                    <div key={p.id ?? idx} className="flex items-center gap-1.5 text-xs">
+                      <span
+                        className={cn(
+                          'inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                          isDeb ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
+                        )}
+                      >
+                        {isDeb ? 'D' : 'K'}
+                      </span>
+                      <span className="truncate max-w-[180px] text-slate-700">
+                        {p.account ? `${p.account.code} - ${p.account.name}` : `#${p.account_id}`}
+                      </span>
+                    </div>
+                  );
+                })}
+                {item.payments.length > 3 && (
+                  <span className="text-[10px] text-slate-400">+{item.payments.length - 3} akun lainnya</span>
+                )}
+              </div>
+            );
+          }
+          const isDebet = item.type === 'debet' || item.type === 'debit';
           return (
             <Badge
               variant="outline"

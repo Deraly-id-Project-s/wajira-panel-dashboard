@@ -110,6 +110,9 @@ export function useCreateBulkFinanceBilling() {
       queryClient.invalidateQueries({ queryKey: ['cash-flow'] });
       queryClient.invalidateQueries({ queryKey: ['finance-refunds'] });
       queryClient.invalidateQueries({ queryKey: ['finance-refund-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
+      queryClient.invalidateQueries({ queryKey: ['account-hierarchy'] });
     },
   });
 }
@@ -124,6 +127,9 @@ export function useUpdateFinanceBilling() {
       queryClient.invalidateQueries({ queryKey: ['cash-flow'] });
       queryClient.invalidateQueries({ queryKey: ['finance-refunds'] });
       queryClient.invalidateQueries({ queryKey: ['finance-refund-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
+      queryClient.invalidateQueries({ queryKey: ['account-hierarchy'] });
     },
   });
 }

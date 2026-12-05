@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
-import { MoreVertical, Info, CheckCircle, CheckCircle2, ShieldCheck, ShieldAlert, Clock, Scale } from 'lucide-react';
+import { MoreVertical, Info, CheckCircle, CheckCircle2, ShieldCheck, ShieldAlert, Clock, Scale, RefreshCw } from 'lucide-react';
 import { formatDate } from '@/components/ui/format-date';
 import { CopyBox } from '@/components/ui/copy-box';
 import { TextTruncate } from '@/components/ui/text-truncate';
@@ -67,6 +67,7 @@ interface Props {
   onEdit: (item: KasHarianListItem) => void;
   onDelete: (item: KasHarianListItem) => void;
   onSyncPpnData?: (item: KasHarianListItem) => void;
+  onSyncTransactionFlow?: (item: KasHarianListItem) => void;
   onToggleStatus?: (item: KasHarianListItem) => void;
   onPageChange?: (page: number) => void;
   canEdit?: boolean;
@@ -94,6 +95,7 @@ export default function KasHarianTable({
   onEdit,
   onDelete,
   onSyncPpnData,
+  onSyncTransactionFlow,
   onToggleStatus,
   onPageChange,
   canEdit = true,
@@ -227,6 +229,17 @@ export default function KasHarianTable({
                 <Scale className="h-3 w-3" />
                 <span>{(item.is_ballanced ?? item.is_balanced) ? 'Seimbang' : 'Belum Seimbang'}</span>
               </Badge>
+
+              {/* Badge Permintaan Sinkronasi Update dari Arus Transaksi */}
+              {item.is_update_request && !item.is_update_approve && (
+                <Badge
+                  variant="outline"
+                  className="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-amber-800"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>Menunggu Persetujuan Update</span>
+                </Badge>
+              )}
             </div>
           </div>
         ),
@@ -390,6 +403,14 @@ export default function KasHarianTable({
                   Sinkronasi PPN
                 </DropdownMenuItem>
               ) : null}
+              {item.cashFlowId && onSyncTransactionFlow && canEdit ? (
+                <DropdownMenuItem
+                  onClick={() => onSyncTransactionFlow(item)}
+                  className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer font-medium"
+                >
+                  Sinkronasi Arus Transaksi
+                </DropdownMenuItem>
+              ) : null}
               {item.source === 'manual' && canDelete ? (
                 <DropdownMenuItem
                   onClick={() => {
@@ -406,7 +427,7 @@ export default function KasHarianTable({
         ),
       },
     ],
-    [canDelete, canEdit, onPay, onView, onEdit, onToggleStatus, onSyncPpnData, onDelete]
+    [canDelete, canEdit, onPay, onView, onEdit, onToggleStatus, onSyncPpnData, onSyncTransactionFlow, onDelete]
   );
 
   return (

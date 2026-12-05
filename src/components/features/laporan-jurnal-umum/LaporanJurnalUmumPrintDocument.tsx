@@ -164,10 +164,10 @@ export function LaporanJurnalUmumPrintDocument({
                           {pageIndex * ROWS_PER_PRINT_PAGE + rowIndex + 1}
                         </td>
                         <td className="border border-slate-300 px-1.5 py-1 font-mono font-medium">
-                          {item.general_journal?.code || '-'}
+                          {item.code || item.general_journal?.code || '-'}
                         </td>
                         <td className="border border-slate-300 px-1.5 py-1 text-center font-semibold text-[5.5pt]">
-                          {item.general_journal?.is_paid !== false ? 'LUNAS & SEIMBANG' : 'BELUM LUNAS'}
+                          {(item.is_paid ?? item.general_journal?.is_paid) !== false ? 'LUNAS & SEIMBANG' : 'BELUM LUNAS'}
                         </td>
                         <td className="border border-slate-300 px-1.5 py-1 truncate">
                           {item.note || item.general_journal?.note || '-'}

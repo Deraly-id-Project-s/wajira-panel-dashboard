@@ -7,7 +7,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import { getAccountCategoryBadgeClass, getAccountCategoryLabel, getAccountClassBadgeClass, getAccountClassLabel } from '@/lib/account';
 import type { Account } from '@/@types/account.types';
 import { useRouter } from 'next/router';
-import { MoreVertical, Lock } from 'lucide-react';
+import { MoreVertical, Lock, ShieldAlert } from 'lucide-react';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { Badge } from '@/components/ui/badge';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
@@ -82,6 +82,19 @@ export function AccountTable({
                 </TooltipTrigger>
                 <TooltipContent>
                   Akun ini merupakan data default yang tidak bisa dihapus!
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {account.is_journal_prevent && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex cursor-help items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                    <ShieldAlert className="h-3 w-3 shrink-0" />
+                    Jurnal
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Akun sudah digunakan pada jurnal yang terposting sehingga tidak dapat diubah atau dihapus.
                 </TooltipContent>
               </Tooltip>
             )}
@@ -212,14 +225,14 @@ export function AccountTable({
               )}
               <DropdownMenuItem
                 className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer disabled:cursor-not-allowed"
-                disabled={!canEdit}
+                disabled={Boolean(account.is_journal_prevent) || !canEdit}
                 onClick={() => onEdit(account)}
               >
                 Edit
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="rounded-md px-3 py-2 text-sm text-red-600 focus:bg-red-50 focus:text-red-600 cursor-pointer disabled:cursor-not-allowed"
-                disabled={account.is_lock || !canDelete}
+                disabled={Boolean(account.is_lock) || Boolean(account.is_journal_prevent) || !canDelete}
                 onClick={() => onDelete(account)}
               >
                 Hapus
@@ -241,7 +254,7 @@ export function AccountTable({
       selectedIds={selectedIds}
       onSelectedIdsChange={handleSelectedIdsChange}
       getRowId={(item) => String(item.id)}
-      isCheckboxDisabled={(item) => Boolean(item.is_lock && !canManageLock)}
+      isCheckboxDisabled={(item) => Boolean(item.is_journal_prevent) || Boolean(item.is_lock && !canManageLock)}
     />
   );
 }

@@ -38,7 +38,7 @@ export default function LaporanJurnalUmumPage() {
   const [search, setSearch] = useState('');
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [dateMode, setDateMode] = useState<DateRangePickerMode>('date');
-  const [sortBy, setSortBy] = useState('payment_at');
+  const [sortBy, setSortBy] = useState('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [isExporting, setIsExporting] = useState(false);
 

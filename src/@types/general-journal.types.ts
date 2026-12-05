@@ -29,11 +29,11 @@ export interface GeneralJournalBillingCash {
 
 export interface GeneralJournalBillingPayment {
   id?: number;
-  general_journal_billing_id: number;
+  general_journal_id?: number;
+  general_journal_billing_id?: number;
   account_id: number;
   type?: 'debit' | 'credit';
   amount: number | string;
-  amount_original?: number | string;
   note?: string | null;
   transaction_proof?: string | null;
   paid_debit?: number;
@@ -107,7 +107,8 @@ export interface GeneralJournal {
     slug?: string;
     name?: string;
   };
-  billings: GeneralJournalBilling[];
+  billings?: GeneralJournalBilling[];
+  payments?: GeneralJournalBillingPayment[];
   created_at?: string;
   updated_at?: string;
 }
@@ -189,11 +190,11 @@ export interface GeneralJournalPayload {
 }
 
 export interface GeneralJournalBillingPaymentPayload {
-  general_journal_billing_id: number;
+  general_journal_id?: number;
+  general_journal_billing_id?: number;
   account_id: number;
   type?: 'debit' | 'credit';
   amount: number;
-  amount_original?: number;
   note?: string | null;
   transaction_proof?: File | null;
 }
@@ -202,7 +203,6 @@ export interface GeneralJournalBillingPaymentUpdatePayload {
   account_id?: number;
   type?: 'debit' | 'credit';
   amount?: number;
-  amount_original?: number;
   note?: string | null;
   transaction_proof?: File | null;
 }

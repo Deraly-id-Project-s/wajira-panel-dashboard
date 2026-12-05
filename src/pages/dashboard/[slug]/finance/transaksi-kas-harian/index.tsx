@@ -16,7 +16,7 @@ import DeleteKasHarianDialog from '@/components/features/kas-harian/DeleteKasHar
 import TogglePaymentStatusDialog from '@/components/features/kas-harian/TogglePaymentStatusDialog';
 import KasHarianTable, { KasHarianMonthFilter } from '@/components/features/kas-harian/KasHarianTable';
 import { useCompany } from '@/contexts/CompanyContext';
-import { useKasHarian, useSyncKasHarianPpnData } from '@/hooks/useKasHarian';
+import { useKasHarian, useSyncCashFlowToTransactionFlow, useSyncKasHarianPpnData } from '@/hooks/useKasHarian';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import {
@@ -60,6 +60,8 @@ const mapManualCashFlow = (item: KasHarian): KasHarianListItem => ({
     : (item as any).is_ballanced === false || (item as any).is_ballanced === '0' || item.is_balanced === false || item.is_balanced === '0'
     ? false
     : undefined,
+  is_update_request: Boolean(item.is_update_request),
+  is_update_approve: Boolean(item.is_update_approve ?? item.is_approve_update),
 });
 
 export default function KasHarianPage() {
@@ -84,6 +86,7 @@ export default function KasHarianPage() {
   const [selectedItem, setSelectedItem] = useState<KasHarian | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const syncPpnMutation = useSyncKasHarianPpnData();
+  const syncTransactionFlowMutation = useSyncCashFlowToTransactionFlow();
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -308,6 +311,13 @@ export default function KasHarianPage() {
             data={paginatedData}
             meta={meta}
             hasNextPage={page < meta.lastPage}
+            onSyncTransactionFlow={(item) => {
+              if (!item.cashFlowId) return;
+              void syncTransactionFlowMutation
+                .mutateAsync({ id: item.cashFlowId })
+                .then(() => toast.success('Data kas harian berhasil disinkronkan dengan Arus Transaksi'))
+                .catch((error: any) => toast.error(getApiErrorMessage(error) || 'Gagal menyinkronkan dengan Arus Transaksi'));
+            }}
             isLoading={isLoading}
             isFetching={isFetching}
             isError={isError}

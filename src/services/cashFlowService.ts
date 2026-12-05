@@ -171,6 +171,11 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
   payment_proof: payload.payment_proof ?? null,
   is_paid: toBoolean(payload.is_paid),
   is_posted: payload.is_posted !== undefined ? toBoolean(payload.is_posted) : undefined,
+  is_valid: payload.is_valid !== undefined ? toBoolean(payload.is_valid) : undefined,
+  is_update_request: payload.is_update_request !== undefined ? toBoolean(payload.is_update_request) : false,
+  is_update_approve: payload.is_update_approve !== undefined
+    ? toBoolean(payload.is_update_approve)
+    : (payload.is_approve_update !== undefined ? toBoolean(payload.is_approve_update) : false),
   is_usd_transaction: payload.is_usd_transaction !== undefined && payload.is_usd_transaction !== null
     ? toBoolean(payload.is_usd_transaction)
     : Boolean(
@@ -188,7 +193,6 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
   is_balanced: payload.is_balanced !== undefined
     ? toBoolean(payload.is_balanced)
     : ((payload as any).is_ballanced !== undefined ? toBoolean((payload as any).is_ballanced) : undefined),
-  is_valid: payload.is_valid !== undefined ? toBoolean(payload.is_valid) : undefined,
   created_at: payload.created_at ?? '',
   updated_at: payload.updated_at ?? '',
   last_payment_at: payload.last_payment_at || payload.unit_transaction_billing?.last_payment_at || payload.goods_transaction_billing?.last_payment_at || null,
@@ -396,6 +400,12 @@ const buildCashFlowFormData = (payload: CashFlowPayload) => {
     const isUsdBool = payload.is_usd_transaction === true || String(payload.is_usd_transaction).toLowerCase() === 'true' || String(payload.is_usd_transaction) === '1';
     formData.append('is_usd_transaction', isUsdBool ? 'true' : 'false');
   }
+  if (payload.is_update_request !== undefined) {
+    formData.append('is_update_request', payload.is_update_request ? '1' : '0');
+  }
+  if (payload.is_update_approve !== undefined) {
+    formData.append('is_update_approve', payload.is_update_approve ? '1' : '0');
+  }
 
   if (payload.cash_flow_cashes && payload.cash_flow_cashes.length > 0) {
     payload.cash_flow_cashes.forEach((item, index) => {
@@ -486,6 +496,18 @@ export async function syncCashFlowPpnData(id: number | string) {
   await apiClient.post(`${BASE_PATH}/sync-ppn-data`, {
     cash_flow_id: id,
   });
+}
+
+export async function syncCashFlowToTransactionFlow(
+  id: number | string,
+  body?: { is_update_approve?: boolean },
+): Promise<KasHarian> {
+  const response = await apiClient.put<CashFlowItemResponse>(
+    `${BASE_PATH}/${id}/transaction-flow-sync`,
+    body ?? {},
+  );
+  const item = ensureSuccess(toSuccessPayload(response.data));
+  return normalizeCashFlow(item);
 }
 
 export async function exportCashFlow(params: CashFlowExportParams = {}): Promise<void> {

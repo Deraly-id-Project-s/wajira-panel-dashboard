@@ -117,12 +117,8 @@ export default function GeneralJournalTable({
         sortable: true,
         alignment: 'left',
         cell: (item) => {
-          const itemType = String(item.type || '').toLowerCase();
-          const isDebit = itemType === 'debit' || itemType === 'debet' || (!itemType && Number(item.total_credit || 0) === 0);
-          const currency = item.is_usd_transaction ? 'usd' : 'idr';
-          const nominal = Number(item.total_debit || item.total_amount || item.amount || 0);
-
-          return currenciesFormat(currency, isDebit ? nominal : 0);
+          const nominal = Number(item.total_debit || 0);
+          return currenciesFormat('idr', nominal);
         },
       },
       {
@@ -131,12 +127,8 @@ export default function GeneralJournalTable({
         sortable: true,
         alignment: 'left',
         cell: (item) => {
-          const itemType = String(item.type || '').toLowerCase();
-          const isCredit = itemType === 'credit' || itemType === 'kredit' || (!itemType && Number(item.total_credit || 0) > 0 && Number(item.total_debit || 0) === 0);
-          const currency = item.is_usd_transaction ? 'usd' : 'idr';
-          const nominal = Number(item.total_credit || item.total_amount || item.amount || 0);
-
-          return currenciesFormat(currency, isCredit ? nominal : 0);
+          const nominal = Number(item.total_credit || 0);
+          return currenciesFormat('idr', nominal);
         },
       },
       {

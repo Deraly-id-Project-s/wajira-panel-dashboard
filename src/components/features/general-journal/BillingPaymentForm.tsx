@@ -116,11 +116,10 @@ export default function BillingPaymentForm({
 
     try {
       await createPaymentMutation.mutateAsync({
-        general_journal_billing_id: billingId,
+        general_journal_id: journalId || billingId,
         account_id: selectedAccountId,
         type,
         amount,
-        amount_original: isUsd ? amount : 0,
         note: note.trim() || null,
       });
 

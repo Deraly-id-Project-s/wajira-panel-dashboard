@@ -85,7 +85,7 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
   });
   const accountOptions = useMemo(() => accountQuery.data?.data ?? [], [accountQuery.data?.data]);
 
-  // Aggregate cashes & payments across billings
+  // Aggregate direct payments (with legacy billings fallback)
   const billings = useMemo(() => journal?.billings ?? [], [journal?.billings]);
   const primaryBilling = billings[0];
 
@@ -98,95 +98,55 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
   }, [billings]);
 
   const allPayments = useMemo(() => {
+    if (Array.isArray(journal?.payments) && journal.payments.length > 0) {
+      return journal.payments;
+    }
     const list: GeneralJournalBillingPayment[] = [];
     billings.forEach((b) => {
       if (b.payments) list.push(...b.payments);
     });
     return list;
-  }, [billings]);
+  }, [journal?.payments, billings]);
 
-  // Tipe Jurnal dan Nominal Utama Transaksi
-  const journalType = String(
-    journal?.type ||
-    (Number(journal?.total_credit || 0) > 0 && Number(journal?.total_debit || 0) === 0 ? 'credit' : '') ||
-    'debit'
-  ).toLowerCase();
-  const isJournalCredit = journalType === 'credit' || journalType === 'kredit';
-
-  const journalTargetAmount = Number(
-    journal?.amount ??
-    journal?.total_amount ??
-    (isJournalCredit ? journal?.total_credit : journal?.total_debit) ??
-    0
-  );
-
-  const totalDebit = isJournalCredit ? (Number(journal?.total_debit || 0) || journalTargetAmount) : journalTargetAmount;
-  const totalCredit = isJournalCredit ? journalTargetAmount : (Number(journal?.total_credit || 0) || journalTargetAmount);
-  const hasBillings = billings.length > 0;
-
-  // Akumulasi Pembayaran Dual: Debet & Kredit
+  // Akumulasi Pembayaran Dual: Debet & Kredit langsung dari payments
   const paidDebit = useMemo(() => {
-    if (primaryBilling?.paid_debit !== undefined) return Number(primaryBilling.paid_debit);
     if (journal?.paid_debit !== undefined) return Number(journal.paid_debit);
+    if (journal?.total_debit !== undefined) return Number(journal.total_debit);
     return allPayments
       .filter((p) => p.type === 'debit')
       .reduce((sum, p) => sum + Number(p.amount || 0), 0);
-  }, [primaryBilling?.paid_debit, journal?.paid_debit, allPayments]);
+  }, [journal?.paid_debit, journal?.total_debit, allPayments]);
 
   const paidCredit = useMemo(() => {
-    if (primaryBilling?.paid_credit !== undefined) return Number(primaryBilling.paid_credit);
     if (journal?.paid_credit !== undefined) return Number(journal.paid_credit);
+    if (journal?.total_credit !== undefined) return Number(journal.total_credit);
     return allPayments
       .filter((p) => p.type === 'credit')
       .reduce((sum, p) => sum + Number(p.amount || 0), 0);
-  }, [primaryBilling?.paid_credit, journal?.paid_credit, allPayments]);
+  }, [journal?.paid_credit, journal?.total_credit, allPayments]);
 
-  // Sisa kewajiban dual payment
-  const remainingDebit = useMemo(() => {
-    if (!isJournalCredit && primaryBilling?.remaining_payment !== undefined) return Number(primaryBilling.remaining_payment);
-    return Math.max(0, totalDebit - paidDebit);
-  }, [isJournalCredit, primaryBilling?.remaining_payment, totalDebit, paidDebit]);
+  const totalDebit = paidDebit;
+  const totalCredit = paidCredit;
+  const hasBillings = allPayments.length > 0 || billings.length > 0;
+  const isJournalCredit = totalCredit > 0 && totalDebit === 0;
 
-  const remainingCredit = useMemo(() => {
-    if (isJournalCredit && primaryBilling?.remaining_payment !== undefined) return Number(primaryBilling.remaining_payment);
-    return Math.max(0, totalCredit - paidCredit);
-  }, [isJournalCredit, primaryBilling?.remaining_payment, totalCredit, paidCredit]);
+  const remainingDebit = Math.max(0, totalCredit - paidDebit);
+  const remainingCredit = Math.max(0, totalDebit - paidCredit);
 
-  // Status settled
-  const isDebitSettled = useMemo(() => {
-    if (!isJournalCredit && primaryBilling?.is_original_settled !== undefined) return Boolean(primaryBilling.is_original_settled);
-    return remainingDebit <= 0 && totalDebit > 0;
-  }, [isJournalCredit, primaryBilling?.is_original_settled, remainingDebit, totalDebit]);
+  const isDebitSettled = totalDebit > 0 && (totalCredit === 0 || paidDebit >= totalCredit);
+  const isCreditSettled = totalCredit > 0 && (totalDebit === 0 || paidCredit >= totalDebit);
 
-  const isCreditSettled = useMemo(() => {
-    if (isJournalCredit && primaryBilling?.is_original_settled !== undefined) return Boolean(primaryBilling.is_original_settled);
-    if (primaryBilling?.is_dual_settled !== undefined) return Boolean(primaryBilling.is_dual_settled);
-    return remainingCredit <= 0 && totalCredit > 0;
-  }, [isJournalCredit, primaryBilling?.is_original_settled, primaryBilling?.is_dual_settled, remainingCredit, totalCredit]);
-
-  // Keseimbangan Jurnal: True jika kedua sisi (debit & kredit) telah lunas
+  // Keseimbangan Jurnal: True jika debit & kredit > 0 dan seimbang
   const isBalanced = useMemo(() => {
     if (journal?.is_balanced !== undefined) return Boolean(journal.is_balanced);
-    if (primaryBilling?.is_balanced !== undefined) return Boolean(primaryBilling.is_balanced);
-    return isDebitSettled && isCreditSettled;
-  }, [journal?.is_balanced, primaryBilling?.is_balanced, isDebitSettled, isCreditSettled]);
+    return totalDebit > 0 && totalCredit > 0 && Math.abs(totalDebit - totalCredit) < 0.01;
+  }, [journal?.is_balanced, totalDebit, totalCredit]);
 
-  // Syarat Tandai Lunas: Tipe yang sama dengan jurnal WAJIB LUNAS
-  const isPrimarySettled = isJournalCredit ? isCreditSettled : isDebitSettled;
-  const canMarkPaid = canEdit && !isPaid && isPrimarySettled && hasBillings;
+  // Syarat Tandai Lunas: payments tidak kosong & seimbang
+  const isPrimarySettled = isBalanced;
+  const canMarkPaid = canEdit && !isPaid && allPayments.length > 0 && isBalanced;
 
-  const totalAmount = useMemo(() => {
-    const rawBillingTotal = Number(primaryBilling?.total_amount ?? 0);
-    if (rawBillingTotal > 0) return rawBillingTotal;
-
-    const cashesTotal = (primaryBilling?.cashes ?? []).reduce(
-      (sum, c) => sum + Number(c.amount || 0),
-      0,
-    );
-    if (cashesTotal > 0) return cashesTotal;
-
-    return journalTargetAmount;
-  }, [primaryBilling?.total_amount, primaryBilling?.cashes, journalTargetAmount]);
+  const totalAmount = Math.max(totalDebit, totalCredit);
 
   const markPaidDisabledReason = useMemo(() => {
     if (!canEdit) return 'Anda tidak memiliki hak akses untuk mengubah status jurnal.';
@@ -477,7 +437,7 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
         <GeneralJournalEntriesTable
           journal={journal}
           payments={allPayments}
-          billingId={primaryBilling?.id}
+          billingId={journal.id}
           accounts={accountOptions}
           isAccountsLoading={accountQuery.isLoading}
           isPaid={isPaid}
@@ -503,24 +463,22 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
         />
 
         {/* Dialog Tambah Pembayaran Dual (Debet / Kredit) */}
-        {primaryBilling?.id ? (
-          <BillingPaymentCreateDialog
-            open={isAddPaymentOpen}
-            onOpenChange={setIsAddPaymentOpen}
-            billingId={primaryBilling.id}
-            journalId={journal.id}
-            totalAmount={totalAmount}
-            remainingDebit={remainingDebit}
-            remainingCredit={remainingCredit}
-            paidDebit={paidDebit}
-            paidCredit={paidCredit}
-            isPaid={isPaid}
-            defaultType={paymentDialogType}
-            accounts={accountOptions}
-            isAccountsLoading={accountQuery.isLoading}
-            isUsd={isUsd}
-          />
-        ) : null}
+        <BillingPaymentCreateDialog
+          open={isAddPaymentOpen}
+          onOpenChange={setIsAddPaymentOpen}
+          billingId={journal.id}
+          journalId={journal.id}
+          totalAmount={totalAmount}
+          remainingDebit={remainingDebit}
+          remainingCredit={remainingCredit}
+          paidDebit={paidDebit}
+          paidCredit={paidCredit}
+          isPaid={isPaid}
+          defaultType={paymentDialogType}
+          accounts={accountOptions}
+          isAccountsLoading={accountQuery.isLoading}
+          isUsd={isUsd}
+        />
 
         {/* Dialog Edit Pembayaran Dual */}
         <BillingPaymentEditDialog

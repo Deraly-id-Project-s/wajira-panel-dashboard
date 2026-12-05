@@ -25,6 +25,7 @@ export interface Account {
   description?: string | null;
   isActive: boolean;
   is_lock?: boolean;
+  is_journal_prevent?: boolean;
   createdAt?: string;
   updatedAt?: string;
 

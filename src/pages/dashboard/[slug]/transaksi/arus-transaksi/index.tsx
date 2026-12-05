@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { SearchPagination } from '@/components/ui/search-pagination';
 import { DatePickerWithRange } from '@/components/ui/date-range-picker';
 import type { DateRange } from 'react-day-picker';
-import { useTransactions, useTransactionSummary } from '@/hooks/useTransaction';
+import { useTransactions, useTransactionSummary, useSyncTransactionFlowToCashFlow } from '@/hooks/useTransaction';
 import { useCompany } from '@/contexts/CompanyContext';
 import { TransactionTable } from '@/components/features/transaction/TransactionTable';
 import { TransactionSummaryCards } from '@/components/features/transaction/TransactionSummaryCards';
@@ -56,6 +56,21 @@ export default function TransactionListPage() {
   // Query Hooks
   const { data, isLoading: isListLoading } = useTransactions(safeCompanyId, page, perPage, search, startDate, endDate);
   const { data: summary, isLoading: isSummaryLoading } = useTransactionSummary(safeCompanyId);
+  const syncCashFlowMutation = useSyncTransactionFlowToCashFlow(safeCompanyId);
+
+  const handleSyncCashFlow = async (trx: Transaction) => {
+    try {
+      const result = await syncCashFlowMutation.mutateAsync({ id: trx.id });
+      const isPendingApproval = Boolean(result?.is_update_request && !result?.is_update_approve);
+      toast.success(
+        isPendingApproval
+          ? 'Permintaan sinkronasi dikirim ke Kas Harian (menunggu persetujuan).'
+          : 'Data arus transaksi berhasil disinkronkan ke Kas Harian.',
+      );
+    } catch (error: any) {
+      toast.error(error?.message ?? 'Gagal menyinkronkan arus transaksi ke Kas Harian');
+    }
+  };
 
   const total = data?.total ?? 0;
   const lastPage = Math.max(1, Math.ceil(total / perPage));
@@ -147,7 +162,14 @@ export default function TransactionListPage() {
           {isListLoading ? (
             <LoadingState variant="page" />
           ) : (
-            <TransactionTable data={data?.data || []} onEdit={handleEdit} onDelete={handleDelete} canEdit={canEdit} canDelete={canDelete} />
+            <TransactionTable
+              data={data?.data || []}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onSyncCashFlow={(trx) => void handleSyncCashFlow(trx)}
+              canEdit={canEdit}
+              canDelete={canDelete}
+            />
           )}
         </SearchPagination>
 

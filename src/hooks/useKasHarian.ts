@@ -7,6 +7,7 @@ import {
   fetchCashFlow,
   fetchCashFlowDetail,
   syncCashFlowPpnData,
+  syncCashFlowToTransactionFlow,
   toggleCashFlowPaymentStatus,
   toggleCashFlowPostedStatus,
   updateCashFlow,
@@ -74,6 +75,9 @@ export function useUpdateKasHarian() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
+      queryClient.invalidateQueries({ queryKey: ['account-hierarchy'] });
     },
   });
 }
@@ -98,6 +102,9 @@ export function useToggleKasHarianPaymentStatus() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
+      queryClient.invalidateQueries({ queryKey: ['account-hierarchy'] });
     },
   });
 }
@@ -111,6 +118,9 @@ export function useToggleKasHarianPostedStatus() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
+      queryClient.invalidateQueries({ queryKey: ['account-hierarchy'] });
     },
   });
 }
@@ -123,6 +133,20 @@ export function useSyncKasHarianPpnData() {
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.detail(id) });
+    },
+  });
+}
+
+export function useSyncCashFlowToTransactionFlow() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, is_update_approve }: { id: number | string; is_update_approve?: boolean }) =>
+      syncCashFlowToTransactionFlow(id, is_update_approve !== undefined ? { is_update_approve } : undefined),
+    onSuccess: (updated, variables) => {
+      queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.setQueryData(cashFlowKeys.detail(variables.id), updated);
     },
   });
 }

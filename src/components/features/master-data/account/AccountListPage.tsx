@@ -298,6 +298,10 @@ export const AccountListPage = () => {
   };
 
   const handleEdit = (account: Account) => {
+    if (account.is_journal_prevent) {
+      toast.error('Akun yang sudah digunakan pada jurnal tidak dapat diubah');
+      return;
+    }
     if (canEdit) {
       const basePath = router.query.slug ? `/dashboard/${router.query.slug}/master/account` : '/master-data/account';
       router.push(`${basePath}/${account.id}/edit`);
@@ -346,7 +350,9 @@ export const AccountListPage = () => {
   };
 
   const toggleAll = (checked: boolean) => {
-    const currentPageIds = accountRows.map((item) => String(item.id));
+    const currentPageIds = accountRows
+      .filter((item) => !item.is_journal_prevent && !(item.is_lock && !canManageMasterDataLock))
+      .map((item) => String(item.id));
 
     setSelectedIds((previous) => {
       const next = new Set(previous);
@@ -368,6 +374,10 @@ export const AccountListPage = () => {
     }
 
     const selectedRows = accountRows.filter((account) => selectedIds.has(String(account.id)));
+    if (selectedRows.some((account) => account.is_journal_prevent)) {
+      toast.error('Akun yang sudah digunakan pada jurnal tidak dapat diperbarui');
+      return;
+    }
     if (!canManageMasterDataLock && selectedRows.some((account) => account.is_lock)) {
       toast.error('Akun terkunci hanya bisa diperbarui lewat form edit deskripsi');
       return;

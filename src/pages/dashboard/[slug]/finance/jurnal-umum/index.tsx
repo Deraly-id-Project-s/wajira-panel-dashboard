@@ -32,15 +32,15 @@ const mapJournalToListItem = (item: GeneralJournal): GeneralJournalListItem => (
   is_paid: Boolean(item.is_paid),
   is_valid: Boolean(item.is_valid),
   is_balanced: Boolean(item.is_balanced),
-  amount: Number(item.amount ?? item.total_debit ?? item.total_amount ?? 0),
-  amount_original: Number(item.amount_original ?? item.total_debit ?? item.total_amount ?? 0),
+  amount: Number(item.total_debit ?? item.paid_debit ?? item.total_amount ?? item.amount ?? 0),
+  amount_original: Number(item.total_debit ?? item.paid_debit ?? item.total_amount ?? item.amount ?? 0),
   is_usd_transaction: Boolean(item.is_usd_transaction),
-  total_debit: Number(item.total_debit ?? item.total_amount ?? item.amount ?? 0),
-  total_credit: Number(item.total_credit ?? item.total_paid ?? 0),
-  total_amount: Number(item.total_amount ?? item.amount ?? 0),
+  total_debit: Number(item.total_debit ?? item.paid_debit ?? 0),
+  total_credit: Number(item.total_credit ?? item.paid_credit ?? 0),
+  total_amount: Number(item.total_amount ?? item.total_debit ?? item.amount ?? 0),
   total_paid: Number(item.total_paid ?? 0),
   remaining_amount: Number(item.remaining_amount ?? 0),
-  billingsCount: (item.billings ?? []).length,
+  billingsCount: (item.payments ?? item.billings ?? []).length,
   companyName: item.company?.name || '-',
   created_at: item.created_at,
 });
@@ -61,7 +61,6 @@ export default function GeneralJournalPage() {
   const [perPage, setPerPage] = useState(25);
   const [date, setDate] = useState<DateRange | undefined>();
   const [statusFilter, setStatusFilter] = useState<'all' | 'posted' | 'draft'>('all');
-  const [typeFilter, setTypeFilter] = useState<'all' | 'debet' | 'credit'>('all');
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isToggleOpen, setIsToggleOpen] = useState(false);
   const [targetStatus, setTargetStatus] = useState(false);
@@ -98,10 +97,9 @@ export default function GeneralJournalPage() {
 
     if (statusFilter === 'posted') params.is_paid = true;
     if (statusFilter === 'draft') params.is_paid = false;
-    if (typeFilter !== 'all') params.type = typeFilter;
 
     return params;
-  }, [page, perPage, searchValue, companyNumber, startDate, endDate, statusFilter, typeFilter]);
+  }, [page, perPage, searchValue, companyNumber, startDate, endDate, statusFilter]);
 
   const { data: response, isLoading, isFetching } = useGeneralJournals(queryParams, {
     enabled: !isCompanyLoading && companyNumber > 0,
@@ -176,25 +174,6 @@ export default function GeneralJournalPage() {
                     <SelectItem value="all">Semua Status</SelectItem>
                     <SelectItem value="posted">Posted (Lunas)</SelectItem>
                     <SelectItem value="draft">Draft</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="w-full sm:w-44">
-                <Select
-                  value={typeFilter}
-                  onValueChange={(val: 'all' | 'debet' | 'credit') => {
-                    setTypeFilter(val);
-                    setPage(1);
-                  }}
-                >
-                  <SelectTrigger className="h-9 bg-white">
-                    <SelectValue placeholder="Tipe Transaksi" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Semua Tipe</SelectItem>
-                    <SelectItem value="debet">Debit</SelectItem>
-                    <SelectItem value="credit">Kredit</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

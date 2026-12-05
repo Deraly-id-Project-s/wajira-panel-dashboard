@@ -176,7 +176,7 @@ export const AccountTable = ({ data, meta, search, page, perPage, isLoading = fa
               )}
               <DropdownMenuItem
                 onClick={() => onEdit(item)}
-                disabled={!canEdit}
+                disabled={Boolean(item.is_journal_prevent) || !canEdit}
                 className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer disabled:cursor-not-allowed"
               >
                 Edit
@@ -184,7 +184,7 @@ export const AccountTable = ({ data, meta, search, page, perPage, isLoading = fa
               <DropdownMenuItem
                 onClick={() => onDelete(item)}
                 className="rounded-md px-3 py-2 text-sm text-red-600 focus:bg-red-50 focus:text-red-600 cursor-pointer disabled:cursor-not-allowed"
-                disabled={item.is_lock || !canDelete}
+                disabled={Boolean(item.is_lock) || Boolean(item.is_journal_prevent) || !canDelete}
               >
                 Hapus
               </DropdownMenuItem>
