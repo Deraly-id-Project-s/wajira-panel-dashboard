@@ -14,9 +14,10 @@ import { SearchPagination } from '@/components/ui/search-pagination';
 import { DatePickerWithRange } from '@/components/ui/date-range-picker';
 import DeleteKasHarianDialog from '@/components/features/kas-harian/DeleteKasHarianDialog';
 import TogglePaymentStatusDialog from '@/components/features/kas-harian/TogglePaymentStatusDialog';
+import { ApproveCashFlowUpdateDialog } from '@/components/features/kas-harian/ApproveCashFlowUpdateDialog';
 import KasHarianTable, { KasHarianMonthFilter } from '@/components/features/kas-harian/KasHarianTable';
 import { useCompany } from '@/contexts/CompanyContext';
-import { useKasHarian, useSyncCashFlowToTransactionFlow, useSyncKasHarianPpnData } from '@/hooks/useKasHarian';
+import { useApproveCashFlowUpdate, useKasHarian, useSyncKasHarianPpnData } from '@/hooks/useKasHarian';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import {
@@ -62,6 +63,7 @@ const mapManualCashFlow = (item: KasHarian): KasHarianListItem => ({
     : undefined,
   is_update_request: Boolean(item.is_update_request),
   is_update_approve: Boolean(item.is_update_approve ?? item.is_approve_update),
+  transaction_flows: item.transaction_flows ?? [],
 });
 
 export default function KasHarianPage() {
@@ -84,9 +86,10 @@ export default function KasHarianPage() {
   const [isToggleOpen, setIsToggleOpen] = useState(false);
   const [targetStatus, setTargetStatus] = useState(false);
   const [selectedItem, setSelectedItem] = useState<KasHarian | null>(null);
+  const [approveTarget, setApproveTarget] = useState<KasHarianListItem | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const syncPpnMutation = useSyncKasHarianPpnData();
-  const syncTransactionFlowMutation = useSyncCashFlowToTransactionFlow();
+  const approveUpdateMutation = useApproveCashFlowUpdate();
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -312,11 +315,8 @@ export default function KasHarianPage() {
             meta={meta}
             hasNextPage={page < meta.lastPage}
             onSyncTransactionFlow={(item) => {
-              if (!item.cashFlowId) return;
-              void syncTransactionFlowMutation
-                .mutateAsync({ id: item.cashFlowId })
-                .then(() => toast.success('Data kas harian berhasil disinkronkan dengan Arus Transaksi'))
-                .catch((error: any) => toast.error(getApiErrorMessage(error) || 'Gagal menyinkronkan dengan Arus Transaksi'));
+              if (!item.cashFlowId || !item.is_update_request || item.is_update_approve) return;
+              setApproveTarget(item);
             }}
             isLoading={isLoading}
             isFetching={isFetching}
@@ -341,6 +341,39 @@ export default function KasHarianPage() {
 
       <DeleteKasHarianDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} data={selectedItem} />
       <TogglePaymentStatusDialog open={isToggleOpen} onOpenChange={setIsToggleOpen} data={selectedItem} targetStatus={targetStatus} />
+      <ApproveCashFlowUpdateDialog
+        open={approveTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setApproveTarget(null);
+        }}
+        cashFlowId={approveTarget?.cashFlowId ?? approveTarget?.id}
+        code={approveTarget?.code}
+        currentAmounts={
+          approveTarget
+            ? {
+                debetIdr: approveTarget.cash_position?.debet_idr_total ?? approveTarget.debet,
+                creditIdr: approveTarget.cash_position?.credit_idr_total ?? approveTarget.credit,
+                debetUsd: approveTarget.cash_position?.debet_usd_total ?? approveTarget.debet_usd,
+                creditUsd: approveTarget.cash_position?.credit_usd_total ?? approveTarget.credit_usd,
+              }
+            : undefined
+        }
+        transactionFlows={approveTarget?.transaction_flows}
+        isPending={approveUpdateMutation.isPending}
+        onConfirm={async () => {
+          if (!approveTarget?.cashFlowId || approveUpdateMutation.isPending) return;
+          try {
+            await approveUpdateMutation.mutateAsync({
+              id: approveTarget.cashFlowId,
+              isUpdateApprove: true,
+            });
+            toast.success('Perubahan data kas harian berhasil disetujui');
+            setApproveTarget(null);
+          } catch (error) {
+            toast.error(getApiErrorMessage(error) || 'Gagal menyetujui perubahan data kas harian');
+          }
+        }}
+      />
     </DashboardLayout>
   );
 }

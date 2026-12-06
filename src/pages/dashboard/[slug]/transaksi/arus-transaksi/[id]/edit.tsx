@@ -13,6 +13,7 @@ import { useCompany } from '@/contexts/CompanyContext';
 import { TransactionFormValues } from '@/scheme/transaction.schema';
 import { PageHeader } from '@/components/ui/page-header';
 import { LoadingState } from '@/components/ui/loading-state';
+import { TransactionUpdateRequestIndicator } from '@/components/features/transaction/TransactionUpdateRequestIndicator';
 
 export default function EditTransactionPage() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function EditTransactionPage() {
 
   const updateMutation = useUpdateTransaction(safeCompanyId);
   const isLocked = Boolean(transaction?.is_lock || transaction?.isLock);
+  const hasUpdateRequest = Boolean(transaction?.has_update_request || transaction?.hasUpdateRequest);
 
   // Fetch Data Manually or via Query
   // Since we're in 'pages' dir, standard way is useEffect or getServerSideProps.
@@ -106,14 +108,18 @@ export default function EditTransactionPage() {
           title={isLocked ? 'Detail Transaksi' : 'Edit Transaksi'}
           subtitle={
             isLocked ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span>Detail arus transaksi operasional</span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
                   <Lock className="h-3 w-3" /> Terkunci
                 </span>
+                {hasUpdateRequest && <TransactionUpdateRequestIndicator variant="badge" />}
               </div>
             ) : (
-              'Ubah detail transaksi yang sudah ada'
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Ubah detail transaksi yang sudah ada</span>
+                {hasUpdateRequest && <TransactionUpdateRequestIndicator variant="badge" />}
+              </div>
             )
           }
           onBack={() => router.push(basePath)}
@@ -128,6 +134,7 @@ export default function EditTransactionPage() {
             onCancel={() => router.push(basePath)}
             isBusy={updateMutation.isPending}
             isLocked={isLocked}
+            hasUpdateRequest={hasUpdateRequest}
           />
         </div>
       </div>

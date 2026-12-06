@@ -20,6 +20,8 @@ export interface Transaction {
 
   is_lock?: boolean;
   isLock?: boolean;
+  has_update_request?: boolean;
+  hasUpdateRequest?: boolean;
 
   createdAt?: string;
   updatedAt?: string;

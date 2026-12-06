@@ -4,6 +4,11 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { formatMoneyInput, parseMoneyInput } from '@/lib/utils/money-input';
 
+const MULTIPLIER_PRESETS = [
+  { label: 'K', factor: 1_000, title: 'Lengkapi 3 digit nol (Ribu)' },
+  { label: 'Jt', factor: 1_000_000, title: 'Lengkapi 6 digit nol (Juta)' },
+] as const;
+
 type MoneyInputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'max'> & {
   value?: number | null;
   max?: number;
@@ -54,12 +59,12 @@ export function MoneyInput({
     emitChange(numeric, formatted, e);
   };
 
-  const handleMultiplyMillion = () => {
+  const handleMultiply = (factor: number) => {
     if (currentNumeric <= 0) return;
     const multiplied =
       normalizedCurrency === 'IDR'
-        ? Math.round(currentNumeric * 1_000_000)
-        : currentNumeric * 1_000_000;
+        ? Math.round(currentNumeric * factor)
+        : currentNumeric * factor;
     const numeric = clampToMax(multiplied);
     const formatted = formatMoneyInput(numeric.toString(), normalizedCurrency);
     emitChange(numeric, formatted);
@@ -85,16 +90,19 @@ export function MoneyInput({
   return (
     <div className="flex w-full items-stretch gap-1">
       {inputElement}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={handleMultiplyMillion}
-        disabled={disabled || readOnly || currentNumeric <= 0}
-        title="Lengkapi 6 digit nol (Juta)"
-        className="h-auto w-auto shrink-0 px-2.5 text-xs font-semibold"
-      >
-        Jt
-      </Button>
+      {MULTIPLIER_PRESETS.map((preset) => (
+        <Button
+          key={preset.label}
+          type="button"
+          variant="outline"
+          onClick={() => handleMultiply(preset.factor)}
+          disabled={disabled || readOnly || currentNumeric <= 0}
+          title={preset.title}
+          className="h-auto w-auto shrink-0 px-2.5 text-xs font-semibold"
+        >
+          {preset.label}
+        </Button>
+      ))}
     </div>
   );
 }

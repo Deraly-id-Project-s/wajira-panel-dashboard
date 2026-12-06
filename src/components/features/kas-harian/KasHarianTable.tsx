@@ -230,14 +230,14 @@ export default function KasHarianTable({
                 <span>{(item.is_ballanced ?? item.is_balanced) ? 'Seimbang' : 'Belum Seimbang'}</span>
               </Badge>
 
-              {/* Badge Permintaan Sinkronasi Update dari Arus Transaksi */}
-              {item.is_update_request && !item.is_update_approve && (
+              {/* Badge Permintaan Perubahan Data dari Arus Transaksi */}
+              {item.is_update_request && (
                 <Badge
                   variant="outline"
                   className="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-amber-800"
                 >
                   <RefreshCw className="h-3 w-3" />
-                  <span>Menunggu Persetujuan Update</span>
+                  <span>Butuh Persetujuan</span>
                 </Badge>
               )}
             </div>
@@ -406,9 +406,10 @@ export default function KasHarianTable({
               {item.cashFlowId && onSyncTransactionFlow && canEdit ? (
                 <DropdownMenuItem
                   onClick={() => onSyncTransactionFlow(item)}
-                  className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer font-medium"
+                  disabled={!item.is_update_request || Boolean(item.is_update_approve)}
+                  className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer font-medium disabled:cursor-not-allowed"
                 >
-                  Sinkronasi Arus Transaksi
+                  Setujui Perubahan Data
                 </DropdownMenuItem>
               ) : null}
               {item.source === 'manual' && canDelete ? (

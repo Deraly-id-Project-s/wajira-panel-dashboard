@@ -30,6 +30,7 @@ import { toast } from 'sonner';
 import FinanceBillingTable from '@/components/features/kas-harian/FinanceBillingTable';
 import TogglePaymentStatusDialog from '@/components/features/kas-harian/TogglePaymentStatusDialog';
 import TogglePostedStatusDialog from '@/components/features/kas-harian/TogglePostedStatusDialog';
+import { ApproveCashFlowUpdateDialog } from '@/components/features/kas-harian/ApproveCashFlowUpdateDialog';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,7 +44,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useKasHarianDetail, useSyncCashFlowToTransactionFlow, useUpdateKasHarian } from '@/hooks/useKasHarian';
+import { useApproveCashFlowUpdate, useKasHarianDetail, useUpdateKasHarian } from '@/hooks/useKasHarian';
 import { useKas } from '@/hooks/useKas';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
@@ -168,6 +169,7 @@ export default function KasHarianDetailPage() {
   const [targetPaymentStatus, setTargetPaymentStatus] = useState(false);
   const [isPostedToggleOpen, setIsPostedToggleOpen] = useState(false);
   const [targetPostedStatus, setTargetPostedStatus] = useState(false);
+  const [isApproveUpdateOpen, setIsApproveUpdateOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFilePreviewUrl, setSelectedFilePreviewUrl] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -182,9 +184,10 @@ export default function KasHarianDetailPage() {
   const isTogglingPostedStatus = useIsMutating({ mutationKey: ['toggle-cash-flow-posted-status'] }) > 0;
   const isStatusUpdating = isTogglingPaymentStatus || isTogglingPostedStatus || (cashFlowQuery.isFetching && !cashFlowQuery.isLoading);
   const updateMutation = useUpdateKasHarian();
-  const syncToTransactionFlowMutation = useSyncCashFlowToTransactionFlow();
+  const approveUpdateMutation = useApproveCashFlowUpdate();
   const cashFlowDetail = cashFlowQuery.data;
-  const isPendingUpdateApproval = Boolean(cashFlowDetail?.is_update_request && !cashFlowDetail?.is_update_approve);
+  const isUpdateRequested = Boolean(cashFlowDetail?.is_update_request);
+  const isApproveUpdateDisabled = !isUpdateRequested || Boolean(cashFlowDetail?.is_update_approve);
   const companyId = cashFlowDetail?.company_id ?? 0;
   const kasQuery = useKas(companyId > 0 ? companyId : undefined);
   const kasList = useMemo(() => kasQuery.data?.data ?? [], [kasQuery.data?.data]);
@@ -581,32 +584,17 @@ export default function KasHarianDetailPage() {
     }
   };
 
-  const handleSyncToTransactionFlow = async () => {
-    if (!cashFlowDetail || syncToTransactionFlowMutation.isPending) return;
-    try {
-      await syncToTransactionFlowMutation.mutateAsync({ id: cashFlowDetail.id });
-      toast.success('Berhasil sinkronasi ke arus transaksi');
-    } catch (error) {
-      toast.error(getApiErrorMessage(error) || 'Gagal sinkronasi ke arus transaksi');
-    }
-  };
-
   const handleApproveUpdateRequest = async () => {
-    if (!cashFlowDetail || updateMutation.isPending) return;
+    if (!cashFlowDetail || approveUpdateMutation.isPending) return;
     try {
-      await updateMutation.mutateAsync({
+      await approveUpdateMutation.mutateAsync({
         id: cashFlowDetail.id,
-        payload: {
-          company_id: cashFlowDetail.company_id,
-          date: cashFlowDetail.date.slice(0, 10),
-          note: cashFlowDetail.note || '',
-          is_update_approve: true,
-          is_update_request: false,
-        },
+        isUpdateApprove: true,
       });
-      toast.success('Permintaan update disetujui');
+      toast.success('Perubahan data kas harian berhasil disetujui');
+      setIsApproveUpdateOpen(false);
     } catch (error) {
-      toast.error(getApiErrorMessage(error) || 'Gagal menyetujui permintaan update');
+      toast.error(getApiErrorMessage(error) || 'Gagal menyetujui perubahan data kas harian');
     }
   };
 
@@ -710,6 +698,12 @@ export default function KasHarianDetailPage() {
                   {transactionOfConfig.label}
                 </Badge>
               )}
+              {isUpdateRequested && (
+                <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
+                  <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                  Butuh Persetujuan
+                </Badge>
+              )}
             </>
           }
           onBack={() => void router.push(basePath)}
@@ -718,12 +712,12 @@ export default function KasHarianDetailPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => void handleSyncToTransactionFlow()}
-                disabled={syncToTransactionFlowMutation.isPending}
-                loading={syncToTransactionFlowMutation.isPending}
+                onClick={() => setIsApproveUpdateOpen(true)}
+                disabled={isApproveUpdateDisabled || approveUpdateMutation.isPending}
+                loading={approveUpdateMutation.isPending}
               >
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Sinkronasi Arus Transaksi
+                Setujui Perubahan Data
               </Button>
               <Button type="button" variant="outline" onClick={() => void router.push(`${basePath}/${cashFlowDetail.id}/edit`)}>
                 <Pencil className="mr-2 h-4 w-4" />Edit Transaksi
@@ -769,14 +763,14 @@ export default function KasHarianDetailPage() {
           }
         />
 
-        {isPendingUpdateApproval && (
+        {isUpdateRequested && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
               <div>
-                <p className="font-semibold">Menunggu Persetujuan Update</p>
+                <p className="font-semibold">Butuh Persetujuan Perubahan Data</p>
                 <p className="text-xs text-amber-800">
-                  Terdapat perubahan data dari sinkronasi arus transaksi saat transaksi ini sudah diposting/lunas. Setujui jika perubahan siap diterapkan.
+                  Terdapat perubahan data dari Arus Transaksi saat transaksi ini sudah diposting/lunas. Setujui jika perubahan siap diterapkan.
                 </p>
               </div>
             </div>
@@ -785,12 +779,12 @@ export default function KasHarianDetailPage() {
               size="sm"
               variant="outline"
               className="border-amber-600 bg-white text-amber-800 hover:bg-amber-100"
-              onClick={() => void handleApproveUpdateRequest()}
-              disabled={updateMutation.isPending}
-              loading={updateMutation.isPending}
+              onClick={() => setIsApproveUpdateOpen(true)}
+              disabled={isApproveUpdateDisabled || approveUpdateMutation.isPending}
+              loading={approveUpdateMutation.isPending}
             >
               <CheckCircle2 className="mr-1.5 h-4 w-4" />
-              Setujui Update
+              Setujui Perubahan Data
             </Button>
           </div>
         )}
@@ -1153,6 +1147,21 @@ export default function KasHarianDetailPage() {
           onOpenChange={setIsPostedToggleOpen}
           data={cashFlowDetail}
           targetStatus={targetPostedStatus}
+        />
+        <ApproveCashFlowUpdateDialog
+          open={isApproveUpdateOpen}
+          onOpenChange={setIsApproveUpdateOpen}
+          cashFlowId={cashFlowDetail.id}
+          code={cashFlowDetail.code}
+          currentAmounts={{
+            debetIdr,
+            creditIdr,
+            debetUsd,
+            creditUsd,
+          }}
+          transactionFlows={cashFlowDetail.transaction_flows}
+          isPending={approveUpdateMutation.isPending}
+          onConfirm={handleApproveUpdateRequest}
         />
         <ImagePreview open={previewUrl !== null} onClose={() => setPreviewUrl(null)} src={previewUrl} />
       </div>

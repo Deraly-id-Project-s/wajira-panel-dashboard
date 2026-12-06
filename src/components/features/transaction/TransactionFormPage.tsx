@@ -14,6 +14,7 @@ import type { TransactionFormValues } from '@/scheme/transaction.schema';
 import { getTransactionById } from '@/services/transaction.service';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import TransactionForm from './TransactionForm';
+import { TransactionUpdateRequestIndicator } from './TransactionUpdateRequestIndicator';
 
 interface Props {
   mode: 'create' | 'edit';
@@ -33,6 +34,7 @@ export default function TransactionFormPage({ mode }: Props) {
   const updateMutation = useUpdateTransaction(safeCompanyId);
   const isBusy = createMutation.isPending || updateMutation.isPending;
   const isLocked = Boolean(transaction?.is_lock || transaction?.isLock);
+  const hasUpdateRequest = Boolean(transaction?.has_update_request || transaction?.hasUpdateRequest);
 
   useEffect(() => {
     if (mode !== 'edit' || !transactionId) return;
@@ -119,14 +121,18 @@ export default function TransactionFormPage({ mode }: Props) {
           title={isLocked ? 'Detail Arus Transaksi' : isEdit ? 'Edit Arus Transaksi' : 'Tambah Arus Transaksi'}
           subtitle={
             isLocked ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span>Detail arus transaksi operasional</span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
                   <Lock className="h-3 w-3" /> Terkunci
                 </span>
+                {hasUpdateRequest && <TransactionUpdateRequestIndicator variant="badge" />}
               </div>
             ) : isEdit ? (
-              'Perbarui detail transaksi operasional yang sudah ada'
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Perbarui detail transaksi operasional yang sudah ada</span>
+                {hasUpdateRequest && <TransactionUpdateRequestIndicator variant="badge" />}
+              </div>
             ) : (
               'Masukkan detail transaksi operasional baru'
             )
@@ -154,6 +160,7 @@ export default function TransactionFormPage({ mode }: Props) {
               onCancel={() => void router.push(basePath)}
               isBusy={isBusy}
               isLocked={isLocked}
+              hasUpdateRequest={hasUpdateRequest}
               submitLabel={isEdit ? 'Perbahrui' : 'Simpan'}
             />
           </CardContent>

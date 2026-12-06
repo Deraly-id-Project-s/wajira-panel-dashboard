@@ -12,6 +12,8 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import RequiredMark from '@/components/ui/required-mark';
+import { TransactionUpdateRequestIndicator } from '@/components/features/transaction/TransactionUpdateRequestIndicator';
 
 interface Props {
   defaultValues?: Partial<TransactionFormValues>;
@@ -19,6 +21,7 @@ interface Props {
   onCancel: () => void;
   isBusy?: boolean;
   isLocked?: boolean;
+  hasUpdateRequest?: boolean;
   submitLabel?: string;
 }
 
@@ -44,6 +47,7 @@ export default function TransactionForm({
   onCancel,
   isBusy = false,
   isLocked = false,
+  hasUpdateRequest = false,
   submitLabel = 'Simpan',
 }: Props) {
   const form = useForm<TransactionFormValues>({
@@ -102,8 +106,12 @@ export default function TransactionForm({
             )} />
             <FormField control={form.control} name="name" render={({ field }) => (
               <FormItem>
-                <FormLabel>Nama Transaksi</FormLabel>
-                <FormControl><Input placeholder="Masukkan nama transaksi" {...field} disabled={isDisabled} /></FormControl>
+                <FormLabel className="flex flex-wrap items-center gap-1.5">
+                  <span>Nama Transaksi <RequiredMark /></span>
+                  {hasUpdateRequest && <TransactionUpdateRequestIndicator variant="badge" />}
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="Masukkan nama transaksi" {...field} disabled={isDisabled} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />

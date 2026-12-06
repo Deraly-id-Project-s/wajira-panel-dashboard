@@ -20,6 +20,7 @@ type TransactionFlowApiModel = {
   cash_idr_credit: string | number | null;
   transaction_proof?: string | null;
   is_lock?: boolean | number | string | null;
+  has_update_request?: boolean | number | string | null;
   created_at?: string;
   updated_at?: string;
   unit_transaction?: unknown;
@@ -36,6 +37,11 @@ type ItemResponse = LaravelApiResponse<TransactionFlowApiModel>;
 
 const mapTransaction = (item: TransactionFlowApiModel): Transaction => {
   const isLock = item.is_lock === true || item.is_lock === 1 || item.is_lock === '1' || item.is_lock === 'true';
+  const hasUpdateRequest =
+    item.has_update_request === true ||
+    item.has_update_request === 1 ||
+    item.has_update_request === '1' ||
+    item.has_update_request === 'true';
 
   return {
     id: String(item.id),
@@ -54,6 +60,8 @@ const mapTransaction = (item: TransactionFlowApiModel): Transaction => {
     transactionProof: item.transaction_proof ?? null,
     is_lock: isLock,
     isLock: isLock,
+    has_update_request: hasUpdateRequest,
+    hasUpdateRequest,
     createdAt: item.created_at,
     updatedAt: item.updated_at,
   };

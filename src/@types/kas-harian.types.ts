@@ -164,6 +164,20 @@ export interface KasHarianGoodsTransactionBilling {
   updated_at?: string;
 }
 
+export interface KasHarianLinkedTransactionFlow {
+  id: number;
+  code?: string | null;
+  name?: string | null;
+  transaction_date?: string | null;
+  bank_usd_debit: number;
+  bank_usd_credit: number;
+  bank_idr_debit: number;
+  bank_idr_credit: number;
+  cash_idr_debit: number;
+  cash_idr_credit: number;
+  has_update_request?: boolean;
+}
+
 export interface KasHarian {
   id: number;
   uuid?: string;
@@ -224,6 +238,7 @@ export interface KasHarian {
   goods_transaction_billing?: KasHarianGoodsTransactionBilling | null;
   sparepart_transaction_billing?: KasHarianSparepartTransactionBilling | null;
   additional_information?: KasHarianAdditionalInformation | null;
+  transaction_flows?: KasHarianLinkedTransactionFlow[];
 }
 
 export interface CashFlowCashPayloadItem {
@@ -335,4 +350,5 @@ export interface KasHarianListItem {
   is_balanced?: boolean;
   is_update_request?: boolean;
   is_update_approve?: boolean;
+  transaction_flows?: KasHarianLinkedTransactionFlow[];
 }

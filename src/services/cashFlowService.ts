@@ -354,6 +354,26 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
         updated_at: payload.goods_transaction_billing.updated_at ?? '',
       }
     : null,
+  transaction_flows: (() => {
+    const rawList = Array.isArray((payload as any).transaction_flows)
+      ? (payload as any).transaction_flows
+      : (payload as any).transaction_flow
+      ? [(payload as any).transaction_flow]
+      : [];
+    return rawList.map((tf: any) => ({
+      id: toNumber(tf.id),
+      code: tf.code ?? null,
+      name: tf.name ?? null,
+      transaction_date: tf.transaction_date ?? null,
+      bank_usd_debit: toNumber(tf.bank_usd_debit),
+      bank_usd_credit: toNumber(tf.bank_usd_credit),
+      bank_idr_debit: toNumber(tf.bank_idr_debit),
+      bank_idr_credit: toNumber(tf.bank_idr_credit),
+      cash_idr_debit: toNumber(tf.cash_idr_debit),
+      cash_idr_credit: toNumber(tf.cash_idr_credit),
+      has_update_request: tf.has_update_request !== undefined ? toBoolean(tf.has_update_request) : undefined,
+    }));
+  })(),
 });
 
 const toSuccessPayload = <T>(payload: { status: boolean; message?: string; errors: Record<string, string[]> | null; data: T }) =>
@@ -505,6 +525,18 @@ export async function syncCashFlowToTransactionFlow(
   const response = await apiClient.put<CashFlowItemResponse>(
     `${BASE_PATH}/${id}/transaction-flow-sync`,
     body ?? {},
+  );
+  const item = ensureSuccess(toSuccessPayload(response.data));
+  return normalizeCashFlow(item);
+}
+
+export async function approveCashFlowUpdate(
+  id: number | string,
+  isUpdateApprove: boolean = true,
+): Promise<KasHarian> {
+  const response = await apiClient.put<CashFlowItemResponse>(
+    `${BASE_PATH}/${id}/update-approve-status`,
+    { is_update_approve: isUpdateApprove },
   );
   const item = ensureSuccess(toSuccessPayload(response.data));
   return normalizeCashFlow(item);

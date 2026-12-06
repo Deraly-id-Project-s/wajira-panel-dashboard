@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CashFlowExportParams, CashFlowFilterParams, CashFlowPayload } from '@/@types/kas-harian.types';
 import {
+  approveCashFlowUpdate,
   createCashFlow,
   deleteCashFlow,
   exportCashFlow,
@@ -146,6 +147,24 @@ export function useSyncCashFlowToTransactionFlow() {
     onSuccess: (updated, variables) => {
       queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.setQueryData(cashFlowKeys.detail(variables.id), updated);
+    },
+  });
+}
+
+export function useApproveCashFlowUpdate() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: ['approve-cash-flow-update'],
+    mutationFn: ({ id, isUpdateApprove = true }: { id: number | string; isUpdateApprove?: boolean }) =>
+      approveCashFlowUpdate(id, isUpdateApprove),
+    onSuccess: (updated, variables) => {
+      queryClient.invalidateQueries({ queryKey: cashFlowKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
+      queryClient.invalidateQueries({ queryKey: ['account-hierarchy'] });
       queryClient.setQueryData(cashFlowKeys.detail(variables.id), updated);
     },
   });
