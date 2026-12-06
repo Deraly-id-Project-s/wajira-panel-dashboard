@@ -20,9 +20,10 @@ interface Props {
   unitItem?: UnitTransactionItem | any;
   unitType?: { code?: string; name?: string; [key: string]: any } | null;
   stockQty?: number;
+  hideBilling?: boolean;
 }
 
-export function PurchaseDetailCards({ data, billingHistories = [], unitItems, unitItem, unitType, stockQty }: Props) {
+export function PurchaseDetailCards({ data, billingHistories = [], unitItems, unitItem, unitType, stockQty, hideBilling = false }: Props) {
   const router = useRouter();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
 
@@ -40,8 +41,7 @@ export function PurchaseDetailCards({ data, billingHistories = [], unitItems, un
   const activeUnitTypeName = activeUnitType?.name ?? unitItem?.unit_type_name ?? (items.length === 1 ? items[0]?.unit_type_name : undefined);
   const activeStockQty = stockQty ?? unitItem?.qty_total ?? (items.length === 1 ? items[0]?.qty_total : undefined);
 
-  const visibleCardsCount = 3;
-  const gridColsClass = "lg:grid-cols-3";
+  const gridColsClass = hideBilling ? "lg:grid-cols-2" : "lg:grid-cols-3";
 
   return (
     <div className={cn(
@@ -73,11 +73,11 @@ export function PurchaseDetailCards({ data, billingHistories = [], unitItems, un
               </div>
             </div>
             <div className="space-y-1">
-              <p>Supplier</p>
+              <p>{data.type === 'sales' ? 'Customer' : 'Supplier'}</p>
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <User className="h-4 w-4 text-slate-500" />
                 <span className="uppercase">
-                  <ReferenceLink href={`/dashboard/${slug}/master/supplier?search=${data?.person?.name}`}>
+                  <ReferenceLink href={`/dashboard/${slug}/master/${data.type === 'sales' ? 'customer' : 'supplier'}?search=${data?.person?.name}`}>
                     {data?.person?.name ?? '-'}
                   </ReferenceLink>
                 </span>
@@ -259,6 +259,7 @@ export function PurchaseDetailCards({ data, billingHistories = [], unitItems, un
       )}
 
       {/* Card 4: Riwayat Pembayaran */}
+      {!hideBilling && (
       <Card className="rounded-md border border-slate-200 shadow-sm h-full">
         <CardContent className="p-5 flex flex-col h-full gap-4">
           <div className="flex items-center gap-3">
@@ -299,6 +300,7 @@ export function PurchaseDetailCards({ data, billingHistories = [], unitItems, un
           </div>
         </CardContent>
       </Card>
+      )}
     </div>
   );
 }

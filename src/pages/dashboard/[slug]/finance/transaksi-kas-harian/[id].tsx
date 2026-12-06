@@ -31,6 +31,7 @@ import FinanceBillingTable from '@/components/features/kas-harian/FinanceBilling
 import TogglePaymentStatusDialog from '@/components/features/kas-harian/TogglePaymentStatusDialog';
 import TogglePostedStatusDialog from '@/components/features/kas-harian/TogglePostedStatusDialog';
 import { ApproveCashFlowUpdateDialog } from '@/components/features/kas-harian/ApproveCashFlowUpdateDialog';
+import { CashFlowUnitTransactionBox } from '@/components/features/kas-harian/CashFlowUnitTransactionBox';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -1004,6 +1005,12 @@ export default function KasHarianDetailPage() {
             />
           ))}
         </div>
+
+        <CashFlowUnitTransactionBox
+          unitTransaction={cashFlowDetail.unit_transaction}
+          transactionDate={cashFlowDetail.date}
+          slug={typeof slug === 'string' ? slug : ''}
+        />
 
         <Card className="rounded-md border-slate-200 shadow-sm">
           <CardHeader className="border-b border-slate-100 py-5">

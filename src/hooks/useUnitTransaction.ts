@@ -52,6 +52,7 @@ export const useUnitTransactionDetail = (id?: string) => {
     queryKey: companyId ? unitTransactionKeys.detail(companyId, id ?? '') : ['unit-transaction', 'unscoped', id],
     queryFn: () => unitTransactionService.getUnitTransactionDetail(id as string, companyId ?? undefined),
     enabled: isValidParamId(id) && Boolean(companyId),
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchInterval: false,
@@ -66,6 +67,7 @@ export const usePurchaseById = (id?: string) => {
     queryKey: companyId ? unitTransactionKeys.purchaseDetail(companyId, id ?? '') : ['purchase-by-id', 'unscoped', id],
     queryFn: () => unitTransactionService.getUnitTransactionDetail(id as string, companyId ?? undefined),
     enabled: isValidParamId(id) && Boolean(companyId),
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchInterval: false,
@@ -104,8 +106,10 @@ export const useUnitTransactionTypeDetails = (
       }),
     enabled: isValidParamId(id) && Boolean(companyId),
     placeholderData: (previousData) => previousData,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    refetchInterval: false,
     staleTime: 1000 * 60 * 5,
   });
 };

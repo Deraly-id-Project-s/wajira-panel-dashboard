@@ -17,6 +17,10 @@ export const useUnitBillings = (purchaseId?: string) => {
     queryFn: () => unitBillingService.getBillings(purchaseId as string),
     enabled: !!purchaseId,
     retry: false,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
     staleTime: 1000 * 30,
   });
 };
@@ -58,6 +62,10 @@ export const useCurrentBilling = (purchaseId?: string) => {
     queryKey: unitBillingKeys.current(purchaseId),
     queryFn: () => unitBillingService.getCurrentBilling(purchaseId as string),
     enabled: !!purchaseId,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
     staleTime: 1000 * 30,
   });
 };
@@ -89,6 +97,10 @@ export const useBillingHistory = (billingId?: string, purchaseId?: string) => {
     queryKey: unitBillingKeys.history(billingId, purchaseId),
     queryFn: () => unitBillingService.getBillingHistory(billingId, purchaseId),
     enabled: !!billingId || !!purchaseId,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
     staleTime: 1000 * 30,
   });
 };

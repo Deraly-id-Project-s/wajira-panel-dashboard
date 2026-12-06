@@ -261,26 +261,12 @@ export function WarehouseStatsBoard({
   if (isError && hideOnError) return null;
 
   const visibleBreakdowns = entityBreakdowns.filter((b) => b.items.length > 0);
-  const warehouseBadge = warehouse ? (
-    <Badge
-      variant="outline"
-      className="hidden sm:inline-flex items-center gap-1.5 border-slate-200 bg-slate-50 text-xs text-slate-700"
-    >
-      <Warehouse className="h-3.5 w-3.5 text-slate-500" />
-      <span>{warehouse.name}</span>
-      {Number(warehouse.capacity) > 0 && (
-        <span className="text-slate-400">• Kapasitas {Number(warehouse.capacity).toLocaleString('id-ID')}</span>
-      )}
-    </Badge>
-  ) : null;
-
   return (
     <CollapsibleBox
       title={title}
       description={description}
       icon={BarChart3}
       defaultExpanded={defaultExpanded}
-      actions={warehouseBadge}
     >
       {isLoading ? (
         <div className="space-y-4">

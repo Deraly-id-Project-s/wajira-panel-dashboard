@@ -26,13 +26,26 @@ interface Props {
   canEdit: boolean;
   canDelete: boolean;
   isUsdTransaction?: boolean;
+  readOnly?: boolean;
+  initialItems?: UnitTransactionItem[];
+  hideWrapper?: boolean;
 }
 
-export default function PurchaseUnitTable({ purchaseId, slug, isPaid, canEdit, canDelete, isUsdTransaction }: Props) {
+export default function PurchaseUnitTable({
+  purchaseId,
+  slug,
+  isPaid,
+  canEdit,
+  canDelete,
+  isUsdTransaction,
+  readOnly = false,
+  initialItems,
+  hideWrapper = false,
+}: Props) {
   const router = useRouter();
-  const { data, isLoading, isError } = usePurchaseUnitItems(purchaseId);
+  const { data, isLoading, isError } = usePurchaseUnitItems(initialItems ? undefined : purchaseId);
   const { data: typeUnits } = useTypeUnits();
-  const { data: allDetails = [] } = useUnitItemDetailsByTransactionId(purchaseId);
+  const { data: allDetails = [] } = useUnitItemDetailsByTransactionId(readOnly ? undefined : purchaseId);
   const deleteMutation = useDeleteUnitItem();
   const bulkDeleteMutation = useBulkDeleteUnitItem();
 
@@ -42,7 +55,10 @@ export default function PurchaseUnitTable({ purchaseId, slug, isPaid, canEdit, c
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
 
-  const items: UnitTransactionItem[] = useMemo(() => data?.data ?? [], [data?.data]);
+  const items: UnitTransactionItem[] = useMemo(
+    () => initialItems ?? data?.data ?? [],
+    [initialItems, data?.data],
+  );
   const totalPages = Math.max(1, Math.ceil(items.length / perPage));
   const pagedData = useMemo(() => {
     const start = (currentPage - 1) * perPage;
@@ -56,7 +72,8 @@ export default function PurchaseUnitTable({ purchaseId, slug, isPaid, canEdit, c
     });
   }, [items, allDetails]);
 
-  const getUnitTypeName = useCallback((id?: string | number) => {
+  const getUnitTypeName = useCallback((id?: string | number, fallbackName?: string) => {
+    if (fallbackName) return fallbackName;
     if (!id) return '-';
     return typeUnits?.data?.find((type) => String(type.id) === String(id))?.name ?? String(id);
   }, [typeUnits]);
@@ -109,11 +126,14 @@ export default function PurchaseUnitTable({ purchaseId, slug, isPaid, canEdit, c
       return [
         {
           header: 'Tipe Unit',
-          cell: (item) => (
-            <ReferenceLink target='_blank' href={`/dashboard/${slug}/master-data/tipe-unit?search=${getUnitTypeName(item.unit_type_id)}`}>
-              {getUnitTypeName(item.unit_type_id)}
-            </ReferenceLink>
-          ),
+          cell: (item) => {
+            const typeName = getUnitTypeName(item.unit_type_id, (item as { unit_type?: { name?: string } }).unit_type?.name);
+            return (
+              <ReferenceLink target='_blank' href={`/dashboard/${slug}/master-data/tipe-unit?search=${typeName}`}>
+                {typeName}
+              </ReferenceLink>
+            );
+          },
         },
         {
           header: 'QTY',
@@ -238,11 +258,14 @@ export default function PurchaseUnitTable({ purchaseId, slug, isPaid, canEdit, c
     return [
       {
         header: 'Tipe Unit',
-        cell: (item) => (
-          <ReferenceLink target='_blank' href={`/dashboard/${slug}/master-data/tipe-unit?search=${getUnitTypeName(item.unit_type_id)}`}>
-            {getUnitTypeName(item.unit_type_id)}
-          </ReferenceLink>
-        ),
+        cell: (item) => {
+          const typeName = getUnitTypeName(item.unit_type_id, (item as { unit_type?: { name?: string } }).unit_type?.name);
+          return (
+            <ReferenceLink target='_blank' href={`/dashboard/${slug}/master-data/tipe-unit?search=${typeName}`}>
+              {typeName}
+            </ReferenceLink>
+          );
+        },
       },
       {
         header: 'QTY',
@@ -359,9 +382,71 @@ export default function PurchaseUnitTable({ purchaseId, slug, isPaid, canEdit, c
     ];
   }, [isUsd, slug, canEdit, canDelete, isPaid, getUnitTypeName, handleDetail, handleEdit]);
 
+  const visibleColumns = useMemo(
+    () => (readOnly ? columns.filter((col) => col.header !== 'Aksi') : columns),
+    [columns, readOnly],
+  );
+
+  const tableContent = (
+    <BaseTable
+      data={pagedData}
+      columns={visibleColumns}
+      loading={!initialItems && (isLoading || isError)}
+      showCheckbox={!readOnly}
+      selectedIds={selectedIds}
+      onSelectedIdsChange={setSelectedIds}
+      showLimitChange
+      perPage={perPage}
+      onPerPageChange={(val) => {
+        setPerPage(val);
+        setCurrentPage(1);
+      }}
+      meta={{
+        currentPage,
+        perPage,
+        lastPage: totalPages,
+        total: items.length,
+      }}
+      onPageChange={setCurrentPage}
+      footer={
+        <UnitTransactionSummaryFooter
+          items={items}
+          showCheckbox={!readOnly}
+          hasActions={!readOnly}
+          isUsd={isUsd}
+        />
+      }
+      headerActions={
+        readOnly ? undefined : (
+          <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+            <Button
+              variant="error"
+              disabled={selectedIds.size === 0 || bulkDeleteMutation.isPending && isPaid || !canDelete}
+              onClick={() => !isPaid && setBulkDeleteOpen(true)}
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Bulk Delete ({selectedIds.size})
+            </Button>
+            <Button
+              onClick={() => !isPaid && router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${purchaseId}/create-unit`)}
+              className="btn-primary!"
+              disabled={isPaid || !canEdit}>
+              <Plus className="h-4 w-4 mr-2" />
+              Tambah Data Unit
+            </Button>
+          </div>
+        )
+      }
+    />
+  );
+
+  if (hideWrapper) {
+    return tableContent;
+  }
+
   return (
     <div className="space-y-4">
-      {!isPaid ? (
+      {!readOnly && !isPaid ? (
         <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50/50 px-4 py-3 text-sm text-slate-800 animate-in fade-in duration-200">
           <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
@@ -371,7 +456,7 @@ export default function PurchaseUnitTable({ purchaseId, slug, isPaid, canEdit, c
             </p>
           </div>
         </div>
-      ) : hasIncompleteDetails ? (
+      ) : !readOnly && hasIncompleteDetails ? (
         <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50/50 px-4 py-3 text-sm text-slate-800 animate-in fade-in duration-200">
           <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
@@ -387,54 +472,7 @@ export default function PurchaseUnitTable({ purchaseId, slug, isPaid, canEdit, c
       <div className="rounded-md border bg-white overflow-hidden">
         <CollapsibleBox title="Detail Pembelian Unit" description='Rincian lengkap unit yang dibeli'>
           <div className="p-6">
-            <BaseTable
-              data={pagedData}
-              columns={columns}
-              loading={isLoading || isError}
-              showCheckbox
-              selectedIds={selectedIds}
-              onSelectedIdsChange={setSelectedIds}
-              showLimitChange
-              perPage={perPage}
-              onPerPageChange={(val) => {
-                setPerPage(val);
-                setCurrentPage(1);
-              }}
-              meta={{
-                currentPage,
-                perPage,
-                lastPage: totalPages,
-                total: items.length,
-              }}
-              onPageChange={setCurrentPage}
-              footer={
-                <UnitTransactionSummaryFooter
-                  items={items}
-                  showCheckbox
-                  hasActions
-                  isUsd={isUsd}
-                />
-              }
-              headerActions={
-                <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-                  <Button
-                    variant="error"
-                    disabled={selectedIds.size === 0 || bulkDeleteMutation.isPending && isPaid || !canDelete}
-                    onClick={() => !isPaid && setBulkDeleteOpen(true)}
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Bulk Delete ({selectedIds.size})
-                  </Button>
-                  <Button
-                    onClick={() => !isPaid && router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${purchaseId}/create-unit`)}
-                    className="btn-primary!"
-                    disabled={isPaid || !canEdit}>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Tambah Data Unit
-                  </Button>
-                </div>
-              }
-            />
+            {tableContent}
           </div>
         </CollapsibleBox>
       </div>

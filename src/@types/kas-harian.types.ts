@@ -164,6 +164,72 @@ export interface KasHarianGoodsTransactionBilling {
   updated_at?: string;
 }
 
+export interface UnitTransactionItemDetailSummary {
+  id: number;
+  unit_type_id: number;
+  qty: number;
+  qty_total: number;
+  price: number;
+  price_discount: number;
+  bbn_price: number;
+  expedition_fee: number;
+  other_fee: number;
+  total_fee: number;
+  dpp_total: number;
+  ppn_total: number;
+  hpp_total_price: number;
+  sub_total: number;
+  unit_type: {
+    id: number;
+    code: string;
+    name: string;
+    unit_type: string;
+    unit_model: string;
+    brand?: {
+      id: number;
+      uuid?: string;
+      name: string;
+    } | null;
+  } | null;
+}
+
+export interface CashFlowUnitTransactionSummary {
+  id: number;
+  uuid?: string;
+  code: string;
+  type: 'purchase' | 'sales' | string;
+  is_usd_transaction: boolean;
+  is_refunded?: boolean;
+  person?: {
+    id: number;
+    uuid?: string;
+    code?: string;
+    name: string;
+    type?: string;
+  } | null;
+  warehouse?: {
+    id: number;
+    uuid?: string;
+    name: string;
+  } | null;
+  total_dpp: number;
+  total_ppn: number;
+  total_hpp: number;
+  total_bbn: number;
+  total_expedition_fee: number;
+  total_other_fee: number;
+  total_operational_fee: number;
+  total_fee: number;
+  total_purchase: number;
+  total_discount: number;
+  total_bruto: number;
+  total_purchase_after_discount: number;
+  total_fee_after_discount: number;
+  total_netto: number;
+  total_usd_cost?: number;
+  unit_transaction_items: UnitTransactionItemDetailSummary[];
+}
+
 export interface KasHarianLinkedTransactionFlow {
   id: number;
   code?: string | null;
@@ -239,6 +305,7 @@ export interface KasHarian {
   sparepart_transaction_billing?: KasHarianSparepartTransactionBilling | null;
   additional_information?: KasHarianAdditionalInformation | null;
   transaction_flows?: KasHarianLinkedTransactionFlow[];
+  unit_transaction?: CashFlowUnitTransactionSummary | null;
 }
 
 export interface CashFlowCashPayloadItem {

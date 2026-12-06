@@ -374,6 +374,83 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
       has_update_request: tf.has_update_request !== undefined ? toBoolean(tf.has_update_request) : undefined,
     }));
   })(),
+  unit_transaction: (() => {
+    const ut = (payload as any).unit_transaction;
+    if (!ut || typeof ut !== 'object') return null;
+    return {
+      id: toNumber(ut.id),
+      uuid: ut.uuid,
+      code: ut.code ?? '-',
+      type: ut.type ?? 'purchase',
+      is_usd_transaction: toBoolean(ut.is_usd_transaction),
+      is_refunded: ut.is_refunded !== undefined ? toBoolean(ut.is_refunded) : false,
+      person: ut.person
+        ? {
+            id: toNumber(ut.person.id),
+            uuid: ut.person.uuid,
+            code: ut.person.code ?? '',
+            name: ut.person.name ?? '-',
+            type: ut.person.type ?? '',
+          }
+        : null,
+      warehouse: ut.warehouse
+        ? {
+            id: toNumber(ut.warehouse.id),
+            uuid: ut.warehouse.uuid,
+            name: ut.warehouse.name ?? '-',
+          }
+        : null,
+      total_dpp: toNumber(ut.total_dpp ?? ut.dpp_total),
+      total_ppn: toNumber(ut.total_ppn ?? ut.ppn_total),
+      total_hpp: toNumber(ut.total_hpp),
+      total_bbn: toNumber(ut.total_bbn ?? ut.bbn_price_total),
+      total_expedition_fee: toNumber(ut.total_expedition_fee ?? ut.expedition_total),
+      total_other_fee: toNumber(ut.total_other_fee ?? ut.other_fee_total),
+      total_operational_fee: toNumber(ut.total_operational_fee ?? ut.total_fee ?? ut.total_fees),
+      total_fee: toNumber(ut.total_fee ?? ut.total_operational_fee ?? ut.total_fees),
+      total_purchase: toNumber(ut.total_purchase),
+      total_discount: toNumber(ut.total_discount),
+      total_bruto: toNumber(ut.total_bruto ?? ut.bruto_total),
+      total_purchase_after_discount: toNumber(ut.total_purchase_after_discount),
+      total_fee_after_discount: toNumber(ut.total_fee_after_discount ?? ut.total_netto),
+      total_netto: toNumber(ut.total_netto ?? ut.total_fee_after_discount),
+      total_usd_cost: toNumber(ut.total_usd_cost),
+      unit_transaction_items: Array.isArray(ut.unit_transaction_items)
+        ? ut.unit_transaction_items.map((item: any) => ({
+            id: toNumber(item.id),
+            unit_type_id: toNumber(item.unit_type_id),
+            qty: toNumber(item.qty ?? item.qty_total),
+            qty_total: toNumber(item.qty_total ?? item.qty),
+            price: toNumber(item.price),
+            price_discount: toNumber(item.price_discount),
+            bbn_price: toNumber(item.bbn_price),
+            expedition_fee: toNumber(item.expedition_fee),
+            other_fee: toNumber(item.other_fee),
+            total_fee: toNumber(item.total_fee),
+            dpp_total: toNumber(item.dpp_total ?? item.dpp_total_price),
+            ppn_total: toNumber(item.ppn_total ?? item.ppn_total_price),
+            hpp_total_price: toNumber(item.hpp_total_price),
+            sub_total: toNumber(item.sub_total ?? item.price_total),
+            unit_type: item.unit_type
+              ? {
+                  id: toNumber(item.unit_type.id),
+                  code: item.unit_type.code ?? '-',
+                  name: item.unit_type.name ?? '-',
+                  unit_type: item.unit_type.unit_type ?? '-',
+                  unit_model: item.unit_type.unit_model ?? '-',
+                  brand: item.unit_type.brand
+                    ? {
+                        id: toNumber(item.unit_type.brand.id),
+                        uuid: item.unit_type.brand.uuid,
+                        name: item.unit_type.brand.name ?? '-',
+                      }
+                    : null,
+                }
+              : null,
+          }))
+        : [],
+    };
+  })(),
 });
 
 const toSuccessPayload = <T>(payload: { status: boolean; message?: string; errors: Record<string, string[]> | null; data: T }) =>

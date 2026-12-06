@@ -13,6 +13,10 @@ export const usePurchaseUnitItems = (purchaseId?: string) => {
     queryKey: ['purchase-unit-items', purchaseId],
     queryFn: () => unitTransactionItemService.getItems(purchaseId as string, { type: 'purchase' }),
     enabled: isValidParamId(purchaseId),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
     staleTime: 1000 * 60 * 2,
   });
 };
@@ -22,6 +26,10 @@ export const useSalesUnitItems = (salesId?: string) => {
     queryKey: ['sales-unit-items', salesId],
     queryFn: () => unitTransactionItemService.getItems(salesId as string, { type: 'sales' }),
     enabled: isValidParamId(salesId),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
     staleTime: 1000 * 60 * 2,
   });
 };
