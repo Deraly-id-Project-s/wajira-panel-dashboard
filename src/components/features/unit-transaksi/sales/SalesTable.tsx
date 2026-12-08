@@ -240,7 +240,7 @@ export function SalesTable({
                   </Tooltip>
                 </TooltipProvider>
               )}
-              <CopyBox text={item.code} />
+              <CopyBox text={item.code} href={`/dashboard/${slug}/transaksi/penjualan-unit/${item.id}`} />
             </div>
           );
         },

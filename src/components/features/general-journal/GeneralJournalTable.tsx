@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import { MoreVertical, CheckCircle2, Clock, Scale } from 'lucide-react';
 import { formatDate } from '@/components/ui/format-date';
 import type { GeneralJournalListItem } from '@/@types/general-journal.types';
@@ -35,6 +36,8 @@ export default function GeneralJournalTable({
   canEdit = true,
   canDelete = true,
 }: Props) {
+  const router = useRouter();
+  const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
   const [sortBy, setSortBy] = useState<string>('date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
@@ -65,7 +68,10 @@ export default function GeneralJournalTable({
         cell: (item) => (
           <div className="flex flex-col items-start gap-1.5 py-0.5">
             <div className="flex items-center gap-1.5">
-              <CopyBox text={item.code || '-'} />
+              <CopyBox
+                text={item.code || '-'}
+                href={slug ? `/dashboard/${slug}/finance/jurnal-umum/${item.id}` : undefined}
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -189,7 +195,7 @@ export default function GeneralJournalTable({
         ),
       },
     ],
-    [canDelete, canEdit, onDelete, onEdit, onToggleStatus, onView],
+    [canDelete, canEdit, onDelete, onEdit, onToggleStatus, onView, slug],
   );
 
   return (

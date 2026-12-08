@@ -97,7 +97,12 @@ export default function PenerimaanSparepartTable({
       accessorKey: 'activity_number',
       sortable: true,
       alignment: 'left',
-      cell: (item) => <CopyBox text={item?.activity_number || item?.noPenerimaan || '-'} />,
+      cell: (item) => (
+        <CopyBox
+          text={item?.activity_number || item?.noPenerimaan || '-'}
+          href={slug ? `/dashboard/${slug}/warehouse/penerimaan-sparepart/${item.id}/detail` : undefined}
+        />
+      ),
     },
     {
       header: 'TANGGAL',

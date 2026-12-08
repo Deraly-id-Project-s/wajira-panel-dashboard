@@ -65,7 +65,7 @@ Dokumen ini wajib dibaca terlebih dahulu oleh AI MVC sebelum menerapkan fitur ba
 | Progress | `src/components/ui/progress.tsx` | Gunakan untuk progress bar. |
 | Separator | `src/components/ui/separator.tsx` | Gunakan untuk pemisah visual. |
 | Card | `src/components/ui/card.tsx` | Gunakan hanya jika perlu framing item/panel sesuai pola existing. |
-| Copy box | `src/components/ui/copy-box.tsx` | Gunakan untuk teks yang perlu disalin. |
+| Copy box | `src/components/ui/copy-box.tsx` | Gunakan untuk teks/kode yang perlu disalin. **Wajib** mengisi prop `href` ke halaman detail/show apabila data tersebut memiliki halaman detail. |
 | Input koordinat Leaflet | `src/components/ui/leaflet-coordinate-input.tsx` | Gunakan untuk memilih koordinat opsional melalui teks, klik peta, atau geolokasi perangkat. Value dan payload memakai format `latitude,longitude`; nilai kosong dikirim sebagai `null`/string kosong pada `FormData`. |
 | Tampilan peta Leaflet | `src/components/ui/show-map-leaflet.tsx` | Gunakan untuk menampilkan lokasi dari koordinat. Prop `onCoordinateChange` bersifat opsional; jika diberikan, peta dapat dipakai memilih titik. Import Leaflet dilakukan client-only agar aman pada SSR Next.js. |
 | Text truncate | `src/components/ui/text-truncate.tsx` | Gunakan untuk memotong teks panjang secara konsisten. |
@@ -110,6 +110,7 @@ Dokumen ini wajib dibaca terlebih dahulu oleh AI MVC sebelum menerapkan fitur ba
 10. Untuk fitur cetak laporan atau dokumen transaksi, wajib mengikuti panduan arsitektur print terstandarisasi pada bagian [Panduan Fitur Print Laporan & Dokumen](#panduan-fitur-print-laporan--dokumen).
 11. Untuk field lokasi customer/driver, simpan koordinat pada request key `map_coordinat` (nullable), terpisah dari `map_link`. Gunakan `LeafletCoordinateInput`; jangan membuat ulang parsing atau instance Leaflet di form fitur.
 12. Untuk semua dropdown/select yang mengonsumsi data dari API backend (dinamis), WAJIB menggunakan `SearchableSelect` (`src/components/ui/searchable-select.tsx`). DILARANG menggunakan `Select` biasa (`src/components/ui/select.tsx`) untuk data API karena tidak ramah pencarian pada dataset besar, tidak memiliki loading state / infinite scroll, dan tidak fleksibel.
+13. **Aturan Mutlak `CopyBox` dengan `href` untuk Data yang Memiliki Halaman Detail/Show**: Setiap tabel atau tampilan yang menampilkan kode/nomor referensi menggunakan `CopyBox` (`src/components/ui/copy-box.tsx`) untuk data yang memiliki halaman detail/show **WAJIB** menyertakan prop `href` menuju halaman detail/show data tersebut (contoh: `<CopyBox text={item.code} href={detailUrl} />`), sehingga pengguna dapat langsung menyalin kode sekaligus menavigasi ke detail data.
 
 ## Panduan Komponen SearchableSelect (Select Berbasis Konsumsi API)
 

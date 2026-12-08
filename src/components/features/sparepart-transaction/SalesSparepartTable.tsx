@@ -122,7 +122,10 @@ export default function SalesSparepartTable({
         accessorKey: 'code',
         sortable: true,
         cell: (item) => (
-          <CopyBox text={item.code || '-'} />
+          <CopyBox
+            text={item.code || '-'}
+            href={`/dashboard/${slug}/transaksi/penjualan-sparepart/${item.id}`}
+          />
         ),
       },
       {

@@ -133,7 +133,10 @@ export default function PurchaseSparepartTable({
         accessorKey: 'code',
         sortable: true,
         cell: (item) => (
-          <CopyBox text={item.code || '-'} />
+          <CopyBox
+            text={item.code || '-'}
+            href={`/dashboard/${slug}/transaksi/pembelian-sparepart/${item.id}`}
+          />
         ),
       },
       {

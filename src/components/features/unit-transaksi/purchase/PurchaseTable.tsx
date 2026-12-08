@@ -223,7 +223,7 @@ export default function PurchaseTable({
                   </Tooltip>
                 </TooltipProvider>
               )}
-              <CopyBox text={item.code} />
+              <CopyBox text={item.code} href={`/dashboard/${slug}/transaksi/pembelian-unit/${item.id}`} />
             </div>
           );
         },

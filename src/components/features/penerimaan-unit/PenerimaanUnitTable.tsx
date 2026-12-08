@@ -98,7 +98,12 @@ export default function PenerimaanUnitTable({
       accessorKey: 'noPenerimaan',
       sortable: true,
       alignment: 'left',
-      cell: (item) => <CopyBox text={item?.noPenerimaan || '-'} />,
+      cell: (item) => (
+        <CopyBox
+          text={item?.noPenerimaan || '-'}
+          href={slug ? `/dashboard/${slug}/warehouse/penerimaan-unit/${item.id}/detail` : undefined}
+        />
+      ),
     },
     {
       header: 'TANGGAL',

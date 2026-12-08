@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { KasHarianListItem } from '@/@types/kas-harian.types';
 import type { PaginationMeta } from '@/@types/pagination.types';
 import { Badge } from '@/components/ui/badge';
@@ -104,6 +105,8 @@ export default function KasHarianTable({
   onMonthChange,
   showMonthFilter = false,
 }: Props) {
+  const router = useRouter();
+  const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
   const page = meta.currentPage;
   const [sortBy, setSortBy] = useState<string>('date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
@@ -176,7 +179,10 @@ export default function KasHarianTable({
                   </Tooltip>
                 </TooltipProvider>
               ) : null}
-              <CopyBox text={`${item.code || '-'}`} />
+              <CopyBox
+                text={`${item.code || '-'}`}
+                href={slug ? `/dashboard/${slug}/finance/transaksi-kas-harian/${item.id}` : undefined}
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -259,7 +265,7 @@ export default function KasHarianTable({
         cell: (item) => formatDate(item.last_payment_at || item.date),
       },
       {
-        header: 'KETERANGAN',
+        header: 'NAMA TRANSAKSI',
         accessorKey: 'note',
         sortable: true,
         alignment: 'left',
@@ -428,7 +434,7 @@ export default function KasHarianTable({
         ),
       },
     ],
-    [canDelete, canEdit, onPay, onView, onEdit, onToggleStatus, onSyncPpnData, onSyncTransactionFlow, onDelete]
+    [canDelete, canEdit, onPay, onView, onEdit, onToggleStatus, onSyncPpnData, onSyncTransactionFlow, onDelete, slug]
   );
 
   return (

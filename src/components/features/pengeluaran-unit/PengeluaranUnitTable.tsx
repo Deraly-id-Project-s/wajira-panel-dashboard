@@ -116,7 +116,12 @@ export default function PengeluaranUnitTable({
       accessorKey: 'activity_number',
       alignment: 'left',
       sortable: true,
-      cell: (item) => <CopyBox text={item.activity_number || '-'} />,
+      cell: (item) => (
+        <CopyBox
+          text={item.activity_number || '-'}
+          href={`${resolveBasePath()}/${item.id}/detail`}
+        />
+      ),
     },
     {
       header: 'TANGGAL',
