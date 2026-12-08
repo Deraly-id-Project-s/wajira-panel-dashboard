@@ -279,6 +279,7 @@ export interface BalanceReportFilterParams {
   account_code?: string | null;
   search?: string | null;
   transaction_filter?: 'accounts' | 'account_with_transactions' | string | null;
+  with_nominal?: boolean | 0 | 1 | 'true' | 'false' | null;
 }
 
 export type BalanceReportFilters = BalanceReportFilterParams;

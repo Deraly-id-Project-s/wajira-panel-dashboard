@@ -97,6 +97,7 @@ export interface ProfitLossReportFilters {
   year?: number | string | null;
   month?: string | number | null;
   category?: string | null;
+  with_nominal?: boolean | 0 | 1 | 'true' | 'false' | null;
 }
 
 export interface ProfitLossReportLine {

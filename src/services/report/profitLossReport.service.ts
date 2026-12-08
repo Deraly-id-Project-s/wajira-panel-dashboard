@@ -19,6 +19,7 @@ export const getProfitLossReport = async (
     params: {
       year: filters.year || undefined,
       month: filters.month || undefined,
+      with_nominal: filters.with_nominal ?? undefined,
     },
   });
   return response.data;
@@ -102,6 +103,7 @@ export const exportProfitLossReport = async (
     params: {
       year: filters.year || undefined,
       month: filters.month || undefined,
+      with_nominal: filters.with_nominal ?? undefined,
     },
     responseType: 'blob',
   });

@@ -28,6 +28,8 @@ import type { Account } from '@/@types/account.types';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -688,6 +690,7 @@ export default function LaporanNeracaPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [transactionFilter, setTransactionFilter] = useState<'accounts' | 'account_with_transactions'>('accounts');
+  const [withNominal, setWithNominal] = useState<boolean>(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // Template query for available configured years
@@ -730,6 +733,7 @@ export default function LaporanNeracaPage() {
   const reportFilters = useMemo<BalanceReportFilters>(() => {
     const filters: BalanceReportFilters = {
       transaction_filter: transactionFilter,
+      with_nominal: withNominal ? 'true' : 'false',
     };
     if (selectedYear !== 'all' && selectedYear) {
       filters.year = Number(selectedYear);
@@ -738,7 +742,7 @@ export default function LaporanNeracaPage() {
       filters.month = selectedMonth;
     }
     return filters;
-  }, [selectedMonth, selectedYear, transactionFilter]);
+  }, [selectedMonth, selectedYear, transactionFilter, withNominal]);
 
   const reportQuery = useBalanceReport(
     resolvedCompanyId,
@@ -1380,6 +1384,20 @@ export default function LaporanNeracaPage() {
             wrapperClassName="w-full sm:w-[240px]"
           />
 
+          <div className="flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-3">
+            <Checkbox
+              id="neraca-with-nominal"
+              checked={withNominal}
+              onCheckedChange={(checked) => setWithNominal(Boolean(checked))}
+            />
+            <Label
+              htmlFor="neraca-with-nominal"
+              className="cursor-pointer text-xs font-medium text-slate-700 select-none"
+            >
+              Dengan Nominal
+            </Label>
+          </div>
+
           <Button
             type="button"
             variant="outline"
@@ -1388,9 +1406,10 @@ export default function LaporanNeracaPage() {
               setSelectedMonth('all');
               setSelectedYear('all');
               setTransactionFilter('accounts');
+              setWithNominal(false);
               setSearchInput('');
             }}
-            disabled={selectedMonth === 'all' && selectedYear === 'all' && transactionFilter === 'accounts' && !searchInput}
+            disabled={selectedMonth === 'all' && selectedYear === 'all' && transactionFilter === 'accounts' && !withNominal && !searchInput}
           >
             <RotateCcw className="mr-2 h-4 w-4" />
             Reset

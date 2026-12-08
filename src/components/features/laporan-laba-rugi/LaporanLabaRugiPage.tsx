@@ -27,6 +27,7 @@ import type {
 import type { Account } from '@/@types/account.types';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -417,6 +418,7 @@ export default function LaporanLabaRugiPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
+  const [withNominal, setWithNominal] = useState<boolean>(false);
 
   // Load template query to obtain configured template years
   const templateQuery = useProfitLossTemplate(
@@ -456,7 +458,9 @@ export default function LaporanLabaRugiPage() {
 
   // API filter: default empty ({}), only add month or year if user specifically selected it
   const reportFilters = useMemo<ProfitLossReportFilters>(() => {
-    const filters: ProfitLossReportFilters = {};
+    const filters: ProfitLossReportFilters = {
+      with_nominal: withNominal ? 'true' : 'false',
+    };
     if (selectedYear !== 'all' && selectedYear) {
       filters.year = Number(selectedYear);
     }
@@ -464,7 +468,7 @@ export default function LaporanLabaRugiPage() {
       filters.month = selectedMonth;
     }
     return filters;
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonth, selectedYear, withNominal]);
 
   const reportQuery = useProfitLossReport(
     resolvedCompanyId,
@@ -791,6 +795,20 @@ export default function LaporanLabaRugiPage() {
             </Select>
           </div>
 
+          <div className="flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-3">
+            <Checkbox
+              id="laba-rugi-with-nominal"
+              checked={withNominal}
+              onCheckedChange={(checked) => setWithNominal(Boolean(checked))}
+            />
+            <Label
+              htmlFor="laba-rugi-with-nominal"
+              className="cursor-pointer text-xs font-medium text-slate-700 select-none"
+            >
+              Dengan Nominal
+            </Label>
+          </div>
+
           <Button
             type="button"
             variant="outline"
@@ -798,8 +816,9 @@ export default function LaporanLabaRugiPage() {
             onClick={() => {
               setSelectedMonth('all');
               setSelectedYear('all');
+              setWithNominal(false);
             }}
-            disabled={selectedMonth === 'all' && selectedYear === 'all'}
+            disabled={selectedMonth === 'all' && selectedYear === 'all' && !withNominal}
           >
             <RotateCcw className="mr-2 h-4 w-4" />
             Reset

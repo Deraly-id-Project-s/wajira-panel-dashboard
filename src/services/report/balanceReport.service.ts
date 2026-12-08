@@ -35,6 +35,7 @@ export const getBalanceReport = async (
       account_code: filters.account_code || undefined,
       search: filters.search || undefined,
       transaction_filter: filters.transaction_filter || undefined,
+      with_nominal: filters.with_nominal ?? undefined,
     },
   });
   return response.data;
@@ -145,6 +146,7 @@ export const exportBalanceReport = async (
       account_code: filters.account_code || undefined,
       search: filters.search || undefined,
       transaction_filter: filters.transaction_filter || undefined,
+      with_nominal: filters.with_nominal ?? undefined,
     },
     responseType: 'blob',
   });
