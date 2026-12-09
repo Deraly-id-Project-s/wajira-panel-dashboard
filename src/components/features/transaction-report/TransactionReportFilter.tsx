@@ -183,7 +183,7 @@ export default function TransactionReportFilter({
       (typeUnitsQuery.data?.data ?? []).map((unit) => ({
         value: String(unit.id),
         label: unit.code ? `${unit.code} - ${unit.name}` : unit.name,
-        subtitle: [unit.unit_type, unit.unit_model].filter(Boolean).join(' / ') || undefined,
+        subtitle: [unit.unitType, unit.unitModel].filter(Boolean).join(' / ') || undefined,
       })),
     [typeUnitsQuery.data?.data],
   );

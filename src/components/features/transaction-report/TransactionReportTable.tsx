@@ -193,7 +193,7 @@ export default function TransactionReportTable({
         cell: (item) => renderPaymentBadge(item.is_paid, item.payment_status),
       },
     ],
-    [isPurchase, pagination.currentPage, pagination.perPage, slug],
+    [isPurchase, slug],
   );
 
   const sparepartColumns = useMemo<ColumnDef<SparepartTransactionReportRow>[]>(
@@ -271,7 +271,7 @@ export default function TransactionReportTable({
         cell: (item) => renderPaymentBadge(item.is_paid, item.payment_status),
       },
     ],
-    [isPurchase, pagination.currentPage, pagination.perPage, slug],
+    [isPurchase, slug],
   );
 
   const unitTotals = useMemo(() => {
