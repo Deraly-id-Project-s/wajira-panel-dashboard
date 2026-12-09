@@ -6,6 +6,7 @@ import { CopyBox } from '@/components/ui/copy-box';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { formatDate } from '@/components/ui/format-date';
 import { ReferenceLink } from '@/components/ui/reference-link';
+import { TableCell, TableRow } from '@/components/ui/table';
 import type {
   SparepartTransactionReportRow,
   TransactionReportRow,
@@ -27,6 +28,9 @@ interface TransactionReportTableProps {
   onPerPageChange: (perPage: number) => void;
   onSortChange: (key: string, direction: 'asc' | 'desc') => void;
 }
+
+const formatNullableIdr = (val?: number | null) =>
+  val === null || val === undefined ? '-' : currenciesFormat('idr', val);
 
 const renderPaymentBadge = (isPaid?: boolean, paymentStatus?: string) => (
   <Badge
@@ -58,12 +62,7 @@ export default function TransactionReportTable({
   const unitColumns = useMemo<ColumnDef<TransactionReportRow>[]>(
     () => [
       {
-        header: 'NO',
-        alignment: 'center',
-        cell: (_, idx) => idx + 1 + ((pagination.currentPage || 1) - 1) * (pagination.perPage || 25),
-      },
-      {
-        header: isPurchase ? 'NO PEMBELIAN' : 'NO PENJUALAN',
+        header: 'NO INVOICE',
         accessorKey: 'transaction_code',
         sortable: true,
         alignment: 'left',
@@ -75,21 +74,7 @@ export default function TransactionReportTable({
         ),
       },
       {
-        header: isPurchase ? 'TGL BELI' : 'TGL JUAL',
-        accessorKey: 'transaction_date',
-        sortable: true,
-        alignment: 'center',
-        cell: (item) => formatDate(item.transaction_date),
-      },
-      {
-        header: isPurchase ? 'SUPPLIER' : 'CUSTOMER',
-        accessorKey: 'person_name',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => <span className="font-medium text-slate-800">{item.person_name || '-'}</span>,
-      },
-      {
-        header: 'TIPE UNIT',
+        header: 'NAMA UNIT',
         accessorKey: 'unit_name',
         alignment: 'left',
         cell: (item) => (
@@ -102,67 +87,99 @@ export default function TransactionReportTable({
         ),
       },
       {
-        header: 'NO. MESIN',
-        accessorKey: 'machine_number',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => (item.machine_number ? <CopyBox text={item.machine_number} /> : '-'),
-      },
-      {
-        header: 'NO. RANGKA',
+        header: 'NOMOR RANGKA',
         accessorKey: 'chassis_number',
         sortable: true,
         alignment: 'left',
         cell: (item) => (item.chassis_number ? <CopyBox text={item.chassis_number} /> : '-'),
       },
       {
+        header: 'NOMOR MESIN',
+        accessorKey: 'machine_number',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => (item.machine_number ? <CopyBox text={item.machine_number} /> : '-'),
+      },
+      {
         header: isPurchase ? 'HARGA BELI' : 'HARGA JUAL',
         accessorKey: 'price',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.price ?? 0),
+      },
+      {
+        header: isPurchase ? 'DPP BELI' : 'DPP JUAL',
+        accessorKey: 'dpp',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => currenciesFormat('idr', item.dpp ?? 0),
+      },
+      {
+        header: isPurchase ? 'PPN BELI' : 'PPN JUAL',
+        accessorKey: 'ppn',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => currenciesFormat('idr', item.ppn ?? 0),
+      },
+      {
+        header: isPurchase ? 'SUPPLIER' : 'CUSTOMER',
+        accessorKey: 'person_name',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => <span className="font-medium text-slate-800">{item.person_name || '-'}</span>,
+      },
+      {
+        header: isPurchase ? 'TANGGAL PEMBELIAN' : 'TANGGAL PENJUALAN',
+        accessorKey: 'transaction_date',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => formatDate(item.transaction_date),
+      },
+      {
+        header: isPurchase ? 'HARGA JUAL' : 'HARGA BELI',
+        accessorKey: 'counterpart_price',
+        alignment: 'left',
+        cell: (item) => formatNullableIdr(item.counterpart_price),
+      },
+      {
+        header: isPurchase ? 'DPP JUAL' : 'DPP BELI',
+        accessorKey: 'counterpart_dpp',
+        alignment: 'left',
+        cell: (item) => formatNullableIdr(item.counterpart_dpp),
+      },
+      {
+        header: isPurchase ? 'PPN JUAL' : 'PPN BELI',
+        accessorKey: 'counterpart_ppn',
+        alignment: 'left',
+        cell: (item) => formatNullableIdr(item.counterpart_ppn),
       },
       {
         header: 'BIAYA BBN',
         accessorKey: 'bbn',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.bbn ?? 0),
       },
       {
         header: 'BIAYA EKSPEDISI',
         accessorKey: 'expedition_fee',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.expedition_fee ?? 0),
       },
       {
         header: 'BIAYA LAINNYA',
         accessorKey: 'other_fee',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.other_fee ?? 0),
       },
       {
         header: 'HPP',
         accessorKey: 'hpp_fee',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.hpp_fee ?? 0),
-      },
-      {
-        header: 'DPP',
-        accessorKey: 'dpp',
-        sortable: true,
-        alignment: 'right',
-        cell: (item) => currenciesFormat('idr', item.dpp ?? 0),
-      },
-      {
-        header: 'PPN',
-        accessorKey: 'ppn',
-        sortable: true,
-        alignment: 'right',
-        cell: (item) => currenciesFormat('idr', item.ppn ?? 0),
       },
       {
         header: 'TOTAL',
         accessorKey: 'total',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-slate-900">
             {currenciesFormat('idr', item.total ?? 0)}
@@ -172,7 +189,7 @@ export default function TransactionReportTable({
       {
         header: 'STATUS',
         accessorKey: 'is_paid',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => renderPaymentBadge(item.is_paid, item.payment_status),
       },
     ],
@@ -181,11 +198,6 @@ export default function TransactionReportTable({
 
   const sparepartColumns = useMemo<ColumnDef<SparepartTransactionReportRow>[]>(
     () => [
-      {
-        header: 'NO',
-        alignment: 'center',
-        cell: (_, idx) => idx + 1 + ((pagination.currentPage || 1) - 1) * (pagination.perPage || 25),
-      },
       {
         header: isPurchase ? 'NO PEMBELIAN' : 'NO PENJUALAN',
         accessorKey: 'transaction_code',
@@ -202,7 +214,7 @@ export default function TransactionReportTable({
         header: isPurchase ? 'TGL BELI' : 'TGL JUAL',
         accessorKey: 'transaction_date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.transaction_date),
       },
       {
@@ -227,25 +239,25 @@ export default function TransactionReportTable({
       {
         header: 'QTY',
         accessorKey: 'qty',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.qty ?? 0,
       },
       {
         header: isPurchase ? 'HARGA BELI' : 'HARGA JUAL',
         accessorKey: 'price',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.price ?? 0),
       },
       {
         header: 'DISKON',
         accessorKey: 'discount',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.discount ?? 0),
       },
       {
         header: 'TOTAL',
         accessorKey: 'total',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-slate-900">
             {currenciesFormat('idr', item.total ?? 0)}
@@ -255,11 +267,56 @@ export default function TransactionReportTable({
       {
         header: 'STATUS',
         accessorKey: 'is_paid',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => renderPaymentBadge(item.is_paid, item.payment_status),
       },
     ],
     [isPurchase, pagination.currentPage, pagination.perPage, slug],
+  );
+
+  const unitTotals = useMemo(() => {
+    if (reportItem !== 'unit') {
+      return { price: 0, dpp: 0, ppn: 0, counterpartPrice: 0, counterpartDpp: 0, counterpartPpn: 0 };
+    }
+    return (data as TransactionReportRow[]).reduce(
+      (acc, item) => ({
+        price: acc.price + (Number(item.price) || 0),
+        dpp: acc.dpp + (Number(item.dpp) || 0),
+        ppn: acc.ppn + (Number(item.ppn) || 0),
+        counterpartPrice: acc.counterpartPrice + (Number(item.counterpart_price) || 0),
+        counterpartDpp: acc.counterpartDpp + (Number(item.counterpart_dpp) || 0),
+        counterpartPpn: acc.counterpartPpn + (Number(item.counterpart_ppn) || 0),
+      }),
+      { price: 0, dpp: 0, ppn: 0, counterpartPrice: 0, counterpartDpp: 0, counterpartPpn: 0 },
+    );
+  }, [data, reportItem]);
+
+  const unitFooter = (
+    <TableRow className="group border-t border-slate-200 bg-slate-50/70 hover:bg-slate-50/70">
+      <TableCell colSpan={5} className="px-4 py-4 text-right text-sm font-semibold text-slate-900">
+        Grand Total
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right text-sm font-bold text-slate-900">
+        {currenciesFormat('idr', unitTotals.price)}
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right text-sm font-bold text-slate-900">
+        {currenciesFormat('idr', unitTotals.dpp)}
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right text-sm font-bold text-slate-900">
+        {currenciesFormat('idr', unitTotals.ppn)}
+      </TableCell>
+      <TableCell colSpan={2} />
+      <TableCell className="px-4 py-4 text-right text-sm font-bold text-slate-900">
+        {currenciesFormat('idr', unitTotals.counterpartPrice)}
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right text-sm font-bold text-slate-900">
+        {currenciesFormat('idr', unitTotals.counterpartDpp)}
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right text-sm font-bold text-slate-900">
+        {currenciesFormat('idr', unitTotals.counterpartPpn)}
+      </TableCell>
+      <TableCell colSpan={6} />
+    </TableRow>
   );
 
   if (reportItem === 'sparepart') {
@@ -282,6 +339,7 @@ export default function TransactionReportTable({
       data={data as TransactionReportRow[]}
       columns={unitColumns}
       loading={isLoading}
+      footer={unitFooter}
       meta={pagination}
       onPageChange={onPageChange}
       onPerPageChange={onPerPageChange}
