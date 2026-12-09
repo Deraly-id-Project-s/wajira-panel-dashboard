@@ -14,6 +14,10 @@ export interface TransactionReportFilterValues {
   startDate: string | null;
   endDate: string | null;
   personName: string;
+  unitTransactionId: number | null;
+  unitTypeId: number | null;
+  sparepartTransactionId: number | null;
+  sparepartId: number | null;
   machineNumber: string;
   chassisNumber: string;
   minDpp: number | null;
@@ -27,6 +31,10 @@ export const INITIAL_TRANSACTION_REPORT_FILTERS: TransactionReportFilterValues =
   startDate: null,
   endDate: null,
   personName: '',
+  unitTransactionId: null,
+  unitTypeId: null,
+  sparepartTransactionId: null,
+  sparepartId: null,
   machineNumber: '',
   chassisNumber: '',
   minDpp: null,
@@ -84,12 +92,17 @@ export function useTransactionReport(
       };
 
       if (reportItem === 'unit') {
+        params.unit_transaction_id = filters.unitTransactionId || undefined;
+        params.unit_type_id = filters.unitTypeId || undefined;
         params.machine_number = filters.machineNumber.trim() || undefined;
         params.chassis_number = filters.chassisNumber.trim() || undefined;
         params.min_dpp = filters.minDpp !== null && filters.minDpp > 0 ? filters.minDpp : undefined;
         params.max_dpp = filters.maxDpp !== null && filters.maxDpp > 0 ? filters.maxDpp : undefined;
         params.min_ppn = filters.minPpn !== null && filters.minPpn > 0 ? filters.minPpn : undefined;
         params.max_ppn = filters.maxPpn !== null && filters.maxPpn > 0 ? filters.maxPpn : undefined;
+      } else {
+        params.sparepart_transaction_id = filters.sparepartTransactionId || undefined;
+        params.sparepart_id = filters.sparepartId || undefined;
       }
 
       const result =

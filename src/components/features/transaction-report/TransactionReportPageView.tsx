@@ -198,20 +198,6 @@ export default function TransactionReportPageView({ type }: TransactionReportPag
               className="laporan-transaksi-print-content templated-report-print-content"
               style={{ '--report-template-color': templateColor } as CSSProperties}
             >
-              <div className="mb-8 flex flex-col items-center justify-center space-y-1 text-center">
-                <h2 className="text-[13px] font-bold uppercase tracking-wide text-gray-900">
-                  REKAP {isPurchase ? 'PEMBELIAN' : 'PENJUALAN'} {reportItem.toUpperCase()}
-                </h2>
-                <p className="text-[13px] font-bold tracking-wide text-gray-900">
-                  {companyName}
-                </p>
-                <p className="text-[13px] font-semibold text-gray-800 opacity-90">
-                  {filters.startDate && filters.endDate
-                    ? `Periode: ${format(new Date(filters.startDate), 'dd/MM/yyyy')} s.d. ${format(new Date(filters.endDate), 'dd/MM/yyyy')}`
-                    : 'Semua Periode'}
-                </p>
-              </div>
-
               <TransactionReportTable
                 type={type}
                 reportItem={reportItem}

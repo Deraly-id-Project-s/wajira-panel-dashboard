@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 import { Download, Printer, RotateCcw, Search } from 'lucide-react';
@@ -8,10 +9,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MoneyInput } from '@/components/ui/money-input';
 import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
+import { useCompany } from '@/contexts/CompanyContext';
+import { useSpareparts } from '@/hooks/useSparepart';
+import { useTypeUnits } from '@/hooks/useTypeUnit';
 import type { TransactionReportFilterValues } from '@/hooks/useTransactionReport';
 import { getSuppliers } from '@/services/laporan-pembelian.service';
 import { getCustomers } from '@/services/laporan-penjualan.service';
-import type { TransactionReportType } from '@/services/transaction-report.service';
+import {
+  searchSparepartTransactionOptions,
+  searchUnitTransactionOptions,
+  type TransactionReportType,
+} from '@/services/transaction-report.service';
 
 interface TransactionReportFilterProps {
   type: TransactionReportType;
@@ -32,6 +40,7 @@ export default function TransactionReportFilter({
   onPrint,
   onDownload,
 }: TransactionReportFilterProps) {
+  const { companyId } = useCompany();
   const isPurchase = type === 'purchase';
   const personLabel = isPurchase ? 'Supplier' : 'Customer';
 
@@ -41,12 +50,17 @@ export default function TransactionReportFilter({
   const [searchInput, setSearchInput] = useState(filters.search);
   const [machineInput, setMachineInput] = useState(filters.machineNumber);
   const [chassisInput, setChassisInput] = useState(filters.chassisNumber);
+  const [trxSearch, setTrxSearch] = useState('');
 
   useEffect(() => {
     setSearchInput(filters.search);
     setMachineInput(filters.machineNumber);
     setChassisInput(filters.chassisNumber);
   }, [filters.search, filters.machineNumber, filters.chassisNumber]);
+
+  useEffect(() => {
+    setTrxSearch('');
+  }, [reportItem, type]);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +102,42 @@ export default function TransactionReportFilter({
     return () => window.clearTimeout(timer);
   }, [searchInput, machineInput, chassisInput, filters.search, filters.machineNumber, filters.chassisNumber, onApplyFilters]);
 
+  // Simple search queries for Invoice / No. Transaksi
+  const unitTrxQuery = useQuery({
+    queryKey: ['unit-transaction-simple-search', type, companyId ?? '', trxSearch],
+    queryFn: () =>
+      searchUnitTransactionOptions({
+        type,
+        company_id: companyId || undefined,
+        search: trxSearch || undefined,
+        limit: 20,
+      }),
+    enabled: reportItem === 'unit',
+  });
+
+  const sparepartTrxQuery = useQuery({
+    queryKey: ['sparepart-transaction-simple-search', type, companyId ?? '', trxSearch, filters.sparepartId ?? ''],
+    queryFn: () =>
+      searchSparepartTransactionOptions({
+        type,
+        company_id: companyId || undefined,
+        search: trxSearch || undefined,
+        sparepart_id: filters.sparepartId || undefined,
+        limit: 20,
+      }),
+    enabled: reportItem === 'sparepart',
+  });
+
+  const typeUnitsQuery = useTypeUnits({
+    company_id: companyId || undefined,
+  });
+
+  const sparepartsQuery = useSpareparts({
+    company_id: companyId || undefined,
+    perPage: 200,
+    enabled: reportItem === 'sparepart' && Boolean(companyId),
+  });
+
   const dateRange = useMemo<DateRange | undefined>(() => {
     if (!filters.startDate) return undefined;
     const from = new Date(filters.startDate);
@@ -106,6 +156,45 @@ export default function TransactionReportFilter({
         label: person.name,
       })),
     [people],
+  );
+
+  const unitTrxOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      (unitTrxQuery.data ?? []).map((trx) => ({
+        value: String(trx.id),
+        label: trx.code,
+        subtitle: trx.person_name || undefined,
+      })),
+    [unitTrxQuery.data],
+  );
+
+  const sparepartTrxOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      (sparepartTrxQuery.data ?? []).map((trx) => ({
+        value: String(trx.id),
+        label: trx.nota_number ? `${trx.code} (${trx.nota_number})` : trx.code,
+        subtitle: [trx.person_name, trx.sparepart_name].filter(Boolean).join(' • ') || undefined,
+      })),
+    [sparepartTrxQuery.data],
+  );
+
+  const unitTypeOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      (typeUnitsQuery.data?.data ?? []).map((unit) => ({
+        value: String(unit.id),
+        label: unit.code ? `${unit.code} - ${unit.name}` : unit.name,
+        subtitle: [unit.unit_type, unit.unit_model].filter(Boolean).join(' / ') || undefined,
+      })),
+    [typeUnitsQuery.data?.data],
+  );
+
+  const sparepartOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      (sparepartsQuery.data?.data ?? []).map((sp) => ({
+        value: String(sp.id),
+        label: sp.code ? `${sp.code} - ${sp.name}` : sp.name,
+      })),
+    [sparepartsQuery.data?.data],
   );
 
   const handleDateChange = (newRange: DateRange | undefined) => {
@@ -197,9 +286,40 @@ export default function TransactionReportFilter({
         </div>
       </div>
 
-      {/* Baris Filter Spesifik Unit: No. Mesin, No. Rangka, Min/Max DPP, Min/Max PPN */}
-      {reportItem === 'unit' && (
-        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-6">
+      {/* Baris Filter Spesifik Unit: Invoice Unit, Tipe Unit, No. Mesin, No. Rangka, DPP, PPN */}
+      {reportItem === 'unit' ? (
+        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-slate-600">Invoice / No. Transaksi Unit</Label>
+            <SearchableSelect
+              value={filters.unitTransactionId ? String(filters.unitTransactionId) : ''}
+              onChange={(val) => onApplyFilters({ unitTransactionId: val ? Number(val) : null })}
+              options={unitTrxOptions}
+              onSearchChange={setTrxSearch}
+              placeholder="Semua Invoice Unit"
+              searchPlaceholder="Cari kode transaksi / customer..."
+              emptyText="Invoice unit tidak ditemukan."
+              loading={unitTrxQuery.isFetching}
+              allowClear
+              clearLabel="Semua Invoice Unit"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-slate-600">Tipe Unit</Label>
+            <SearchableSelect
+              value={filters.unitTypeId ? String(filters.unitTypeId) : ''}
+              onChange={(val) => onApplyFilters({ unitTypeId: val ? Number(val) : null })}
+              options={unitTypeOptions}
+              placeholder="Semua Tipe Unit"
+              searchPlaceholder="Cari tipe unit..."
+              emptyText="Tipe unit tidak ditemukan."
+              loading={typeUnitsQuery.isLoading}
+              allowClear
+              clearLabel="Semua Tipe Unit"
+            />
+          </div>
+
           <div className="space-y-1.5">
             <Label className="text-xs font-medium text-slate-600">No. Mesin</Label>
             <Input
@@ -261,6 +381,39 @@ export default function TransactionReportFilter({
               onChangeValue={(val) => onApplyFilters({ maxPpn: val > 0 ? val : null })}
               placeholder="0"
               className="h-9 bg-white text-xs"
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-slate-600">Invoice / No. Transaksi Sparepart</Label>
+            <SearchableSelect
+              value={filters.sparepartTransactionId ? String(filters.sparepartTransactionId) : ''}
+              onChange={(val) => onApplyFilters({ sparepartTransactionId: val ? Number(val) : null })}
+              options={sparepartTrxOptions}
+              onSearchChange={setTrxSearch}
+              placeholder="Semua Invoice Sparepart"
+              searchPlaceholder="Cari kode / no. nota..."
+              emptyText="Invoice sparepart tidak ditemukan."
+              loading={sparepartTrxQuery.isFetching}
+              allowClear
+              clearLabel="Semua Invoice Sparepart"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-slate-600">Sparepart</Label>
+            <SearchableSelect
+              value={filters.sparepartId ? String(filters.sparepartId) : ''}
+              onChange={(val) => onApplyFilters({ sparepartId: val ? Number(val) : null })}
+              options={sparepartOptions}
+              placeholder="Semua Sparepart"
+              searchPlaceholder="Cari kode atau nama sparepart..."
+              emptyText="Sparepart tidak ditemukan."
+              loading={sparepartsQuery.isLoading}
+              allowClear
+              clearLabel="Semua Sparepart"
             />
           </div>
         </div>
