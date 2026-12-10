@@ -690,7 +690,7 @@ export default function LaporanNeracaPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [transactionFilter, setTransactionFilter] = useState<'accounts' | 'account_with_transactions'>('accounts');
-  const [withNominal, setWithNominal] = useState<boolean>(false);
+  const [withNominal, setWithNominal] = useState<boolean>(true);
   const [isExporting, setIsExporting] = useState(false);
 
   // Template query for available configured years
@@ -1364,18 +1364,6 @@ export default function LaporanNeracaPage() {
             </Select>
           </div>
 
-          <div className="w-full sm:w-[210px]">
-            <Select value={transactionFilter} onValueChange={(val) => setTransactionFilter(val as any)}>
-              <SelectTrigger className="h-9 w-full bg-white">
-                <SelectValue placeholder="Filter Transaksi" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="accounts">Semua Akun (Default)</SelectItem>
-                <SelectItem value="account_with_transactions">Hanya Akun Bertransaksi</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
           <SearchInput
             searchValue={searchInput}
             onSearchChange={setSearchInput}
@@ -1406,10 +1394,10 @@ export default function LaporanNeracaPage() {
               setSelectedMonth('all');
               setSelectedYear('all');
               setTransactionFilter('accounts');
-              setWithNominal(false);
+              setWithNominal(true);
               setSearchInput('');
             }}
-            disabled={selectedMonth === 'all' && selectedYear === 'all' && transactionFilter === 'accounts' && !withNominal && !searchInput}
+            disabled={selectedMonth === 'all' && selectedYear === 'all' && transactionFilter === 'accounts' && withNominal && !searchInput}
           >
             <RotateCcw className="mr-2 h-4 w-4" />
             Reset

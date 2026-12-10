@@ -418,7 +418,7 @@ export default function LaporanLabaRugiPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
-  const [withNominal, setWithNominal] = useState<boolean>(false);
+  const [withNominal, setWithNominal] = useState<boolean>(true);
 
   // Load template query to obtain configured template years
   const templateQuery = useProfitLossTemplate(
@@ -816,9 +816,9 @@ export default function LaporanLabaRugiPage() {
             onClick={() => {
               setSelectedMonth('all');
               setSelectedYear('all');
-              setWithNominal(false);
+              setWithNominal(true);
             }}
-            disabled={selectedMonth === 'all' && selectedYear === 'all' && !withNominal}
+            disabled={selectedMonth === 'all' && selectedYear === 'all' && withNominal}
           >
             <RotateCcw className="mr-2 h-4 w-4" />
             Reset
