@@ -42,7 +42,7 @@ const createSchema = (type: 'purchase' | 'sales') =>
       .refine((value) => value > 0, 'Perlengkapan wajib diisi'),
     qty: z.coerce.number().min(1, 'Minimal kuantitas adalah 1'),
     price: z.coerce.number().min(0, 'Harga tidak valid'),
-    discount: z.coerce.number().min(0, 'Diskon minimal 0%').max(100, 'Diskon maksimal 100%').default(0),
+    discount: z.coerce.number().min(0, 'Diskon minimal 0').default(0),
     transaction_date: z.string().min(1, 'Tanggal transaksi wajib diisi'),
     nota_number: z.string().optional().nullable(),
     billing_type: z.enum(['cash', 'transfer', 'credit']).default('cash'),
@@ -147,7 +147,7 @@ export default function VehicleEquipmentTransactionForm({
   const price = Number(form.watch('price') || 0);
   const discount = Number(form.watch('discount') || 0);
   const bruto = qty * price;
-  const netto = Math.max(0, bruto - bruto * (discount / 100));
+  const netto = Math.max(0, bruto - discount);
 
   const handlePersonSelect = (person: Supplier | Customer) => {
     form.setValue('person_id', Number(person.id), { shouldDirty: true, shouldValidate: true });
@@ -336,15 +336,12 @@ export default function VehicleEquipmentTransactionForm({
               name="discount"
               render={({ field }) => (
                 <FormItem className="min-w-0">
-                  <FormLabel className="text-sm font-medium">Diskon (%)</FormLabel>
+                  <FormLabel className="text-sm font-medium">Diskon (Rp)</FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="0.01"
-                      value={field.value ?? 0}
-                      onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+                    <MoneyInput
+                      name={field.name}
+                      value={Number(field.value) || 0}
+                      onChangeValue={field.onChange}
                       disabled={readOnly}
                     />
                   </FormControl>

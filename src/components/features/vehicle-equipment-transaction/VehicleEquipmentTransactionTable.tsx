@@ -51,18 +51,21 @@ export default function VehicleEquipmentTransactionTable({
     {
       header: 'Kode Transaksi',
       accessorKey: 'code',
+      alignment: 'left',
       sortable: true,
-      cell: (item) => <CopyBox text={item.code || '-'} />,
+      cell: (item) => <CopyBox text={item.code || '-'} href={`/dashboard/${slug}/transaksi/${baseRoute}/${item.id}`} />,
     },
     {
       header: 'Tanggal',
       accessorKey: 'transaction_date',
+      alignment: 'left',
       sortable: true,
       cell: (item) => formatDate(item.transaction_date || item.created_at || '') || '-',
     },
     {
       header: partyLabel,
       accessorKey: 'person.name',
+      alignment: 'left',
       sortable: true,
       cell: (item) => (
         <ReferenceLink href={`/dashboard/${slug}/master/${partyMaster}?search=${encodeURIComponent(getPartyName(item))}`}>
@@ -74,6 +77,7 @@ export default function VehicleEquipmentTransactionTable({
       header: 'Perlengkapan',
       accessorKey: 'vehicle_equipment.name',
       sortable: true,
+      alignment: 'left',
       cell: (item) => (
         <ReferenceLink href={`/dashboard/${slug}/master/vehicle-equipment?search=${encodeURIComponent(getEquipmentName(item))}`}>
           {getEquipmentName(item) === String(item.vehicle_equipment_id) ? `Perlengkapan #${item.vehicle_equipment_id}` : getEquipmentName(item)}
@@ -83,21 +87,21 @@ export default function VehicleEquipmentTransactionTable({
     {
       header: 'Qty',
       accessorKey: 'qty',
-      alignment: 'center',
+      alignment: 'left',
       sortable: true,
       cell: (item) => item.qty || 0,
     },
     {
       header: 'Netto Total',
       accessorKey: 'transaction_netto_total',
-      alignment: 'right',
+      alignment: 'left',
       sortable: true,
       cell: (item) => currenciesFormat('idr', item.transaction_netto_total ?? ((item.qty || 0) * (item.price || 0))),
     },
     {
       header: 'Sisa Pembayaran',
       accessorKey: 'billing_summary.remaining_payment',
-      alignment: 'right',
+      alignment: 'left',
       sortable: true,
       cell: (item) => {
         const remaining = Number(item.billing_summary?.remaining_payment ?? item.goods_transaction_billing?.is_remaining_payment ?? 0);
@@ -107,7 +111,7 @@ export default function VehicleEquipmentTransactionTable({
     {
       header: 'Status',
       accessorKey: 'billing_summary.is_paid',
-      alignment: 'center',
+      alignment: 'left',
       sortable: true,
       cell: (item) => {
         const isPaid = Boolean(item.goods_transaction_billing?.is_paid ?? item.billing_summary?.is_paid);
@@ -127,7 +131,7 @@ export default function VehicleEquipmentTransactionTable({
     {
       header: 'Warehouse',
       accessorKey: 'has_warehouse_activity',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => (
         <Badge
           variant="outline"
@@ -142,7 +146,7 @@ export default function VehicleEquipmentTransactionTable({
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>
