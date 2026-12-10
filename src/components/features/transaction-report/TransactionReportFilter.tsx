@@ -51,6 +51,8 @@ export default function TransactionReportFilter({
   const [machineInput, setMachineInput] = useState(filters.machineNumber);
   const [chassisInput, setChassisInput] = useState(filters.chassisNumber);
   const [trxSearch, setTrxSearch] = useState('');
+  const [unitTypeSearch, setUnitTypeSearch] = useState('');
+  const [sparepartSearch, setSparepartSearch] = useState('');
 
   useEffect(() => {
     setSearchInput(filters.search);
@@ -60,6 +62,8 @@ export default function TransactionReportFilter({
 
   useEffect(() => {
     setTrxSearch('');
+    setUnitTypeSearch('');
+    setSparepartSearch('');
   }, [reportItem, type]);
 
   useEffect(() => {
@@ -130,11 +134,15 @@ export default function TransactionReportFilter({
 
   const typeUnitsQuery = useTypeUnits({
     company_id: companyId || undefined,
+    search: unitTypeSearch || undefined,
+    per_page: 50,
+    enabled: reportItem === 'unit',
   });
 
   const sparepartsQuery = useSpareparts({
     company_id: companyId || undefined,
-    perPage: 200,
+    search: sparepartSearch || undefined,
+    perPage: 50,
     enabled: reportItem === 'sparepart' && Boolean(companyId),
   });
 
@@ -311,10 +319,11 @@ export default function TransactionReportFilter({
               value={filters.unitTypeId ? String(filters.unitTypeId) : ''}
               onChange={(val) => onApplyFilters({ unitTypeId: val ? Number(val) : null })}
               options={unitTypeOptions}
+              onSearchChange={setUnitTypeSearch}
               placeholder="Semua Tipe Unit"
-              searchPlaceholder="Cari tipe unit..."
+              searchPlaceholder="Cari kode atau nama tipe unit..."
               emptyText="Tipe unit tidak ditemukan."
-              loading={typeUnitsQuery.isLoading}
+              loading={typeUnitsQuery.isFetching}
               allowClear
               clearLabel="Semua Tipe Unit"
             />
@@ -408,10 +417,11 @@ export default function TransactionReportFilter({
               value={filters.sparepartId ? String(filters.sparepartId) : ''}
               onChange={(val) => onApplyFilters({ sparepartId: val ? Number(val) : null })}
               options={sparepartOptions}
+              onSearchChange={setSparepartSearch}
               placeholder="Semua Sparepart"
               searchPlaceholder="Cari kode atau nama sparepart..."
               emptyText="Sparepart tidak ditemukan."
-              loading={sparepartsQuery.isLoading}
+              loading={sparepartsQuery.isFetching}
               allowClear
               clearLabel="Semua Sparepart"
             />
