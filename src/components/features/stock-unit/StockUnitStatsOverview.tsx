@@ -81,11 +81,41 @@ export function StockUnitStatsOverview({
   const summaryItems = useMemo<WarehouseSummaryItem[]>(() => {
     const s = data?.summary;
     return [
-      { label: 'Total Unit', value: s?.total_units ?? 0, icon: Boxes, tone: 'bg-blue-50 text-blue-700 border-blue-200/70' },
-      { label: 'Tersedia (Available)', value: s?.total_available ?? 0, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-700 border-emerald-200/70' },
-      { label: 'Direservasi', value: s?.total_reserved ?? 0, icon: Clock, tone: 'bg-indigo-50 text-indigo-700 border-indigo-200/70' },
-      { label: 'Forecast', value: s?.total_forecast ?? 0, icon: Sparkles, tone: 'bg-amber-50 text-amber-700 border-amber-200/70' },
-      { label: 'Terjual (Sold)', value: s?.total_sold ?? 0, icon: ShoppingBag, tone: 'bg-rose-50 text-rose-700 border-rose-200/70' },
+      {
+        label: 'Total Unit',
+        value: s?.total_units ?? 0,
+        icon: Boxes,
+        tone: 'bg-blue-50 text-blue-700 border-blue-200/70',
+        tooltip: 'Total keseluruhan unit kendaraan yang tercatat di sistem.',
+      },
+      {
+        label: 'Tersedia (Available)',
+        value: s?.total_available ?? 0,
+        icon: CheckCircle2,
+        tone: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+        tooltip: 'Unit yang tersedia di gudang dan siap dijual, tidak termasuk unit yang sedang direservasi atau dalam proses order invoice.',
+      },
+      {
+        label: 'Direservasi',
+        value: s?.total_reserved ?? 0,
+        icon: Clock,
+        tone: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+        tooltip: 'Unit yang sedang direservasi atau tergabung pada invoice pembelian/penjualan aktif sehingga berstatus tidak tersedia.',
+      },
+      {
+        label: 'Forecast',
+        value: s?.total_forecast ?? 0,
+        icon: Sparkles,
+        tone: 'bg-amber-50 text-amber-700 border-amber-200/70',
+        tooltip: 'Perkiraan stok unit yang belum dihitung sebagai stok tersedia karena masih dalam proses reservasi atau penyelesaian invoice.',
+      },
+      {
+        label: 'Terjual (Sold)',
+        value: s?.total_sold ?? 0,
+        icon: ShoppingBag,
+        tone: 'bg-rose-50 text-rose-700 border-rose-200/70',
+        tooltip: 'Unit yang telah berhasil terjual dan tidak lagi tersedia di gudang.',
+      },
     ];
   }, [data?.summary]);
 
