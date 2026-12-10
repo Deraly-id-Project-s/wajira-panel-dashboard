@@ -8,12 +8,17 @@ const TYPE_UNIT_ITEM_KEY = 'type-unit';
 export function useTypeUnits(params?: {
   in_stock?: boolean | string;
   company_id?: number | string;
+  search?: string;
+  per_page?: number;
   sort_by?: string;
   sort_order?: string;
+  enabled?: boolean;
 }) {
+  const { enabled = true, ...restParams } = params ?? {};
   return useQuery({
-    queryKey: [TYPE_UNIT_LIST_KEY, params],
-    queryFn: () => getTypeUnits(params),
+    queryKey: [TYPE_UNIT_LIST_KEY, restParams],
+    queryFn: () => getTypeUnits(restParams),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }

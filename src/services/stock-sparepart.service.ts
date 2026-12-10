@@ -60,6 +60,7 @@ type PaginatedStockSparepartResponse = LaravelApiResponse<{
 export const getStockSpareparts = async (
   companyId: number | string,
   params: PaginationParams & {
+    sparepart_id?: number | string;
     stock_state?: string;
     activity_type?: string;
     in_stock?: boolean | string;
@@ -72,6 +73,7 @@ export const getStockSpareparts = async (
     page: params.page,
     per_page: params.perPage,
     search: params.search,
+    sparepart_id: params.sparepart_id,
     stock_state: params.stock_state,
     activity_type: params.activity_type,
     specified: params.specified,
@@ -105,6 +107,7 @@ export const buildStockSparepartFilterQuery = (
 ): Record<string, unknown> => {
   const queryParams: Record<string, unknown> = {
     search: params.search?.trim() ? params.search.trim() : undefined,
+    sparepart_id: params.sparepart_id,
     stock_state: params.stock_state,
     activity_type: params.activity_type,
     specified: params.specified,

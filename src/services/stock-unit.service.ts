@@ -97,6 +97,7 @@ export const getStockUnits = async (
     specified?: string;
     activity_type?: string;
     unit_transaction_item_id?: number | string;
+    unit_type_id?: number | string;
     unit_type_brand_id?: number | string;
   },
 ) => {
@@ -112,6 +113,7 @@ export const getStockUnits = async (
     specified: params.specified,
     activity_type: params.activity_type,
     unit_transaction_item_id: params.unit_transaction_item_id,
+    unit_type_id: params.unit_type_id,
     unit_type_brand_id: params.unit_type_brand_id,
   };
 
@@ -155,6 +157,7 @@ export interface ExportStockUnitParams {
   chassis_number?: string;
   unit_transaction_item_id?: number | string;
   unit_transaction_id?: number | string;
+  unit_type_id?: number | string;
   unit_type_brand_id?: number | string;
   specified?: string;
   activity_type?: string;
@@ -180,6 +183,7 @@ export const exportStockUnits = async (
     chassis_number: params.chassis_number,
     unit_transaction_item_id: params.unit_transaction_item_id,
     unit_transaction_id: params.unit_transaction_id,
+    unit_type_id: params.unit_type_id,
     unit_type_brand_id: params.unit_type_brand_id,
     specified: params.specified,
     activity_type: params.activity_type,
@@ -229,6 +233,7 @@ export const buildStockUnitFilterQuery = (params: StockUnitFilterParams = {}): R
     unit_transaction_id: params.unit_transaction_id,
     unit_transaction_item_id: params.unit_transaction_item_id,
     warehouse_sub_block_id: params.warehouse_sub_block_id,
+    unit_type_id: params.unit_type_id,
     unit_type_brand_id: params.unit_type_brand_id,
     brand_id: params.brand_id,
     in_stock: params.in_stock,

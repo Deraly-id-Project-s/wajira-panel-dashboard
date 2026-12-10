@@ -14,16 +14,16 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchPagination } from '@/components/ui/search-pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
 import { useCompany } from '@/contexts/CompanyContext';
+import { useSpareparts } from '@/hooks/useSparepart';
 import { useStockSpareparts } from '@/hooks/useStockSparepart';
 import { useQueryParamsTable } from '@/hooks/useQueryParamsTable';
 
 const defaultFilterDraft: StockSparepartFilterDraft = {
   perPage: '25',
   stockState: 'all',
-  activityType: 'all',
   inStock: 'all',
-  specified: 'all',
 };
 
 export default function StockSparepartPage() {
@@ -34,29 +34,39 @@ export default function StockSparepartPage() {
 
   const [stockState, setStockState] = useState<string>();
   const [inStock, setInStock] = useState<boolean>();
-  const [activityType, setActivityType] = useState<string>();
-  const [specified, setSpecified] = useState<string>();
+  const [sparepartId, setSparepartId] = useState<string>();
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [filterDraft, setFilterDraft] = useState<StockSparepartFilterDraft>(defaultFilterDraft);
+
+  const { data: sparepartsData, isLoading: isSparepartsLoading } = useSpareparts({
+    company_id: companyId || undefined,
+    perPage: 200,
+    enabled: Boolean(companyId),
+  });
+  const sparepartOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      (sparepartsData?.data ?? []).map((sp) => ({
+        value: String(sp.id),
+        label: sp.code ? `${sp.code} - ${sp.name}` : sp.name,
+      })),
+    [sparepartsData?.data],
+  );
 
   useEffect(() => {
     if (!isFilterModalOpen) return;
     setFilterDraft({
       perPage: String(perPage),
       stockState: stockState ?? 'all',
-      activityType: activityType ?? 'all',
       inStock: inStock === undefined ? 'all' : String(inStock),
-      specified: specified ?? 'all',
     });
-  }, [activityType, inStock, isFilterModalOpen, perPage, specified, stockState]);
+  }, [inStock, isFilterModalOpen, perPage, stockState]);
 
   const filterParams = useMemo(() => ({
     search,
+    sparepart_id: sparepartId,
     stock_state: stockState,
     in_stock: inStock,
-    activity_type: activityType,
-    specified,
-  }), [activityType, inStock, search, specified, stockState]);
+  }), [inStock, search, sparepartId, stockState]);
 
   const params = useMemo(() => ({
     page,
@@ -66,15 +76,13 @@ export default function StockSparepartPage() {
 
   const { data, isLoading, isError, isFetching } = useStockSpareparts(companyId, params);
 
-  const activeFilterCount = [stockState, inStock === undefined ? undefined : inStock, activityType, specified]
+  const activeFilterCount = [stockState, inStock === undefined ? undefined : inStock, sparepartId]
     .filter((value) => value !== undefined).length;
 
   const applyFilters = () => {
     setPerPage(Number(filterDraft.perPage));
     setStockState(filterDraft.stockState === 'all' ? undefined : filterDraft.stockState);
-    setActivityType(filterDraft.activityType === 'all' ? undefined : filterDraft.activityType);
     setInStock(filterDraft.inStock === 'all' ? undefined : filterDraft.inStock === 'true');
-    setSpecified(filterDraft.specified === 'all' ? undefined : filterDraft.specified);
     setPage(1);
     setIsFilterModalOpen(false);
   };
@@ -83,9 +91,8 @@ export default function StockSparepartPage() {
     setFilterDraft(defaultFilterDraft);
     setPerPage(25);
     setStockState(undefined);
-    setActivityType(undefined);
     setInStock(undefined);
-    setSpecified(undefined);
+    setSparepartId(undefined);
     setPage(1);
     setIsFilterModalOpen(false);
   };
@@ -121,6 +128,23 @@ export default function StockSparepartPage() {
 
   const filters = (
     <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
+      <div className="w-full sm:w-[220px]">
+        <SearchableSelect
+          value={sparepartId ?? ''}
+          onChange={(val) => {
+            setSparepartId(val || undefined);
+            setPage(1);
+          }}
+          options={sparepartOptions}
+          placeholder="Semua Sparepart"
+          searchPlaceholder="Cari sparepart..."
+          emptyText="Sparepart tidak ditemukan"
+          allowClear
+          clearLabel="Semua Sparepart"
+          loading={isSparepartsLoading}
+          className="h-10 border-slate-300 bg-white shadow-sm"
+        />
+      </div>
       <Select
         value={inStock === undefined ? 'all' : String(inStock)}
         onValueChange={(value) => {

@@ -13,9 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 export interface StockSparepartFilterDraft {
   perPage: string;
   stockState: string;
-  activityType: string;
   inStock: string;
-  specified: string;
 }
 
 interface StockSparepartFilterDialogProps {
@@ -80,7 +78,7 @@ export default function StockSparepartFilterDialog({
             </Select>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="sparepart-stock-state">Kondisi Stok</Label>
             <Select value={value.stockState} onValueChange={(next) => update('stockState', next)}>
               <SelectTrigger id="sparepart-stock-state" className={selectClassName}>
@@ -91,33 +89,6 @@ export default function StockSparepartFilterDialog({
                 <SelectItem value="draft">Draft</SelectItem>
                 <SelectItem value="process">Proses</SelectItem>
                 <SelectItem value="done">Selesai</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="sparepart-activity">Tipe Aktivitas</Label>
-            <Select value={value.activityType} onValueChange={(next) => update('activityType', next)}>
-              <SelectTrigger id="sparepart-activity" className={selectClassName}>
-                <SelectValue placeholder="Tipe aktivitas" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua aktivitas</SelectItem>
-                <SelectItem value="receipt">Penerimaan</SelectItem>
-                <SelectItem value="issue">Pengeluaran</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor="sparepart-outstanding">Spesifikasi Outstanding</Label>
-            <Select value={value.specified} onValueChange={(next) => update('specified', next)}>
-              <SelectTrigger id="sparepart-outstanding" className={selectClassName}>
-                <SelectValue placeholder="Pilih spesifikasi" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua data</SelectItem>
-                <SelectItem value="sales_outstanding">Sales outstanding</SelectItem>
               </SelectContent>
             </Select>
           </div>

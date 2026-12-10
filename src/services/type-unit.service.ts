@@ -123,6 +123,8 @@ const normalizeList = (
 export const getTypeUnits = async (params?: {
   in_stock?: boolean | string;
   company_id?: number | string;
+  search?: string;
+  per_page?: number;
   sort_by?: string;
   sort_order?: string;
 }): Promise<TypeUnitListResponse> => {
@@ -132,6 +134,8 @@ export const getTypeUnits = async (params?: {
       sort_order: params?.sort_order || 'desc',
       in_stock: params?.in_stock,
       company_id: params?.company_id,
+      search: params?.search && params.search.trim() !== '' ? params.search.trim() : undefined,
+      per_page: params?.per_page,
     },
   });
   const data = ensureSuccess(response.data);

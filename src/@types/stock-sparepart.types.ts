@@ -7,6 +7,7 @@ import type {
 } from './stock-unit.types';
 
 export interface StockSparepartFilterParams {
+  sparepart_id?: number | string;
   stock_state?: string;
   activity_type?: string;
   in_stock?: boolean | string;

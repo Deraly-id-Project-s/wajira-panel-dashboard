@@ -57,6 +57,7 @@ export interface StockUnitFilterParams {
   unit_transaction_id?: number | string;
   unit_transaction_item_id?: number | string;
   warehouse_sub_block_id?: number | string;
+  unit_type_id?: number | string;
   unit_type_brand_id?: number | string;
   brand_id?: number | string;
 }

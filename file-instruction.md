@@ -117,7 +117,7 @@ Dokumen ini wajib dibaca terlebih dahulu oleh AI MVC sebelum menerapkan fitur ba
 Komponen `SearchableSelect` (`src/components/ui/searchable-select.tsx`) adalah standar tunggal untuk seluruh kontrol dropdown/select yang mengonsumsi data dari API backend (misalnya: Merk/Brand, Customer, Supplier, Akun/Kas, Sub Blok Gudang, dsb).
 
 ### 1. Aturan Penggunaan
-- **Wajib untuk API**: Setiap pemilihan opsi yang datanya berasal dari query/mutasi backend (misal via React Query, Axios, atau Service) **harus** memakai `SearchableSelect`.
+- **Wajib untuk API & Master Data**: Setiap pemilihan opsi yang datanya berasal dari query/mutasi backend atau Master Data (seperti Tipe Unit, Sparepart, Merk, Supplier, Customer, Gudang, Akun, dll.) **harus** memakai `SearchableSelect` (`src/components/ui/searchable-select.tsx`). **DILARANG** menggunakan input ID mentah (`type="number"`) atau `Select` biasa untuk memilih data master/relasi.
 - **Select Biasa Hanya untuk Data Statis**: Komponen `Select` (`src/components/ui/select.tsx`) hanya boleh digunakan untuk opsi tetap/hardcoded yang jumlahnya sedikit dan tidak berubah (misal: per_page `[10, 25, 50]`, filter boolean `[Semua, Ya, Tidak]`, atau enum status statis).
 - **Hindari Boilerplate Code**: Mapping data dari service/hook API ke bentuk option `[{ value: string, label: string, subtitle?: string }]` cukup menggunakan `useMemo`.
 

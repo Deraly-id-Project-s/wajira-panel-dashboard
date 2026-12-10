@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { InitStockImportDialog } from '@/components/features/stock-unit/InitStockImportDialog';
 import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
 import { useBrands } from '@/hooks/useBrand';
+import { useTypeUnits } from '@/hooks/useTypeUnit';
 import type { Brand } from '@/@types/brand.types';
 
 export default function StockUnitPage() {
@@ -51,25 +52,21 @@ export default function StockUnitPage() {
   // Primary Query Parameters
   const [stockState, setStockState] = useState<StockStatus | undefined>(undefined);
   const [inStock, setInStock] = useState<boolean | undefined>(undefined);
-  const [activityType, setActivityType] = useState<string | undefined>(undefined);
-  const [unitTransactionItemId, setUnitTransactionItemId] = useState<string | undefined>(undefined);
+  const [unitTypeId, setUnitTypeId] = useState<string | undefined>(undefined);
   const [machineNumber, setMachineNumber] = useState<string | undefined>(undefined);
   const [chassisNumber, setChassisNumber] = useState<string | undefined>(undefined);
   const [color, setColor] = useState<string | undefined>(undefined);
-  const [specified, setSpecified] = useState<string | undefined>(undefined);
   const [unitTypeBrandId, setUnitTypeBrandId] = useState<string | undefined>(undefined);
 
   // Modal Dialog states
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [tempPerPage, setTempPerPage] = useState('25');
   const [tempStockState, setTempStockState] = useState<string>('all');
-  const [tempActivityType, setTempActivityType] = useState<string>('all');
   const [tempInStock, setTempInStock] = useState<string>('all');
-  const [tempUnitTransactionItemId, setTempUnitTransactionItemId] = useState('');
+  const [tempUnitTypeId, setTempUnitTypeId] = useState<string>('');
   const [tempMachineNumber, setTempMachineNumber] = useState('');
   const [tempChassisNumber, setTempChassisNumber] = useState('');
   const [tempColor, setTempColor] = useState('');
-  const [tempSpecified, setTempSpecified] = useState<string>('all');
   const [tempUnitTypeBrandId, setTempUnitTypeBrandId] = useState<string>('');
 
   const { data: brandsData, isLoading: isBrandsLoading } = useBrands({ perPage: 100 });
@@ -81,32 +78,41 @@ export default function StockUnitPage() {
     }));
   }, [brandsData]);
 
+  const { data: typeUnitsData, isLoading: isTypeUnitsLoading } = useTypeUnits({
+    company_id: companyId || undefined,
+  });
+  const unitTypeOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      (typeUnitsData?.data ?? []).map((u) => ({
+        value: String(u.id),
+        label: u.code ? `${u.code} - ${u.name}` : u.name,
+        subtitle: [u.unitType, u.unitModel].filter(Boolean).join(' / ') || undefined,
+      })),
+    [typeUnitsData?.data],
+  );
+
   // Sync temp states when modal opens
   useEffect(() => {
     if (isFilterModalOpen) {
       setTempPerPage(String(perPage));
       setTempStockState(stockState || 'all');
-      setTempActivityType(activityType || 'all');
       setTempInStock(inStock === undefined ? 'all' : String(inStock));
-      setTempUnitTransactionItemId(unitTransactionItemId || '');
+      setTempUnitTypeId(unitTypeId || '');
       setTempMachineNumber(machineNumber || '');
       setTempChassisNumber(chassisNumber || '');
       setTempColor(color || '');
-      setTempSpecified(specified || 'all');
       setTempUnitTypeBrandId(unitTypeBrandId || '');
     }
-  }, [isFilterModalOpen, perPage, stockState, activityType, inStock, unitTransactionItemId, machineNumber, chassisNumber, color, specified, unitTypeBrandId]);
+  }, [isFilterModalOpen, perPage, stockState, inStock, unitTypeId, machineNumber, chassisNumber, color, unitTypeBrandId]);
 
   const handleApplyFilters = () => {
     setPerPage(Number(tempPerPage));
     setStockState(tempStockState === 'all' ? undefined : (tempStockState as StockStatus));
-    setActivityType(tempActivityType === 'all' ? undefined : tempActivityType);
     setInStock(tempInStock === 'all' ? undefined : tempInStock === 'true');
-    setUnitTransactionItemId(tempUnitTransactionItemId || undefined);
+    setUnitTypeId(tempUnitTypeId && tempUnitTypeId !== 'all' ? tempUnitTypeId : undefined);
     setMachineNumber(tempMachineNumber || undefined);
     setChassisNumber(tempChassisNumber || undefined);
     setColor(tempColor || undefined);
-    setSpecified(tempSpecified === 'all' ? undefined : tempSpecified);
     setUnitTypeBrandId(tempUnitTypeBrandId && tempUnitTypeBrandId !== 'all' ? tempUnitTypeBrandId : undefined);
     setPage(1);
     setIsFilterModalOpen(false);
@@ -115,25 +121,21 @@ export default function StockUnitPage() {
   const handleResetFilters = () => {
     setTempPerPage('25');
     setTempStockState('all');
-    setTempActivityType('all');
     setTempInStock('all');
-    setTempUnitTransactionItemId('');
+    setTempUnitTypeId('');
     setTempMachineNumber('');
     setTempChassisNumber('');
     setTempColor('');
-    setTempSpecified('all');
     setTempUnitTypeBrandId('');
 
     // Clear primary state
     setPerPage(25);
     setStockState(undefined);
-    setActivityType(undefined);
     setInStock(undefined);
-    setUnitTransactionItemId(undefined);
+    setUnitTypeId(undefined);
     setMachineNumber(undefined);
     setChassisNumber(undefined);
     setColor(undefined);
-    setSpecified(undefined);
     setUnitTypeBrandId(undefined);
     setPage(1);
     setIsFilterModalOpen(false);
@@ -143,14 +145,12 @@ export default function StockUnitPage() {
     search,
     stock_state: stockState,
     in_stock: inStock,
-    activity_type: activityType,
-    unit_transaction_item_id: unitTransactionItemId,
+    unit_type_id: unitTypeId,
     machine_number: machineNumber,
     chassis_number: chassisNumber,
     color: color,
-    specified: specified,
     unit_type_brand_id: unitTypeBrandId,
-  }), [search, stockState, inStock, activityType, unitTransactionItemId, machineNumber, chassisNumber, color, specified, unitTypeBrandId]);
+  }), [search, stockState, inStock, unitTypeId, machineNumber, chassisNumber, color, unitTypeBrandId]);
 
   const params = useMemo(() => ({
     page,
@@ -175,12 +175,10 @@ export default function StockUnitPage() {
         search: (searchInput.trim() || search) || undefined,
         in_stock: inStock === undefined ? 'all' : inStock ? 'true' : 'false',
         stock_state: stockState,
-        activity_type: activityType,
-        unit_transaction_item_id: unitTransactionItemId,
+        unit_type_id: unitTypeId,
         machine_number: machineNumber,
         chassis_number: chassisNumber,
         color: color,
-        specified: specified,
         unit_type_brand_id: unitTypeBrandId,
       });
       toast.success('Data stok unit berhasil diexport');
@@ -210,6 +208,23 @@ export default function StockUnitPage() {
           <SelectItem value="false">Tidak Tersedia</SelectItem>
         </SelectContent>
       </Select>
+      <div className="w-full md:w-[220px]">
+        <SearchableSelect
+          value={unitTypeId ?? ''}
+          onChange={(val) => {
+            setUnitTypeId(val || undefined);
+            setPage(1);
+          }}
+          options={unitTypeOptions}
+          placeholder="Semua Tipe Unit"
+          searchPlaceholder="Cari tipe unit..."
+          emptyText="Tipe unit tidak ditemukan"
+          allowClear
+          clearLabel="Semua Tipe Unit"
+          loading={isTypeUnitsLoading}
+          className="h-10 border-gray-300 bg-white text-gray-900 rounded-md"
+        />
+      </div>
       <StockUnitFilterDropdown
         className="w-full md:w-[160px]"
         active={(stockState as StockStatus) ?? 'all'}
@@ -326,41 +341,41 @@ export default function StockUnitPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Status Kondisi (Kondisi Stok)</label>
-                <Select value={tempStockState} onValueChange={setTempStockState}>
-                  <SelectTrigger className="w-full h-10 border-gray-300 bg-white text-gray-900 rounded-md">
-                    <SelectValue placeholder="Status Kondisi" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Semua Status</SelectItem>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="process">Proses</SelectItem>
-                    <SelectItem value="done">Selesai / Normal</SelectItem>
-                    <SelectItem value="minor_damage">Minor Damage</SelectItem>
-                    <SelectItem value="major_damage">Major Damage</SelectItem>
-                    <SelectItem value="returned">Retur Beli</SelectItem>
-                    <SelectItem value="refunded">Refund Jual</SelectItem>
-                    <SelectItem value="lost">Lost</SelectItem>
-                    <SelectItem value="in_repair">In Repair</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">Status Kondisi (Kondisi Stok)</label>
+              <Select value={tempStockState} onValueChange={setTempStockState}>
+                <SelectTrigger className="w-full h-10 border-gray-300 bg-white text-gray-900 rounded-md">
+                  <SelectValue placeholder="Status Kondisi" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Status</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="process">Proses</SelectItem>
+                  <SelectItem value="done">Selesai / Normal</SelectItem>
+                  <SelectItem value="minor_damage">Minor Damage</SelectItem>
+                  <SelectItem value="major_damage">Major Damage</SelectItem>
+                  <SelectItem value="returned">Retur Beli</SelectItem>
+                  <SelectItem value="refunded">Refund Jual</SelectItem>
+                  <SelectItem value="lost">Lost</SelectItem>
+                  <SelectItem value="in_repair">In Repair</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Tipe Aktivitas</label>
-                <Select value={tempActivityType} onValueChange={setTempActivityType}>
-                  <SelectTrigger className="w-full h-10 border-gray-300 bg-white text-gray-900 rounded-md">
-                    <SelectValue placeholder="Tipe Aktivitas" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Semua</SelectItem>
-                    <SelectItem value="receipt">Receipt (Penerimaan)</SelectItem>
-                    <SelectItem value="issue">Issue (Pengeluaran)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">Tipe Unit</label>
+              <SearchableSelect
+                value={tempUnitTypeId}
+                onChange={(val) => setTempUnitTypeId(val)}
+                options={unitTypeOptions}
+                placeholder="Pilih tipe unit"
+                searchPlaceholder="Cari tipe unit..."
+                emptyText="Tipe unit tidak ditemukan"
+                allowClear={true}
+                clearLabel="-- Semua Tipe Unit --"
+                loading={isTypeUnitsLoading}
+                className="h-10 border-gray-300 bg-white text-gray-900 rounded-md"
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -380,40 +395,13 @@ export default function StockUnitPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">Spesifikasi Outstanding</label>
-              <Select value={tempSpecified} onValueChange={setTempSpecified}>
-                <SelectTrigger className="w-full h-10 border-gray-300 bg-white text-gray-900 rounded-md">
-                  <SelectValue placeholder="Pilih Spesifikasi" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua Data</SelectItem>
-                  <SelectItem value="sales_outstanding">Sales Outstanding</SelectItem>
-                  <SelectItem value="purchase_outstanding">Purchase Outstanding</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Warna Unit</label>
-                <Input
-                  placeholder="Contoh: Hitam"
-                  value={tempColor}
-                  onChange={(e) => setTempColor(e.target.value)}
-                  className="h-10 border-gray-300 rounded-md"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">ID Item Transaksi Unit</label>
-                <Input
-                  type="number"
-                  placeholder="ID Item"
-                  value={tempUnitTransactionItemId}
-                  onChange={(e) => setTempUnitTransactionItemId(e.target.value)}
-                  className="h-10 border-gray-300 rounded-md"
-                />
-              </div>
+              <label className="text-xs font-semibold text-slate-700">Warna Unit</label>
+              <Input
+                placeholder="Contoh: Hitam"
+                value={tempColor}
+                onChange={(e) => setTempColor(e.target.value)}
+                className="h-10 border-gray-300 rounded-md"
+              />
             </div>
 
             <div className="space-y-1.5">
