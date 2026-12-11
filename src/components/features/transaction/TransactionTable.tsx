@@ -9,7 +9,7 @@ import { CopyBox } from '@/components/ui/copy-box';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { TransactionUpdateRequestIndicator } from '@/components/features/transaction/TransactionUpdateRequestIndicator';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
-import { TableRow, TableHead } from '@/components/ui/table';
+import { TableRow, TableHead, TableCell } from '@/components/ui/table';
 
 interface Props {
   data: Transaction[];
@@ -248,11 +248,55 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
     </TableRow>
   );
 
+  const totals = useMemo(
+    () =>
+      data.reduce(
+        (acc, trx) => ({
+          debitUSD: acc.debitUSD + Number(trx.debitUSD || 0),
+          creditUSD: acc.creditUSD + Number(trx.creditUSD || 0),
+          debitIDR: acc.debitIDR + Number(trx.debitIDR || 0),
+          creditIDR: acc.creditIDR + Number(trx.creditIDR || 0),
+          debitCash: acc.debitCash + Number(trx.debitCash || 0),
+          creditCash: acc.creditCash + Number(trx.creditCash || 0),
+        }),
+        { debitUSD: 0, creditUSD: 0, debitIDR: 0, creditIDR: 0, debitCash: 0, creditCash: 0 }
+      ),
+    [data]
+  );
+
+  const summaryCells = [
+    { key: 'debitUSD', currency: 'usd' as const, value: totals.debitUSD, colorClass: 'text-green-600', cellClassName: 'border-l border-slate-200' },
+    { key: 'creditUSD', currency: 'usd' as const, value: totals.creditUSD, colorClass: 'text-red-600', cellClassName: '' },
+    { key: 'debitIDR', currency: 'idr' as const, value: totals.debitIDR, colorClass: 'text-green-600', cellClassName: '' },
+    { key: 'creditIDR', currency: 'idr' as const, value: totals.creditIDR, colorClass: 'text-red-600', cellClassName: 'border-r border-slate-200' },
+    { key: 'debitCash', currency: 'idr' as const, value: totals.debitCash, colorClass: 'text-green-600', cellClassName: '' },
+    { key: 'creditCash', currency: 'idr' as const, value: totals.creditCash, colorClass: 'text-red-600', cellClassName: 'border-r border-slate-200' },
+  ];
+
+  const footer = (
+    <TableRow className="group border-t border-slate-200 bg-slate-50/70 hover:bg-slate-50/70">
+      <TableCell colSpan={2} className="px-4 py-3.5 text-right text-sm font-semibold text-slate-900">
+        Total
+      </TableCell>
+      {summaryCells.map((cell) => (
+        <TableCell
+          key={cell.key}
+          className={`px-4 py-3.5 text-center text-sm font-bold whitespace-nowrap ${cell.value ? cell.colorClass : 'text-slate-400'} ${cell.cellClassName}`}
+        >
+          {cell.value ? currenciesFormat(cell.currency, cell.value) : '0'}
+        </TableCell>
+      ))}
+      <TableCell colSpan={2} className="bg-slate-50/70" />
+      <TableCell className="bg-slate-50/70 sticky right-0 z-10 border-l border-slate-200 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.05)]" />
+    </TableRow>
+  );
+
   return (
     <BaseTable
       data={data}
       columns={columns}
       headerGroups={headerGroups}
+      footer={footer}
     />
   );
 }
