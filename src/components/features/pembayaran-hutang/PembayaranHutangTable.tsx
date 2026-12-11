@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { MoreVertical } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
@@ -39,7 +40,12 @@ export default function PembayaranHutangTable({ data, meta, loading, error, sear
       accessorKey: 'code',
       sortable: true,
       alignment: 'left',
-      cell: (item) => <CopyBox text={item.code} />,
+      cell: (item) => (
+        <CopyBox
+          text={item.code}
+          href={slug ? `/dashboard/${slug}/finance/data-pembayaran-hutang/${item.id}` : undefined}
+        />
+      ),
     },
     {
       header: 'Tanggal',
@@ -81,13 +87,26 @@ export default function PembayaranHutangTable({ data, meta, loading, error, sear
       alignment: 'center',
       cell: (item) => {
         const percentage = Math.max(0, Math.min(100, item.paid_percentage));
+        const isPaid = item.is_paid ?? item.remaining_payment <= 0;
         return (
-          <div className="space-y-2 min-w-[120px]">
-            <div className="flex items-center justify-between text-xs text-slate-500">
+          <div className="space-y-2 min-w-[140px]">
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
               <span>{percentage.toFixed(0)}% terbayar</span>
-              <span>{item.remaining_payment <= 0 ? 'Lunas' : 'Belum lunas'}</span>
+              <span>{isPaid ? 'Lunas' : 'Belum lunas'}</span>
             </div>
             <Progress value={percentage} className="h-2" />
+            {item.is_posted !== undefined && (
+              <Badge
+                variant="outline"
+                className={
+                  item.is_posted
+                    ? 'border-blue-200 bg-blue-50 text-blue-700 text-[10px]'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 text-[10px]'
+                }
+              >
+                {item.is_posted ? 'Diposting' : 'Draft'}
+              </Badge>
+            )}
           </div>
         );
       },

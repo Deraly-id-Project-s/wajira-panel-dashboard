@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { MoreVertical } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import type { LiabilityListItem, LiabilityListMeta } from '@/types/pembayaran-hutang.types';
@@ -36,7 +37,12 @@ export default function DataPiutangTable({ data, meta, loading, error, search, p
       accessorKey: 'code',
       sortable: true,
       alignment: 'left',
-      cell: (item) => <CopyBox text={item.code} />,
+      cell: (item) => (
+        <CopyBox
+          text={item.code}
+          href={slug ? `/dashboard/${slug}/finance/data-piutang/${item.id}` : undefined}
+        />
+      ),
     },
     {
       header: 'TANGGAL',
@@ -50,7 +56,7 @@ export default function DataPiutangTable({ data, meta, loading, error, search, p
       accessorKey: 'supplier_name',
       sortable: true,
       alignment: 'left',
-      cell: (item) => <ReferenceLink href={`/dashboard/${slug}/master/supplier?search=${item?.supplier_name}`}>{item?.supplier_name}</ReferenceLink>,
+      cell: (item) => <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${encodeURIComponent(item?.supplier_name || '')}`}>{item?.supplier_name}</ReferenceLink>,
     },
     {
       header: 'TOTAL JUAL',
@@ -72,6 +78,39 @@ export default function DataPiutangTable({ data, meta, loading, error, search, p
       sortable: true,
       alignment: 'center',
       cell: (item) => <span className="font-medium text-orange-600">{currenciesFormat('idr', item.remaining_payment)}</span>,
+    },
+    {
+      header: 'STATUS',
+      alignment: 'center',
+      cell: (item) => {
+        const isPaid = item.is_paid ?? item.remaining_payment <= 0;
+        return (
+          <div className="flex flex-wrap items-center justify-center gap-1">
+            <Badge
+              variant="outline"
+              className={
+                isPaid
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-700'
+              }
+            >
+              {isPaid ? 'Lunas' : 'Belum Lunas'}
+            </Badge>
+            {item.is_posted !== undefined && (
+              <Badge
+                variant="outline"
+                className={
+                  item.is_posted
+                    ? 'border-blue-200 bg-blue-50 text-blue-700'
+                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                }
+              >
+                {item.is_posted ? 'Diposting' : 'Draft'}
+              </Badge>
+            )}
+          </div>
+        );
+      },
     },
     {
       header: 'ACTION',

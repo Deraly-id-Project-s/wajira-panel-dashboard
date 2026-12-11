@@ -3,8 +3,9 @@ import type { DateRange } from 'react-day-picker';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchPagination } from '@/components/ui/search-pagination';
-import { DatePickerWithRange } from '@/components/ui/date-range-picker';
 import DataHutangTable from '@/components/features/data-hutang/DataHutangTable';
+import { LiabilityReportFilters, type PostedStatusFilter } from '@/components/features/data-hutang/LiabilityReportFilters';
+import type { LiabilityStatusFilter } from '@/services/liability.service';
 import { useDataHutang } from '@/hooks/useDataHutang';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -19,6 +20,8 @@ export default function DataHutangPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const [perPage, setPerPage] = useState(25);
     const [date, setDate] = useState<DateRange | undefined>();
+    const [liabilityStatus, setLiabilityStatus] = useState<LiabilityStatusFilter>('unpaid');
+    const [postedStatus, setPostedStatus] = useState<PostedStatusFilter>('all');
 
     useEffect(() => {
         const timeout = setTimeout(() => {
@@ -40,6 +43,8 @@ export default function DataHutangPage() {
         search: debouncedSearch || undefined,
         start_date: date?.from ? date.from.toISOString().split('T')[0] : undefined,
         end_date: date?.to ? date.to.toISOString().split('T')[0] : undefined,
+        liability_status: liabilityStatus,
+        is_posted: postedStatus === 'all' ? undefined : postedStatus === 'true',
     });
 
     const errorMessage = query.error instanceof Error ? query.error.message : query.error ? 'Gagal mengambil data hutang' : null;
@@ -66,11 +71,19 @@ export default function DataHutangPage() {
                     searchPlaceholder="Search here"
                     searchAriaLabel="Cari data hutang"
                     filters={
-                        <DatePickerWithRange
+                        <LiabilityReportFilters
                             date={date}
-                            onChange={handleDateChange}
-                            placeholder="Pilih rentang tanggal"
-                            className="w-full sm:w-[260px]"
+                            onDateChange={handleDateChange}
+                            liabilityStatus={liabilityStatus}
+                            onLiabilityStatusChange={(val) => {
+                                setLiabilityStatus(val);
+                                setCurrentPage(1);
+                            }}
+                            postedStatus={postedStatus}
+                            onPostedStatusChange={(val) => {
+                                setPostedStatus(val);
+                                setCurrentPage(1);
+                            }}
                         />
                     }
                     page={currentPage}

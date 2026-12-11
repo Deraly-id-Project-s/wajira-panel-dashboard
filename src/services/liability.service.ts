@@ -11,6 +11,7 @@ import type {
 
 type LiabilityListApiModel = {
   id?: string | number;
+  uuid?: string;
   code?: string;
   date?: string;
   supplier_name?: string;
@@ -19,6 +20,9 @@ type LiabilityListApiModel = {
   total_paid?: string | number;
   remaining_payment?: string | number;
   paid_percentage?: string | number;
+  is_paid?: boolean | number | string;
+  is_posted?: boolean | number | string;
+  is_valid?: boolean | number | string;
 };
 
 type LiabilityListResponse = LaravelPagination<LiabilityListApiModel> & {
@@ -86,6 +90,7 @@ const toBoolean = (value: unknown): boolean => {
 
 const mapListItem = (item: LiabilityListApiModel): LiabilityListItem => ({
   id: toNumber(item.id),
+  uuid: item.uuid ? String(item.uuid) : undefined,
   code: String(item.code ?? ''),
   date: String(item.date ?? ''),
   supplier_name: String(item.supplier_name ?? item.customer_name ?? ''),
@@ -93,6 +98,9 @@ const mapListItem = (item: LiabilityListApiModel): LiabilityListItem => ({
   total_paid: toNumber(item.total_paid),
   remaining_payment: toNumber(item.remaining_payment),
   paid_percentage: Math.max(0, Math.min(100, toNumber(item.paid_percentage))),
+  is_paid: item.is_paid !== undefined ? toBoolean(item.is_paid) : undefined,
+  is_posted: item.is_posted !== undefined ? toBoolean(item.is_posted) : undefined,
+  is_valid: item.is_valid !== undefined ? toBoolean(item.is_valid) : undefined,
 });
 
 const mapPaymentHistory = (item: LiabilityPaymentHistoryApiModel): LiabilityPaymentHistory => ({
@@ -153,6 +161,8 @@ const buildFormData = (payload: CreateLiabilityPaymentPayload): FormData => {
   return formData;
 };
 
+export type LiabilityStatusFilter = 'unpaid' | 'paid' | 'all';
+
 type LiabilityListQueryParams = {
   company_id?: string | number;
   page?: number;
@@ -160,6 +170,10 @@ type LiabilityListQueryParams = {
   search?: string;
   start_date?: string;
   end_date?: string;
+  liability_status?: LiabilityStatusFilter;
+  is_paid?: boolean;
+  is_posted?: boolean;
+  type?: 'purchase' | 'sales';
 };
 
 const withDateRange = (params: { start_date?: string; end_date?: string }) => ({
@@ -167,99 +181,51 @@ const withDateRange = (params: { start_date?: string; end_date?: string }) => ({
   ...(params.end_date ? { end_date: params.end_date } : {}),
 });
 
+const fetchLiabilityReport = async (params: LiabilityListQueryParams = {}): Promise<{
+  data: LiabilityListItem[];
+  meta: { currentPage: number; perPage: number; total: number; lastPage: number; from: number | null; to: number | null };
+}> => {
+  const response = await apiClient.get<LaravelApiResponse<LiabilityListResponse>>(basePath, {
+    params: {
+      company_id: params.company_id,
+      type: params.type ?? 'purchase',
+      liability_status: params.liability_status ?? 'unpaid',
+      ...(params.is_paid !== undefined ? { is_paid: params.is_paid } : {}),
+      ...(params.is_posted !== undefined ? { is_posted: params.is_posted } : {}),
+      page: params.page ?? 1,
+      per_page: params.per_page ?? 10,
+      ...(params.search ? { search: params.search } : {}),
+      ...withDateRange(params),
+    },
+  });
+
+  const payload = ensureSuccess(response.data);
+  const paginated = toPaginatedResult(payload, mapListItem);
+
+  return {
+    data: paginated.data,
+    meta: {
+      currentPage: paginated.meta.currentPage,
+      perPage: paginated.meta.perPage,
+      total: paginated.meta.total,
+      lastPage: paginated.meta.lastPage,
+      from: payload.from ?? null,
+      to: payload.to ?? null,
+    },
+  };
+};
+
 export const liabilityService = {
-  async getAllReceivables(params: LiabilityListQueryParams = {}): Promise<{
-    data: LiabilityListItem[];
-    meta: { currentPage: number; perPage: number; total: number; lastPage: number; from: number | null; to: number | null };
-  }> {
-    const response = await apiClient.get<LaravelApiResponse<LiabilityListResponse>>(basePath, {
-      params: {
-        company_id: params.company_id,
-        type: 'sales',
-        page: params.page ?? 1,
-        per_page: params.per_page ?? 10,
-        ...(params.search ? { search: params.search } : {}),
-        ...withDateRange(params),
-      },
-    });
-
-    const payload = ensureSuccess(response.data);
-    const paginated = toPaginatedResult(payload, mapListItem);
-
-    return {
-      data: paginated.data,
-      meta: {
-        currentPage: paginated.meta.currentPage,
-        perPage: paginated.meta.perPage,
-        total: paginated.meta.total,
-        lastPage: paginated.meta.lastPage,
-        from: payload.from ?? null,
-        to: payload.to ?? null,
-      },
-    };
+  getAllReceivables(params: LiabilityListQueryParams = {}) {
+    return fetchLiabilityReport({ ...params, type: 'sales' });
   },
 
-  async getAllLiabilities(params: LiabilityListQueryParams = {}): Promise<{
-    data: LiabilityListItem[];
-    meta: { currentPage: number; perPage: number; total: number; lastPage: number; from: number | null; to: number | null };
-  }> {
-    const response = await apiClient.get<LaravelApiResponse<LiabilityListResponse>>(basePath, {
-      params: {
-        company_id: params.company_id,
-        type: 'purchase',
-        page: params.page ?? 1,
-        per_page: params.per_page ?? 10,
-        ...(params.search ? { search: params.search } : {}),
-        ...withDateRange(params),
-      },
-    });
-
-    const payload = ensureSuccess(response.data);
-    const paginated = toPaginatedResult(payload, mapListItem);
-
-    return {
-      data: paginated.data,
-      meta: {
-        currentPage: paginated.meta.currentPage,
-        perPage: paginated.meta.perPage,
-        total: paginated.meta.total,
-        lastPage: paginated.meta.lastPage,
-        from: payload.from ?? null,
-        to: payload.to ?? null,
-      },
-    };
+  getAllLiabilities(params: LiabilityListQueryParams = {}) {
+    return fetchLiabilityReport({ ...params, type: 'purchase' });
   },
 
-  async getList(params: LiabilityListQueryParams & { type?: 'purchase' | 'sales' } = {}): Promise<{
-    data: LiabilityListItem[];
-    meta: { currentPage: number; perPage: number; total: number; lastPage: number; from: number | null; to: number | null };
-  }> {
-    const response = await apiClient.get<LaravelApiResponse<LiabilityListResponse>>(basePath, {
-      params: {
-        company_id: params.company_id,
-        liability_status: 'unpaid',
-        type: params.type ?? 'purchase',
-        page: params.page ?? 1,
-        per_page: params.per_page ?? 10,
-        ...(params.search ? { search: params.search } : {}),
-        ...withDateRange(params),
-      },
-    });
-
-    const payload = ensureSuccess(response.data);
-    const paginated = toPaginatedResult(payload, mapListItem);
-
-    return {
-      data: paginated.data,
-      meta: {
-        currentPage: paginated.meta.currentPage,
-        perPage: paginated.meta.perPage,
-        total: paginated.meta.total,
-        lastPage: paginated.meta.lastPage,
-        from: payload.from ?? null,
-        to: payload.to ?? null,
-      },
-    };
+  getList(params: LiabilityListQueryParams = {}) {
+    return fetchLiabilityReport({ ...params, type: params.type ?? 'purchase' });
   },
 
   async getDetail(id: number): Promise<LiabilityDetail> {

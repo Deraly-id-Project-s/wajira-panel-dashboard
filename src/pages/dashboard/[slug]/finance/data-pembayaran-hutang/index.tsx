@@ -3,8 +3,9 @@ import type { DateRange } from 'react-day-picker';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { SearchPagination } from '@/components/ui/search-pagination';
-import { DatePickerWithRange } from '@/components/ui/date-range-picker';
 import PembayaranHutangTable from '@/components/features/pembayaran-hutang/PembayaranHutangTable';
+import { LiabilityReportFilters, type PostedStatusFilter } from '@/components/features/data-hutang/LiabilityReportFilters';
+import type { LiabilityStatusFilter } from '@/services/liability.service';
 import { useDeletePembayaranHutang, usePembayaranHutang } from '@/hooks/usePembayaranHutang';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -22,6 +23,8 @@ export default function DataPembayaranHutangPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
   const [date, setDate] = useState<DateRange | undefined>();
+  const [liabilityStatus, setLiabilityStatus] = useState<LiabilityStatusFilter>('unpaid');
+  const [postedStatus, setPostedStatus] = useState<PostedStatusFilter>('all');
   const [selectedItem, setSelectedItem] = useState<LiabilityListItem | null>(null);
 
   useEffect(() => {
@@ -44,6 +47,8 @@ export default function DataPembayaranHutangPage() {
     search: debouncedSearch || undefined,
     start_date: date?.from ? date.from.toISOString().split('T')[0] : undefined,
     end_date: date?.to ? date.to.toISOString().split('T')[0] : undefined,
+    liability_status: liabilityStatus,
+    is_posted: postedStatus === 'all' ? undefined : postedStatus === 'true',
   });
 
   const deleteMutation = useDeletePembayaranHutang();
@@ -84,11 +89,19 @@ export default function DataPembayaranHutangPage() {
           searchPlaceholder="Search here"
           searchAriaLabel="Cari data pembayaran hutang"
           filters={
-            <DatePickerWithRange
+            <LiabilityReportFilters
               date={date}
-              onChange={handleDateChange}
-              placeholder="Pilih rentang tanggal"
-              className="w-full sm:w-[260px]"
+              onDateChange={handleDateChange}
+              liabilityStatus={liabilityStatus}
+              onLiabilityStatusChange={(val) => {
+                setLiabilityStatus(val);
+                setCurrentPage(1);
+              }}
+              postedStatus={postedStatus}
+              onPostedStatusChange={(val) => {
+                setPostedStatus(val);
+                setCurrentPage(1);
+              }}
             />
           }
           page={currentPage}

@@ -1,5 +1,6 @@
 export interface LiabilityListItem {
     id: number;
+    uuid?: string;
     code: string;
     date: string;
     supplier_name: string;
@@ -7,6 +8,9 @@ export interface LiabilityListItem {
     total_paid: number;
     remaining_payment: number;
     paid_percentage: number;
+    is_paid?: boolean;
+    is_posted?: boolean;
+    is_valid?: boolean;
 }
 
 export interface LiabilityListMeta {
