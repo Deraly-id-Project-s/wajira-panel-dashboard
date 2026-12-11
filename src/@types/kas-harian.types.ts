@@ -348,6 +348,9 @@ export interface CashFlowFilterParams {
   start_date?: string;
   end_date?: string;
   is_posted?: boolean;
+  is_paid?: boolean;
+  transaction_of?: string;
+  transaction_type?: 'debet' | 'credit' | string;
 }
 
 export interface CashFlowExportParams {
@@ -355,6 +358,8 @@ export interface CashFlowExportParams {
   is_paid?: boolean;
   is_posted?: boolean;
   is_valid?: boolean;
+  transaction_of?: string;
+  transaction_type?: 'debet' | 'credit' | string;
   search?: string;
   date?: string;
   start_date?: string;

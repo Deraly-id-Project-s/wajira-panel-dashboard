@@ -1,17 +1,16 @@
-import { FinanceRefundPage } from '@/components/features/finance-refund/FinanceRefundPage';
-import { usePermissionGuard } from '@/hooks/usePermissionGuard';
+import { KasHarianListView } from '@/components/features/kas-harian/KasHarianListView';
 
 export default function RefundJualPage() {
-  const { hasPermission } = usePermissionGuard();
-  const canCreate = hasPermission('finance:create');
-  const canEdit = hasPermission('finance:edit');
-  const canDelete = hasPermission('finance:delete');
-
   return (
-    <FinanceRefundPage
+    <KasHarianListView
+      headTitle="Data Refund Penjualan - Wajira Dashboard"
       title="Data Refund Penjualan"
-      description="Kelola arus transaksi refund penjualan"
-      transactionType="sales"
+      subtitle="Kelola arus transaksi refund penjualan"
+      searchAriaLabel="Cari transaksi refund penjualan"
+      errorLabel="Gagal memuat data refund penjualan"
+      exportSuccessMessage="Data refund penjualan berhasil diexport"
+      exportErrorMessage="Gagal export data refund penjualan"
+      defaultFilters={{ transaction_of: 'sales_refund' }}
     />
   );
 }

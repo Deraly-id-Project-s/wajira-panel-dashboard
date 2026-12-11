@@ -537,6 +537,9 @@ export async function fetchCashFlow(params: CashFlowFilterParams = {}): Promise<
       start_date: params.start_date || undefined,
       end_date: params.end_date || undefined,
       is_posted: params.is_posted !== undefined ? params.is_posted : undefined,
+      is_paid: params.is_paid !== undefined ? params.is_paid : undefined,
+      transaction_of: params.transaction_of || undefined,
+      transaction_type: params.transaction_type || undefined,
     },
   });
 
