@@ -9,12 +9,10 @@ import { useRouter } from 'next/router';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { TextTruncate } from '@/components/ui/text-truncate';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Eye, Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useDeleteFinanceRefund } from '@/hooks/useFinanceRefund';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
 
 const DeleteFinanceRefundAction = ({ item, transactionType }: { item: FinanceRefundRecord, transactionType: RefundTransactionType }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -22,68 +20,64 @@ const DeleteFinanceRefundAction = ({ item, transactionType }: { item: FinanceRef
   const deleteMutation = useDeleteFinanceRefund(transactionType);
 
   return (
-    <TooltipProvider delayDuration={0}>
-      <Tooltip open={isOpen} onOpenChange={setIsOpen}>
-        <TooltipTrigger asChild>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="flex h-8 w-8 p-0 items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsOpen(true);
-            }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent
-          side="top"
-          align="center"
-          sideOffset={10}
-          collisionPadding={10}
-          className="w-[280px] sm:w-[320px] max-w-[calc(100vw-2rem)] bg-white text-slate-800 p-3 sm:p-4 shadow-2xl border border-slate-200 z-[9999] pointer-events-auto break-words whitespace-normal"
-          onPointerDownOutside={() => setIsOpen(false)}
-          onMouseLeave={() => { }}
-        >
-          <div className="space-y-3">
-            <p className="text-sm font-medium">Konfirmasi Hapus</p>
-            <p className="text-[11px] sm:text-xs text-slate-500 whitespace-normal">Unit akan diperbarui stock status nya juga.</p>
-            <div className="flex items-start space-x-2">
-              <Checkbox
-                id={`checkbox-${item.id}`}
-                checked={isChecked}
-                onCheckedChange={(c) => setIsChecked(c as boolean)}
-                className="mt-0.5"
-              />
-              <label htmlFor={`checkbox-${item.id}`} className="text-[11px] sm:text-xs font-medium cursor-pointer leading-tight">
-                Hapus Data Finance Refund {transactionType === 'sales' ? 'Jual' : 'Beli'}
-              </label>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setIsOpen(false)} className="h-7 text-[11px] sm:text-xs px-2 sm:px-3">Batal</Button>
-              <Button
-                size="sm"
-                className="h-7 text-[11px] sm:text-xs bg-red-600 hover:bg-red-700 px-2 sm:px-3 text-white"
-                disabled={deleteMutation.isPending}
-                onClick={async (e) => {
-                  e.stopPropagation();
-                  try {
-                    await deleteMutation.mutateAsync({ refundId: item.id, deleteFinanceRefund: isChecked });
-                    toast.success('Data berhasil dihapus');
-                    setIsOpen(false);
-                  } catch (err: any) {
-                    toast.error(err.message || 'Gagal menghapus data');
-                  }
-                }}
-              >
-                {deleteMutation.isPending ? 'Menghapus...' : 'Hapus'}
-              </Button>
-            </div>
+    <>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-8 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 cursor-pointer"
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsChecked(true);
+          setIsOpen(true);
+        }}
+      >
+        Hapus
+      </Button>
+
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent className="sm:max-w-[425px]" onClick={(e) => e.stopPropagation()}>
+          <DialogHeader>
+            <DialogTitle>Konfirmasi Hapus</DialogTitle>
+            <DialogDescription className="text-sm text-slate-500">
+              Unit akan diperbarui stock status nya juga.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-start space-x-2 py-4">
+            <Checkbox
+              id={`checkbox-${item.id}`}
+              checked={isChecked}
+              onCheckedChange={(c) => setIsChecked(Boolean(c))}
+              className="mt-0.5"
+            />
+            <label htmlFor={`checkbox-${item.id}`} className="text-sm font-medium cursor-pointer leading-tight">
+              Hapus Data Finance Refund {transactionType === 'sales' ? 'Jual' : 'Beli'}
+            </label>
           </div>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+          <DialogFooter className="mt-4 sm:justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={deleteMutation.isPending}>
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={async (e) => {
+                e.stopPropagation();
+                try {
+                  await deleteMutation.mutateAsync({ refundId: item.id, deleteFinanceRefund: isChecked });
+                  toast.success('Data berhasil dihapus');
+                  setIsOpen(false);
+                } catch (err: any) {
+                  toast.error(err.message || 'Gagal menghapus data');
+                }
+              }}
+            >
+              {deleteMutation.isPending ? 'Menghapus...' : 'Hapus'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
@@ -116,9 +110,10 @@ export default function FinanceRefundTable({ data, isLoading = false, transactio
         sortable: true,
         alignment: 'left',
         cell: (item) => (
-          <ReferenceLink href={`/dashboard/${slugStr}/finance/${transactionType === 'sales' ? 'refund-jual' : 'refund-beli'}/${item.id}`}>
-            {item.refundCode}
-          </ReferenceLink>
+          <CopyBox
+            text={item.refundCode}
+            href={`/dashboard/${slugStr}/finance/${transactionType === 'sales' ? 'refund-jual' : 'refund-beli'}/${item.id}`}
+          />
         ),
       },
       {
@@ -200,13 +195,12 @@ export default function FinanceRefundTable({ data, isLoading = false, transactio
             <Button
               size="sm"
               variant="outline"
-              className="h-8 px-2 text-xs text-slate-700 hover:text-slate-900 border-slate-200"
+              className="h-8 px-2 text-xs text-slate-700 hover:text-slate-900 border-slate-200 cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 router.push(`/dashboard/${slugStr}/finance/${transactionType === 'sales' ? 'refund-jual' : 'refund-beli'}/${item.id}`);
               }}
             >
-              <Eye className="mr-1 h-3.5 w-3.5" />
               Detail
             </Button>
             {canDelete && <DeleteFinanceRefundAction item={item} transactionType={transactionType} />}

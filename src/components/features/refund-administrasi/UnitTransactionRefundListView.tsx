@@ -1,0 +1,293 @@
+'use client';
+
+import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
+import { MoreVertical, Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { PageHeader } from '@/components/ui/page-header';
+import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { Button } from '@/components/ui/button';
+import { CopyBox } from '@/components/ui/copy-box';
+import { Checkbox } from '@/components/ui/checkbox';
+import { currenciesFormat } from '@/components/ui/currenciesFormat';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { RefundStatusBadge } from '@/components/features/refund/RefundStatusBadge';
+import { usePurchaseById } from '@/hooks/usePurchase';
+import { useDeleteRefund, useRefundList } from '@/hooks/useRefundAdministrasi';
+import { usePermissionGuard } from '@/hooks/usePermissionGuard';
+import { formatDate } from '@/lib/utils/format';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import type { UnitTransactionRefund } from '@/@types/refund.type';
+
+interface UnitTransactionRefundListViewProps {
+  transactionType: 'purchase' | 'sales';
+}
+
+export function UnitTransactionRefundListView({ transactionType }: UnitTransactionRefundListViewProps) {
+  const router = useRouter();
+  const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
+  const unitTransactionId = typeof router.query.unit_transaction_id === 'string' ? router.query.unit_transaction_id : undefined;
+
+  const isPurchase = transactionType === 'purchase';
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(25);
+  const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<UnitTransactionRefund | null>(null);
+  const [deleteFinanceRefund, setDeleteFinanceRefund] = useState(true);
+
+  const { hasPermission } = usePermissionGuard();
+  const canCreate = hasPermission('transaction:create');
+  const canEdit = hasPermission('transaction:edit');
+  const canDelete = hasPermission('transaction:delete');
+
+  const refundQuery = useRefundList({
+    page,
+    perPage,
+    search: search || undefined,
+    unit_transaction_id: unitTransactionId,
+  });
+
+  const deleteMutation = useDeleteRefund();
+  const { data: purchase } = usePurchaseById(isPurchase && unitTransactionId ? unitTransactionId : '');
+
+  const getDetailHref = useCallback(
+    (item: UnitTransactionRefund) => {
+      const trxId = item.unit_transaction_id || item.transaction?.id;
+      if (!trxId) return undefined;
+      return isPurchase
+        ? `/dashboard/${slug}/transaksi/pembelian-unit/${trxId}/refund/${item.id}`
+        : `/dashboard/${slug}/transaksi/penjualan-unit/${trxId}/refund/${item.id}`;
+    },
+    [isPurchase, slug],
+  );
+
+  const handleEdit = useCallback(
+    (item: UnitTransactionRefund) => {
+      const trxId = item.unit_transaction_id || item.transaction?.id || '';
+      const basePath = isPurchase ? 'refund-beli' : 'refund-jual';
+      void router.push(`/dashboard/${slug}/transaksi/${basePath}/${item.id}/edit?unit_transaction_id=${trxId}`);
+    },
+    [isPurchase, router, slug],
+  );
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteMutation.mutateAsync({ id: deleteTarget.id, deleteFinanceRefund });
+      toast.success('Data berhasil dihapus');
+      setDeleteTarget(null);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || 'Gagal menghapus data');
+    }
+  };
+
+  const columns = useMemo<ColumnDef<UnitTransactionRefund>[]>(
+    () => [
+      {
+        header: 'KODE REFUND',
+        accessorKey: 'code',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => <CopyBox text={item.code} href={getDetailHref(item)} />,
+      },
+      {
+        header: 'TANGGAL REFUND',
+        accessorKey: 'refund_date',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => formatDate(item.refund_date),
+      },
+      {
+        header: 'NOMINAL REFUND',
+        accessorKey: 'refund_amount',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => currenciesFormat('idr', item.refund_amount),
+      },
+      {
+        header: 'TOTAL DIBAYAR',
+        alignment: 'left',
+        cell: (item) => {
+          const totalPaid = item.total_paid ?? (item.payments ?? []).reduce((acc, p) => acc + Number(p.amount), 0);
+          return currenciesFormat('idr', totalPaid);
+        },
+      },
+      {
+        header: 'SISA BAYAR',
+        alignment: 'left',
+        cell: (item) => {
+          const totalPaid = item.total_paid ?? (item.payments ?? []).reduce((acc, p) => acc + Number(p.amount), 0);
+          const remaining = item.remaining_payment ?? Math.max(0, item.refund_amount - totalPaid);
+          return <span className="font-medium text-amber-700">{currenciesFormat('idr', remaining)}</span>;
+        },
+      },
+      {
+        header: 'QTY',
+        accessorKey: 'total_qty',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => `${item.total_qty ?? item.items?.length ?? 0} Unit`,
+      },
+      ...(!isPurchase
+        ? [
+            {
+              header: 'STATUS',
+              accessorKey: 'status',
+              sortable: true,
+              alignment: 'left' as const,
+              cell: (item: UnitTransactionRefund) => (
+                <RefundStatusBadge status={item.status === 'approve' || item.status === 'reject' ? item.status : 'waiting'} />
+              ),
+            },
+          ]
+        : []),
+      {
+        header: 'AKSI',
+        alignment: 'center',
+        sticky: 'right',
+        cell: (item) => {
+          const detailHref = getDetailHref(item);
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0 cursor-pointer">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="z-50">
+                {detailHref ? (
+                  <DropdownMenuItem onClick={() => void router.push(detailHref)} className="cursor-pointer">
+                    {isPurchase ? 'Detail / Kelola Unit' : 'Detail'}
+                  </DropdownMenuItem>
+                ) : null}
+                {isPurchase && canEdit ? (
+                  <DropdownMenuItem onClick={() => handleEdit(item)} className="cursor-pointer">
+                    Edit
+                  </DropdownMenuItem>
+                ) : null}
+                {canDelete ? (
+                  <DropdownMenuItem
+                    className="text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer"
+                    onClick={() => {
+                      setDeleteFinanceRefund(true);
+                      setDeleteTarget(item);
+                    }}
+                  >
+                    Hapus
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        },
+      },
+    ],
+    [canDelete, canEdit, getDetailHref, handleEdit, isPurchase, router],
+  );
+
+  return (
+    <DashboardLayout>
+      <div className="space-y-6">
+        <PageHeader
+          breadcrumbs={
+            isPurchase
+              ? [
+                  { label: 'Pembelian Unit', onClick: () => void router.push(`/dashboard/${slug}/transaksi/pembelian-unit`) },
+                  { label: 'Data Refund Pembelian' },
+                ]
+              : undefined
+          }
+          title={isPurchase ? 'Data Refund Pembelian' : 'Refund Penjualan'}
+          subtitle={
+            isPurchase ? (
+              purchase?.code ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Kode Beli:</span>
+                  <span className="font-semibold text-orange-600">{purchase.code}</span>
+                </span>
+              ) : (
+                'Daftar transaksi refund pembelian unit'
+              )
+            ) : (
+              'Daftar transaksi refund penjualan unit'
+            )
+          }
+          onBack={isPurchase ? () => void router.push(`/dashboard/${slug}/transaksi/pembelian-unit`) : undefined}
+        />
+
+        <BaseTable
+          data={refundQuery.data?.data ?? []}
+          columns={columns}
+          loading={refundQuery.isLoading}
+          searchPlaceholder="Cari kode refund..."
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          showLimitChange
+          perPage={perPage}
+          onPerPageChange={(limit) => {
+            setPerPage(limit);
+            setPage(1);
+          }}
+          meta={
+            refundQuery.data?.meta
+              ? {
+                  currentPage: refundQuery.data.meta.currentPage,
+                  perPage: refundQuery.data.meta.perPage,
+                  lastPage: refundQuery.data.meta.lastPage,
+                  total: refundQuery.data.meta.total,
+                }
+              : undefined
+          }
+          headerActions={
+            isPurchase && canCreate ? (
+              <Button
+                onClick={() =>
+                  void router.push(`/dashboard/${slug}/transaksi/refund-beli/create?unit_transaction_id=${unitTransactionId || ''}`)
+                }
+                className="btn-primary-orange!"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Tambah Data Refund
+              </Button>
+            ) : undefined
+          }
+          onPageChange={setPage}
+        />
+      </div>
+
+      <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Konfirmasi Hapus</DialogTitle>
+            <DialogDescription className="text-sm text-slate-500">
+              Unit akan diperbarui stock status nya juga.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-start space-x-2 py-4">
+            <Checkbox
+              id="delete-finance-refund-checkbox"
+              checked={deleteFinanceRefund}
+              onCheckedChange={(checked) => setDeleteFinanceRefund(Boolean(checked))}
+              className="mt-0.5"
+            />
+            <label htmlFor="delete-finance-refund-checkbox" className="text-sm font-medium cursor-pointer leading-tight">
+              Hapus Data Finance Refund {isPurchase ? 'Beli' : 'Jual'}
+            </label>
+          </div>
+          <DialogFooter className="mt-4 sm:justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleteMutation.isPending}>
+              Batal
+            </Button>
+            <Button type="button" variant="destructive" onClick={() => void handleConfirmDelete()} disabled={deleteMutation.isPending}>
+              {deleteMutation.isPending ? 'Menghapus...' : 'Hapus'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </DashboardLayout>
+  );
+}
