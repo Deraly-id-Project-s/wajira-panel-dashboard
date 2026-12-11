@@ -4,7 +4,7 @@ export const createRefundSchema = z.object({
   unit_transaction_id: z.string().min(1, 'Transaksi wajib dipilih'),
   refund_date: z.string().min(1, 'Tanggal refund wajib diisi'),
   refund_amount: z.coerce.number().min(1, 'Nominal refund harus lebih dari 0'),
-  note: z.string().optional(),
+  note: z.string().min(1, 'Catatan / Alasan wajib diisi'),
   unit_transaction_item_detail_ids: z.array(z.coerce.number()),
   cash_id: z.string().optional(),
 });

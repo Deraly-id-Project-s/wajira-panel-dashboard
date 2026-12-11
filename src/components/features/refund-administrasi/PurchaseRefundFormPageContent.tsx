@@ -25,6 +25,7 @@ import { toast } from 'sonner';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { LoadingState } from '@/components/ui/loading-state';
+import RequiredMark from '@/components/ui/required-mark';
 import { isKasDisabledForTransaction } from '@/utils/payment-helpers';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +35,7 @@ const refundFormSchema = z.object({
   refund_amount: z.number().min(1, 'Nominal refund harus lebih dari 0'),
   note: z.string().min(1, 'Catatan / Alasan refund harus diisi'),
   unit_transaction_item_detail_ids: z.array(z.number()),
-  cash_id: z.string().optional(),
+  cash_id: z.string().min(1, 'Akun kas/bank wajib dipilih'),
 });
 
 type RefundFormValues = z.infer<typeof refundFormSchema>;
@@ -334,8 +335,8 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
 
               {/* Unit Transaction ID Select */}
               <div className="space-y-2">
-                <Label>Pilih Transaksi Pembelian</Label>
-                <Input value={parentPurchase?.code || 'Memuat...'} disabled className="bg-slate-50 font-medium" />
+                <Label>Pilih Transaksi Pembelian<RequiredMark /></Label>
+                <Input value={parentPurchase?.code || 'Memuat...'} disabled required className="bg-slate-50 font-medium" />
                 {form.formState.errors.unit_transaction_id && (
                   <p className="text-xs text-red-500">{form.formState.errors.unit_transaction_id.message}</p>
                 )}
@@ -343,10 +344,11 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
 
               {/* Date Input */}
               <div className="space-y-2">
-                <Label>Tanggal Refund</Label>
+                <Label>Tanggal Refund<RequiredMark /></Label>
                 <InputDate
+                  required
                   value={form.watch('refund_date')}
-                  onChange={(e) => form.setValue('refund_date', e.target.value)}
+                  onChange={(e) => form.setValue('refund_date', e.target.value, { shouldValidate: true })}
                 />
                 {form.formState.errors.refund_date && (
                   <p className="text-xs text-red-500">{form.formState.errors.refund_date.message}</p>
@@ -355,10 +357,11 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
 
               {/* Cash Account Select */}
               <div className="space-y-2">
-                <Label>Akun Kas / Bank (Pengembalian Dana)</Label>
+                <Label>Akun Kas / Bank (Pengembalian Dana)<RequiredMark /></Label>
                 <Select
+                  required
                   value={form.watch('cash_id') || ''}
-                  onValueChange={(val) => form.setValue('cash_id', val)}
+                  onValueChange={(val) => form.setValue('cash_id', val, { shouldValidate: true })}
                 >
                   <SelectTrigger className="h-9 w-full rounded-md border-slate-300 bg-white text-sm">
                     <SelectValue placeholder={kasQuery.isLoading ? 'Memuat kas...' : 'Pilih akun kas/bank'} />
@@ -401,7 +404,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
               <div className="space-y-2">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
-                    <Label>Nominal Refund ({isUsdTransaction ? 'USD' : 'IDR'})</Label>
+                    <Label>Nominal Refund({isUsdTransaction ? 'USD' : 'IDR'})<RequiredMark /></Label>
                     {parentTotalNominal > 0 && (
                       <button
                         type="button"
@@ -424,8 +427,9 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
                   )}
                 </div>
                 <MoneyInput
+                  required
                   value={form.watch('refund_amount')}
-                  onChangeValue={(val) => form.setValue('refund_amount', val)}
+                  onChangeValue={(val) => form.setValue('refund_amount', val, { shouldValidate: true })}
                   currency={isUsdTransaction ? 'USD' : 'IDR'}
                   placeholder={isUsdTransaction ? '$ ' : 'Rp. '}
                 />
@@ -436,11 +440,12 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
 
               {/* Notes Input */}
               <div className="space-y-2">
-                <Label>Catatan / Alasan</Label>
+                <Label>Catatan / Alasan<RequiredMark /></Label>
                 <Textarea
+                  required
                   placeholder="Ketik keterangan cacat, kerusakan, dll..."
                   value={form.watch('note')}
-                  onChange={(e) => form.setValue('note', e.target.value)}
+                  onChange={(e) => form.setValue('note', e.target.value, { shouldValidate: true })}
                   rows={4}
                 />
                 {form.formState.errors.note && (

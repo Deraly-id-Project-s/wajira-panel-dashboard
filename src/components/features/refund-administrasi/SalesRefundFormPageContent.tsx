@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { createRefundSchema, type CreateRefundFormValues } from '@/schemas/refund.schema';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { LoadingState } from '@/components/ui/loading-state';
+import RequiredMark from '@/components/ui/required-mark';
 
 interface SalesRefundFormPageContentProps {
   transactionId: string;
@@ -302,8 +303,8 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
 
               {/* Unit Transaction ID Select */}
               <div className="space-y-2">
-                <Label>Pilih Transaksi Penjualan</Label>
-                <Input value={selectableItemsQuery.transactionQuery?.data?.code || 'Memuat...'} disabled className="bg-slate-50 font-medium" />
+                <Label>Pilih Transaksi Penjualan <RequiredMark /></Label>
+                <Input value={selectableItemsQuery.transactionQuery?.data?.code || 'Memuat...'} disabled required className="bg-slate-50 font-medium" />
                 {form.formState.errors.unit_transaction_id && (
                   <p className="text-xs text-red-500">{form.formState.errors.unit_transaction_id.message}</p>
                 )}
@@ -311,10 +312,11 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
 
               {/* Date Input */}
               <div className="space-y-2">
-                <Label>Tanggal Refund</Label>
+                <Label>Tanggal Refund <RequiredMark /></Label>
                 <InputDate
+                  required
                   value={form.watch('refund_date')}
-                  onChange={(e) => form.setValue('refund_date', e.target.value)}
+                  onChange={(e) => form.setValue('refund_date', e.target.value, { shouldValidate: true })}
                 />
                 {form.formState.errors.refund_date && (
                   <p className="text-xs text-red-500">{form.formState.errors.refund_date.message}</p>
@@ -325,7 +327,7 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
               <div className="space-y-2">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
-                    <Label>Nominal Refund ({isUsdTransaction ? 'USD' : 'IDR'})</Label>
+                    <Label>Nominal Refund ({isUsdTransaction ? 'USD' : 'IDR'}) <RequiredMark /></Label>
                     {parentTotalNominal > 0 && (
                       <button
                         type="button"
@@ -348,8 +350,9 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
                   )}
                 </div>
                 <MoneyInput
+                  required
                   value={form.watch('refund_amount')}
-                  onChangeValue={(val) => form.setValue('refund_amount', val)}
+                  onChangeValue={(val) => form.setValue('refund_amount', val, { shouldValidate: true })}
                   currency={isUsdTransaction ? 'USD' : 'IDR'}
                   placeholder={isUsdTransaction ? '$ ' : 'Rp. '}
                 />
@@ -360,11 +363,12 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
 
               {/* Notes Input */}
               <div className="space-y-2">
-                <Label>Catatan / Alasan</Label>
+                <Label>Catatan / Alasan <RequiredMark /></Label>
                 <Textarea
+                  required
                   placeholder="Ketik keterangan cacat, kerusakan, dll..."
                   value={form.watch('note')}
-                  onChange={(e) => form.setValue('note', e.target.value)}
+                  onChange={(e) => form.setValue('note', e.target.value, { shouldValidate: true })}
                   rows={4}
                 />
                 {form.formState.errors.note && (
