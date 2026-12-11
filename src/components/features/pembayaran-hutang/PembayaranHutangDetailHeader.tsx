@@ -6,17 +6,23 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
 import { formatCurrency } from '@/lib/utils/currency';
 import { ArrowLeft, Building2, CalendarDays, CheckCircle2, ListChecks, ReceiptText } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { LiabilityDetail } from '@/types/pembayaran-hutang.types';
 import { CopyBox } from '@/components/ui/copy-box';
 
 interface Props {
   data: LiabilityDetail;
-  onAddPayment: () => void;
-  addPaymentDisabled?: boolean;
+  onTogglePaidStatus: () => void;
+  isUpdatingPaidStatus?: boolean;
   backHref?: string;
 }
 
-export default function PembayaranHutangDetailHeader({ data, onAddPayment, addPaymentDisabled, backHref }: Props) {
+export default function PembayaranHutangDetailHeader({
+  data,
+  onTogglePaidStatus,
+  isUpdatingPaidStatus = false,
+  backHref,
+}: Props) {
   const router = useRouter();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
   const summary = data.billing_summary;
@@ -42,8 +48,20 @@ export default function PembayaranHutangDetailHeader({ data, onAddPayment, addPa
         }
         onBack={() => router.push(resolvedBackHref)}
         actions={
-          <Button onClick={onAddPayment} disabled={addPaymentDisabled} className="btn-primary!">
-            Tambah Pembayaran
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onTogglePaidStatus}
+            disabled={isUpdatingPaidStatus}
+            loading={isUpdatingPaidStatus}
+            className={cn(
+              summary.is_paid
+                ? 'border-amber-600 text-amber-700 hover:bg-amber-50'
+                : 'border-emerald-600 text-emerald-700 hover:bg-emerald-50',
+            )}
+          >
+            <CheckCircle2 className="mr-2 h-4 w-4" />
+            {summary.is_paid ? 'Batal Lunas' : 'Tandai Lunas'}
           </Button>
         }
       />

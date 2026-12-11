@@ -73,6 +73,33 @@ export const useDeletePembayaranHutang = () => {
   });
 };
 
+export const useUpdateLiabilityPaidStatus = () => {
+  const queryClient = useQueryClient();
+  const { companyId } = useCompany();
+
+  return useMutation({
+    mutationFn: ({ id, isPaid }: { id: number | string; isPaid: boolean }) =>
+      liabilityService.updatePaidStatus(id, isPaid),
+    onSuccess: () => {
+      if (companyId) {
+        queryClient.invalidateQueries({ queryKey: companyQueryKeys.companyScope(companyId) });
+        return;
+      }
+
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          Array.isArray(query.queryKey) &&
+          (query.queryKey.includes('data-hutang-list') ||
+            query.queryKey.includes('data-piutang-list') ||
+            query.queryKey.includes('liability-list') ||
+            query.queryKey.includes('liability-detail') ||
+            query.queryKey.includes('sales-liability-list') ||
+            query.queryKey.includes('sales-liability-detail')),
+      });
+    },
+  });
+};
+
 export const useCreatePembayaranHutangPayment = () => {
   const queryClient = useQueryClient();
   const { companyId } = useCompany();

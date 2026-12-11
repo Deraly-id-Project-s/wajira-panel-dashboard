@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
-import { CalendarDays, CreditCard, User } from 'lucide-react';
+import { CalendarDays, CheckCircle2, CreditCard, User } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
-import PembayaranHutangPaymentDialog from '@/components/features/pembayaran-hutang/PembayaranHutangPaymentDialog';
+import { ToggleLiabilityPaidStatusDialog } from '@/components/features/pembayaran-hutang/ToggleLiabilityPaidStatusDialog';
+import { useUpdateLiabilityPaidStatus } from '@/hooks/usePembayaranHutang';
 import { usePenerimaanPiutangDetail } from '@/hooks/usePenerimaanPiutangDetail';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
 import { LoadingState } from '@/components/ui/loading-state';
 import { CopyBox } from '@/components/ui/copy-box';
@@ -40,14 +44,28 @@ export default function PiutangDetailPage() {
     const id = typeof rawId === 'string' ? Number(rawId) : undefined;
     const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
 
-    const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+    const [paidDialogOpen, setPaidDialogOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [perPage, setPerPage] = useState(25);
 
     const query = usePenerimaanPiutangDetail(id);
+    const updatePaidStatusMutation = useUpdateLiabilityPaidStatus();
     const detail = query.data;
+
+    const handleConfirmTogglePaid = async () => {
+        if (!detail || updatePaidStatusMutation.isPending) return;
+        const nextPaid = !detail.billing_summary.is_paid;
+        try {
+            await updatePaidStatusMutation.mutateAsync({ id: detail.id, isPaid: nextPaid });
+            toast.success(nextPaid ? 'Transaksi berhasil ditandai lunas' : 'Status lunas berhasil dibatalkan');
+            setPaidDialogOpen(false);
+            void query.refetch();
+        } catch (error) {
+            toast.error(getApiErrorMessage(error) || 'Gagal memperbarui status pembayaran');
+        }
+    };
 
     const paymentRows = useMemo<PaymentRow[]>(() => {
         if (!detail) return [];
@@ -161,8 +179,20 @@ export default function PiutangDetailPage() {
                             }
                             onBack={() => router.push(slug ? `/dashboard/${slug}/finance/data-piutang` : '/dashboard')}
                             actions={
-                                <Button onClick={() => setPaymentDialogOpen(true)} disabled={detail.billing_summary.is_paid || detail.billing_summary.remaining_payment <= 0 || detail.unit_transaction_billing.id <= 0} className="btn-primary-orange!">
-                                    Tambah Penerimaan
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setPaidDialogOpen(true)}
+                                    disabled={updatePaidStatusMutation.isPending}
+                                    loading={updatePaidStatusMutation.isPending}
+                                    className={cn(
+                                        detail.billing_summary.is_paid
+                                            ? 'border-amber-600 text-amber-700 hover:bg-amber-50'
+                                            : 'border-emerald-600 text-emerald-700 hover:bg-emerald-50',
+                                    )}
+                                >
+                                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                                    {detail.billing_summary.is_paid ? 'Batal Lunas' : 'Tandai Lunas'}
                                 </Button>
                             }
                         />
@@ -259,12 +289,13 @@ export default function PiutangDetailPage() {
                         />
                     </div>
 
-                    <PembayaranHutangPaymentDialog
-                        open={paymentDialogOpen}
-                        onOpenChange={setPaymentDialogOpen}
-                        billingId={detail.unit_transaction_billing.id || null}
-                        remainingPayment={detail.billing_summary.remaining_payment}
+                    <ToggleLiabilityPaidStatusDialog
+                        open={paidDialogOpen}
+                        onOpenChange={setPaidDialogOpen}
+                        targetIsPaid={!detail.billing_summary.is_paid}
                         code={detail.code}
+                        isLoading={updatePaidStatusMutation.isPending}
+                        onConfirm={handleConfirmTogglePaid}
                     />
                 </div>
             )}

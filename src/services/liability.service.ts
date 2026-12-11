@@ -268,6 +268,16 @@ export const liabilityService = {
     };
   },
 
+  async updatePaidStatus(id: number | string, isPaid: boolean): Promise<{ status: boolean; message?: string }> {
+    const response = await apiClient.put<LaravelApiResponse<unknown>>(`${basePath}/${id}/paid-status`, {
+      is_paid: isPaid,
+    });
+    return {
+      status: response.data.status,
+      message: response.data.message ?? 'Status pembayaran berhasil diperbarui',
+    };
+  },
+
   async delete(id: number): Promise<void> {
     await apiClient.delete<LaravelApiResponse<null>>(`${basePath}/${id}`);
   },

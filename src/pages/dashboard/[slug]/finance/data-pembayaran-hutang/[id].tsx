@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import PembayaranHutangDetailHeader from '@/components/features/pembayaran-hutang/PembayaranHutangDetailHeader';
-import PembayaranHutangPaymentDialog from '@/components/features/pembayaran-hutang/PembayaranHutangPaymentDialog';
-import { usePembayaranHutangDetail } from '@/hooks/usePembayaranHutang';
+import { ToggleLiabilityPaidStatusDialog } from '@/components/features/pembayaran-hutang/ToggleLiabilityPaidStatusDialog';
+import { usePembayaranHutangDetail, useUpdateLiabilityPaidStatus } from '@/hooks/usePembayaranHutang';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -38,14 +40,28 @@ export default function PembayaranHutangDetailPage() {
   const router = useRouter();
   const rawId = router.query.id;
   const id = typeof rawId === 'string' ? Number(rawId) : undefined;
-  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [paidDialogOpen, setPaidDialogOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
 
   const query = usePembayaranHutangDetail(id);
+  const updatePaidStatusMutation = useUpdateLiabilityPaidStatus();
   const detail = query.data;
+
+  const handleConfirmTogglePaid = async () => {
+    if (!detail || updatePaidStatusMutation.isPending) return;
+    const nextPaid = !detail.billing_summary.is_paid;
+    try {
+      await updatePaidStatusMutation.mutateAsync({ id: detail.id, isPaid: nextPaid });
+      toast.success(nextPaid ? 'Transaksi berhasil ditandai lunas' : 'Status lunas berhasil dibatalkan');
+      setPaidDialogOpen(false);
+      void query.refetch();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || 'Gagal memperbarui status pembayaran');
+    }
+  };
 
   const paymentRows = useMemo<PaymentRow[]>(() => {
     if (!detail) return [];
@@ -112,8 +128,8 @@ export default function PembayaranHutangDetailPage() {
         <div className="space-y-6">
           <PembayaranHutangDetailHeader
             data={detail}
-            onAddPayment={() => setPaymentDialogOpen(true)}
-            addPaymentDisabled={detail.billing_summary.is_paid || detail.billing_summary.remaining_payment <= 0 || detail.unit_transaction_billing.id <= 0}
+            onTogglePaidStatus={() => setPaidDialogOpen(true)}
+            isUpdatingPaidStatus={updatePaidStatusMutation.isPending}
             backHref={typeof router.query.slug === 'string' ? `/dashboard/${router.query.slug}/finance/data-pembayaran-hutang` : '/dashboard'}
           />
 
@@ -228,12 +244,13 @@ export default function PembayaranHutangDetailPage() {
             </div>
           </div>
 
-          <PembayaranHutangPaymentDialog
-            open={paymentDialogOpen}
-            onOpenChange={setPaymentDialogOpen}
-            billingId={detail.unit_transaction_billing.id || null}
-            remainingPayment={detail.billing_summary.remaining_payment}
+          <ToggleLiabilityPaidStatusDialog
+            open={paidDialogOpen}
+            onOpenChange={setPaidDialogOpen}
+            targetIsPaid={!detail.billing_summary.is_paid}
             code={detail.code}
+            isLoading={updatePaidStatusMutation.isPending}
+            onConfirm={handleConfirmTogglePaid}
           />
         </div>
       )}
