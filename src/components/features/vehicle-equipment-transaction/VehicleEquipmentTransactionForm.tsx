@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { FileText, Save } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ClampedNumericInput } from '@/components/ui/clamped-numeric-input';
 import { Input } from '@/components/ui/input';
 import { InputDate } from '@/components/ui/input-date';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -18,6 +19,7 @@ import RequiredMark from '@/components/ui/required-mark';
 import { SupplierCombobox } from '@/components/features/supplier/SupplierCombobox';
 import { CustomerCombobox } from '@/components/features/customer/CustomerCombobox';
 import { VehicleEquipmentCombobox } from '@/components/features/vehicle-equipment/VehicleEquipmentCombobox';
+import { useVehicleEquipmentDetail } from '@/hooks/useVehicleEquipment';
 import { useCompany } from '@/contexts/CompanyContext';
 import { handleApiFormError } from '@/lib/validation';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -59,7 +61,7 @@ interface VehicleEquipmentTransactionFormProps {
     supplier?: { name?: string };
     customer?: { name?: string };
     person?: { name?: string };
-    vehicle_equipment?: { name?: string; code?: string };
+    vehicle_equipment?: { name?: string; code?: string; available_stock?: number; availableStock?: number };
   };
   onSubmit: (data: VehicleEquipmentTransactionFormData, form: UseFormReturn<VehicleEquipmentTransactionFormData>) => Promise<void> | void;
   onCancel: () => void;
@@ -91,6 +93,9 @@ export default function VehicleEquipmentTransactionForm({
   );
   const [selectedEquipmentName, setSelectedEquipmentName] = useState<string | null>(
     defaultValues?.vehicle_equipment?.name || null,
+  );
+  const [selectedAvailableStock, setSelectedAvailableStock] = useState<number | undefined>(
+    defaultValues?.vehicle_equipment?.available_stock ?? defaultValues?.vehicle_equipment?.availableStock,
   );
 
   const form = useForm<VehicleEquipmentTransactionFormData>({
@@ -139,10 +144,26 @@ export default function VehicleEquipmentTransactionForm({
     if (defaultValues?.vehicle_equipment?.name) {
       setSelectedEquipmentName(defaultValues.vehicle_equipment.name);
     }
+    if (
+      defaultValues?.vehicle_equipment?.available_stock !== undefined ||
+      defaultValues?.vehicle_equipment?.availableStock !== undefined
+    ) {
+      setSelectedAvailableStock(
+        defaultValues.vehicle_equipment.available_stock ?? defaultValues.vehicle_equipment.availableStock,
+      );
+    }
   }, [companyId, defaultValues, form, isSales, type]);
 
   const personId = form.watch('person_id');
   const equipmentId = form.watch('vehicle_equipment_id');
+  const { data: equipmentDetail } = useVehicleEquipmentDetail(
+    isSales && equipmentId > 0 ? equipmentId : null,
+  );
+  const maxAvailableStock = useMemo(() => {
+    if (!isSales) return undefined;
+    if (selectedAvailableStock !== undefined) return selectedAvailableStock;
+    return equipmentDetail?.available_stock ?? equipmentDetail?.availableStock;
+  }, [isSales, selectedAvailableStock, equipmentDetail]);
   const qty = Number(form.watch('qty') || 0);
   const price = Number(form.watch('price') || 0);
   const discount = Number(form.watch('discount') || 0);
@@ -158,6 +179,13 @@ export default function VehicleEquipmentTransactionForm({
     form.setValue('vehicle_equipment_id', Number(equipment.id), { shouldDirty: true, shouldValidate: true });
     setSelectedEquipmentName(equipment.name);
 
+    const stock = Number(equipment.available_stock ?? equipment.availableStock ?? 0);
+    setSelectedAvailableStock(stock);
+
+    if (isSales && qty > stock) {
+      form.setValue('qty', Math.max(1, stock), { shouldDirty: true, shouldValidate: true });
+    }
+
     const defaultPrice = isSales
       ? equipment.sell_price ?? equipment.sellPrice
       : equipment.buy_price ?? equipment.buyPrice;
@@ -168,6 +196,23 @@ export default function VehicleEquipmentTransactionForm({
   };
 
   const handleFormSubmit = async (values: VehicleEquipmentTransactionFormData) => {
+    if (isSales && maxAvailableStock !== undefined) {
+      if (maxAvailableStock <= 0) {
+        form.setError('qty', {
+          type: 'manual',
+          message: 'Stok perlengkapan tidak tersedia (stok tersedia: 0)',
+        });
+        return;
+      }
+      if (values.qty > maxAvailableStock) {
+        form.setError('qty', {
+          type: 'manual',
+          message: `Qty tidak boleh melebihi stok tersedia (${maxAvailableStock})`,
+        });
+        return;
+      }
+    }
+
     try {
       setIsSubmittingLocal(true);
       await onSubmit({ ...values, type, transaction_type: 'vehicle_equipment' }, form);
@@ -297,14 +342,29 @@ export default function VehicleEquipmentTransactionForm({
                     Qty <RequiredMark />
                   </FormLabel>
                   <FormControl>
-                    <Input
-                      type="number"
-                      min={1}
-                      value={field.value ?? ''}
-                      onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))}
-                      disabled={readOnly}
-                    />
+                    {isSales ? (
+                      <ClampedNumericInput
+                        min={1}
+                        max={maxAvailableStock}
+                        value={field.value === undefined || field.value === null ? null : Number(field.value)}
+                        onChangeValue={(val) => field.onChange(Math.floor(val))}
+                        disabled={readOnly}
+                      />
+                    ) : (
+                      <Input
+                        type="number"
+                        min={1}
+                        value={field.value ?? ''}
+                        onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))}
+                        disabled={readOnly}
+                      />
+                    )}
                   </FormControl>
+                  {isSales && maxAvailableStock !== undefined && (
+                    <p className={maxAvailableStock <= 0 ? 'text-xs text-rose-600' : 'text-xs text-slate-500'}>
+                      Stok tersedia: <span className="font-semibold">{maxAvailableStock.toLocaleString('id-ID')}</span>
+                    </p>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
