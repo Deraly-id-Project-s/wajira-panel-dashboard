@@ -90,6 +90,15 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
         );
     }, [watchedRoutes]);
 
+    const handleAddRoute = () => {
+        const currentRoutes = getValues('routes') || [];
+        const alreadyHasLoadingOut = currentRoutes.some((r) => r?.stateAt === 'loading_out');
+        append({
+            routeId: '',
+            stateAt: alreadyHasLoadingOut ? 'loading_in' : 'loading_out',
+        });
+    };
+
     const handleRemoveRoute = (indexToRemove: number) => {
         const currentRoutes = getValues('routes') || [];
         const remaining = currentRoutes.filter((_, i) => i !== indexToRemove);
@@ -147,10 +156,15 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
         }
 
         const hasLoadingIn = validRoutes.some((r) => r.state_at === 'loading_in');
-        const hasLoadingOut = validRoutes.some((r) => r.state_at === 'loading_out');
+        const loadingOutCount = validRoutes.filter((r) => r.state_at === 'loading_out').length;
 
-        if (!hasLoadingIn || !hasLoadingOut) {
+        if (!hasLoadingIn || loadingOutCount === 0) {
             toast.error('Rute harus memiliki minimal satu titik Loading In dan satu titik Loading Out');
+            return;
+        }
+
+        if (loadingOutCount > 1) {
+            toast.error('Titik Loading Out hanya diperbolehkan tepat 1 rute');
             return;
         }
 
@@ -221,7 +235,7 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => append({ routeId: '', stateAt: 'loading_out' })}
+                                onClick={handleAddRoute}
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Tambah Titik Rute
@@ -236,6 +250,7 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
                                 const otherRoutes = (watchedRoutes || []).filter((_, i) => i !== index);
                                 const isOtherAllLoadingIn =
                                     otherRoutes.length > 0 && otherRoutes.every((r) => r?.stateAt === 'loading_in');
+                                const hasOtherLoadingOut = otherRoutes.some((r) => r?.stateAt === 'loading_out');
 
                                 return (
                                     <div
@@ -330,9 +345,14 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
                                                                         )}
                                                                     </span>
                                                                 </SelectItem>
-                                                                <SelectItem value="loading_out">
-                                                                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
-                                                                        Loading Out (Bongkar)
+                                                                <SelectItem value="loading_out" disabled={hasOtherLoadingOut}>
+                                                                    <span className="inline-flex items-center justify-between w-full gap-2 font-medium text-emerald-700">
+                                                                        <span>Loading Out (Bongkar)</span>
+                                                                        {hasOtherLoadingOut && (
+                                                                            <span className="text-[10px] text-slate-400 italic font-normal shrink-0">
+                                                                                (Maksimal 1 Loading Out)
+                                                                            </span>
+                                                                        )}
                                                                     </span>
                                                                 </SelectItem>
                                                             </SelectContent>

@@ -40,13 +40,12 @@ export function TarifTable({
                                 {routes.map((r, idx) => (
                                     <span key={r.id || idx} className="inline-flex items-center gap-1">
                                         <span
-                                            className={`font-semibold ${
-                                                r.pivot?.state_at === 'loading_in'
+                                            className={`font-semibold ${r.pivot?.state_at === 'loading_in'
                                                     ? 'text-blue-700'
                                                     : r.pivot?.state_at === 'loading_out'
-                                                    ? 'text-emerald-700'
-                                                    : 'text-slate-800'
-                                            }`}
+                                                        ? 'text-emerald-700'
+                                                        : 'text-slate-800'
+                                                }`}
                                         >
                                             {r.name}
                                         </span>
@@ -72,48 +71,48 @@ export function TarifTable({
                 header: 'JARAK (KM)',
                 accessorKey: 'distance',
                 sortable: true,
-                alignment: 'center',
+                alignment: 'left',
                 cell: (item) => (item.distance ? item.distance + ' Km' : '-'),
             },
             {
                 header: 'UJ TOWING',
                 accessorKey: 'ujTowing',
                 sortable: true,
-                alignment: 'right',
+                alignment: 'left',
                 cell: (item) => currenciesFormat('idr', item.ujTowing),
             },
             {
                 header: 'UJ CDD',
                 accessorKey: 'ujCdd',
                 sortable: true,
-                alignment: 'right',
+                alignment: 'left',
                 cell: (item) => currenciesFormat('idr', item.ujCdd),
             },
             {
                 header: 'UJ FUSO',
                 accessorKey: 'ujFuso',
                 sortable: true,
-                alignment: 'right',
+                alignment: 'left',
                 cell: (item) => currenciesFormat('idr', item.ujFuso),
             },
             {
                 header: 'INV CDD',
                 accessorKey: 'invCdd',
                 sortable: true,
-                alignment: 'right',
+                alignment: 'left',
                 cell: (item) => currenciesFormat('idr', item.invCdd),
             },
             {
                 header: 'INV FUSO',
                 accessorKey: 'invFuso',
                 sortable: true,
-                alignment: 'right',
+                alignment: 'left',
                 cell: (item) => currenciesFormat('idr', item.invFuso),
             },
             {
                 header: 'Aksi',
                 alignment: 'center',
-                sticky: 'right',
+                sticky: 'left',
                 cell: (item) => (
                     <div className="flex justify-center">
                         <DropdownMenu>
