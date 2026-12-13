@@ -376,6 +376,20 @@ const mapDoEkspedisi = (item: any): DoEkspedisi => {
     vehicle: rawVehicle ? mapVehicle(rawVehicle) : null,
     driver: rawDriver ? mapDriver(rawDriver) : null,
     orderList: mapDoOrderList(rawOrderList, orderListTarif),
+    orderListTarif: orderListTarif
+      ? {
+          id: Number(orderListTarif.id ?? 0),
+          doOrderlistId: orderListTarif.do_orderlist_id == null ? null : Number(orderListTarif.do_orderlist_id),
+          tarifId: orderListTarif.tarif_id == null ? null : Number(orderListTarif.tarif_id),
+          vehicleType: (orderListTarif.vehicle_type ?? null) as 'towing' | 'cdd' | 'fuso' | null,
+          deliveryDestination: orderListTarif.delivery_destination ?? null,
+          vehicleId: orderListTarif.vehicle_id == null ? null : Number(orderListTarif.vehicle_id),
+          driverId: orderListTarif.driver_id == null ? null : Number(orderListTarif.driver_id),
+          tarif: orderListTarif.tarif ?? null,
+          vehicle: orderListTarif.vehicle ? mapVehicle(orderListTarif.vehicle) : null,
+          driver: orderListTarif.driver ? mapDriver(orderListTarif.driver) : null,
+        }
+      : null,
     items: Array.isArray(item?.items) ? item.items.map(mapDoEkspedisiItem) : undefined,
     createdAt: item?.created_at,
     updatedAt: item?.updated_at,
@@ -500,6 +514,15 @@ const buildMainPayload = (payload: DoEkspedisiPayload, asUpdate = false) => {
   }
   if (payload.target_end_date !== undefined) {
     params.append('target_end_date', payload.target_end_date ?? '');
+  }
+  if (payload.tarif_id != null) {
+    params.append('tarif_id', String(payload.tarif_id));
+  }
+  if (payload.vehicle_type !== undefined) {
+    params.append('vehicle_type', payload.vehicle_type ?? '');
+  }
+  if (payload.delivery_destination !== undefined) {
+    params.append('delivery_destination', payload.delivery_destination ?? '');
   }
   return params;
 };

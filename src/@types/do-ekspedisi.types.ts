@@ -122,6 +122,19 @@ export interface DoEkspedisiItem {
   updatedAt?: string;
 }
 
+export interface DoEkspedisiOrderListTarif {
+  id: number;
+  doOrderlistId?: number | null;
+  tarifId?: number | null;
+  vehicleType?: 'towing' | 'cdd' | 'fuso' | null;
+  deliveryDestination?: string | null;
+  vehicleId?: number | null;
+  driverId?: number | null;
+  tarif?: any;
+  vehicle?: DoEkspedisiVehicle | null;
+  driver?: DoEkspedisiDriver | null;
+}
+
 export interface DoEkspedisi {
   id: number;
   uuid?: string;
@@ -142,6 +155,7 @@ export interface DoEkspedisi {
   vehicle?: DoEkspedisiVehicle | null;
   driver?: DoEkspedisiDriver | null;
   orderList?: DoEkspedisiOrderList | null;
+  orderListTarif?: DoEkspedisiOrderListTarif | null;
   items?: DoEkspedisiItem[];
   createdAt?: string;
   updatedAt?: string;
@@ -300,6 +314,9 @@ export interface DoEkspedisiPayload {
   uj_nominal?: number;
   target_start_date?: string | null;
   target_end_date?: string | null;
+  tarif_id?: number;
+  vehicle_type?: 'towing' | 'cdd' | 'fuso' | null;
+  delivery_destination?: string | null;
 }
 
 export interface DoEkspedisiRejectApprovalPayload {
