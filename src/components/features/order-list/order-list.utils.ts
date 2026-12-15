@@ -30,15 +30,15 @@ export const getOrderVehicleTypeLabel = (order: OrderList, item?: OrderListTarif
   if (tarifType !== '-') return tarifType;
 
   const routeTypes = Array.from(
-    new Set(order.tarifs.map((route) => getVehicleTypeLabel(route.vehicleType)).filter((type) => type !== '-')),
+    new Set((order?.tarifs ?? []).map((route) => getVehicleTypeLabel(route.vehicleType)).filter((type) => type !== '-')),
   );
   if (routeTypes.length) return routeTypes.join(', ');
 
-  const orderType = getVehicleTypeLabel(order.vehicleType);
+  const orderType = getVehicleTypeLabel(order?.vehicleType);
   if (orderType !== '-') return orderType;
 
   const vehicleTypes = Array.from(
-    new Set(order.vehicles.map((vehicle) => vehicle.type).filter((type): type is string => Boolean(type))),
+    new Set((order?.vehicles ?? []).map((vehicle) => vehicle.type).filter((type): type is string => Boolean(type))),
   );
   return vehicleTypes.length ? vehicleTypes.join(', ') : '-';
 };

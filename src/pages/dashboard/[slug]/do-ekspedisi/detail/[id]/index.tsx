@@ -11,6 +11,8 @@ import { useDeleteDoEkspedisiItem, useDoEkspedisiDetail, useUpdateDoEkspedisi, u
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import { LoadingState } from '@/components/ui/loading-state';
 import { PageHeader } from '@/components/ui/page-header';
+import { CustomAndArchiveDocument } from '@/components/ui/CustomAndArchiveDocument';
+import type { ReportArchiveColumn, ReportArchiveTotal } from '@/lib/report-archive';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ReportTemplatePrintDialog } from '@/components/ui/report-template-print-dialog';
@@ -155,6 +157,69 @@ export default function DetailDOEkspedisiPage() {
     }
   }, [detailQuery.data, id, router, slug, templatePrint]);
 
+  const archiveColumns = React.useMemo<ReportArchiveColumn[]>(
+    () => [
+      { key: 'customer_name', label: 'Customer', width: 22 },
+      { key: 'loading_in', label: 'Muat (Asal)', width: 20 },
+      { key: 'loading_out', label: 'Bongkar (Tujuan)', width: 20 },
+      { key: 'destination', label: 'Alamat Tujuan', width: 26 },
+      { key: 'driver_fee', label: 'Uang Jalan', align: 'right', format: 'currency', width: 18 },
+      { key: 'invoice_fee', label: 'Biaya Invoice', align: 'right', format: 'currency', width: 18 },
+    ],
+    [],
+  );
+
+  const archiveRows = React.useMemo(() => {
+    const doData = detailQuery.data;
+    if (!doData) return [];
+    const fallbackCustomerName = doData.orderList?.customer?.name || doData.orderList?.customerName || '-';
+    const fallbackLoadingIn = doData.orderListTarif?.tarif?.loadingIn || doData.orderList?.loadingIn || '-';
+    const fallbackLoadingOut = doData.orderListTarif?.tarif?.loadingOut || doData.orderList?.loadingOut || '-';
+    const fallbackDestination = doData.orderListTarif?.deliveryDestination || doData.orderList?.destination || '-';
+
+    const items = doData.items ?? [];
+    if (items.length > 0) {
+      return items.map((item) => ({
+        id: item.id,
+        customer_name: item.customer?.name || item.customerName || fallbackCustomerName,
+        loading_in: item.loadingIn || fallbackLoadingIn,
+        loading_out: item.loadingOut || fallbackLoadingOut,
+        destination: item.destination || fallbackDestination,
+        driver_fee: Number(item.driverFee || 0),
+        invoice_fee: Number(item.invoiceFee || 0),
+      }));
+    }
+    return [
+      {
+        id: doData.id,
+        customer_name: fallbackCustomerName,
+        loading_in: fallbackLoadingIn,
+        loading_out: fallbackLoadingOut,
+        destination: fallbackDestination,
+        driver_fee: Number(doData.totalDriverFee || doData.ujNominal || 0),
+        invoice_fee: Number(doData.bruttoValue || 0),
+      },
+    ];
+  }, [detailQuery.data]);
+
+  const archiveTotals = React.useMemo<ReportArchiveTotal[]>(
+    () => [
+      {
+        key: 'driver_fee',
+        value: archiveRows.reduce((sum, row) => sum + Number(row.driver_fee || 0), 0),
+        format: 'currency',
+        label: 'Total Uang Jalan',
+      },
+      {
+        key: 'invoice_fee',
+        value: archiveRows.reduce((sum, row) => sum + Number(row.invoice_fee || 0), 0),
+        format: 'currency',
+        label: 'Total Invoice',
+      },
+    ],
+    [archiveRows],
+  );
+
   if (detailQuery.isLoading) {
     return (
       <DashboardLayout>
@@ -256,6 +321,18 @@ export default function DetailDOEkspedisiPage() {
               <Printer className="h-4 w-4" />
               Print
             </Button>
+            <CustomAndArchiveDocument
+              reportTitle={`DO Ekspedisi - ${detailQuery.data.doCode}`}
+              archiveSourceLabel={`DO Ekspedisi ${detailQuery.data.doCode}`}
+              defaultDocumentCode={detailQuery.data.doCode}
+              defaultArchiveName={`DO Ekspedisi - ${detailQuery.data.doCode}`}
+              defaultNotes={`Diarsipkan dari Detail DO Ekspedisi ${detailQuery.data.doCode} (${detailQuery.data.driver?.name || '-'})`}
+              periodLabel={detailQuery.data.date ? formatDate(detailQuery.data.date) : '-'}
+              data={archiveRows}
+              columns={archiveColumns}
+              totals={archiveTotals}
+              fallbackLetterhead={selectedPrintBackground}
+            />
           </>,
         )}
 

@@ -79,6 +79,8 @@ import {
 import { ImagePreview } from '@/components/ui/image-preview';
 import { LoadingState } from '@/components/ui/loading-state';
 import { PageHeader } from '@/components/ui/page-header';
+import { CustomAndArchiveDocument } from '@/components/ui/CustomAndArchiveDocument';
+import type { ReportArchiveColumn, ReportArchiveTotal } from '@/lib/report-archive';
 import { ReportTemplatePrintDialog } from '@/components/ui/report-template-print-dialog';
 import { getObjectStorageUrl } from '@/components/ui/storage-image';
 
@@ -331,6 +333,56 @@ export default function DoInvoiceDetailPage() {
     [canEdit],
   );
 
+  const archiveColumns = React.useMemo<ReportArchiveColumn[]>(
+    () => [
+      { key: 'payment_at', label: 'Tanggal Bayar', width: 18 },
+      { key: 'note', label: 'Catatan', width: 28 },
+      { key: 'cash_amount', label: 'Kas (IDR)', align: 'right', format: 'currency', width: 18 },
+      { key: 'bca_idr_amount', label: 'BCA IDR', align: 'right', format: 'currency', width: 18 },
+      { key: 'bca_usd_amount', label: 'BCA USD', align: 'right', format: 'number', width: 14 },
+      { key: 'nominal', label: 'Total Bayar', align: 'right', format: 'currency', width: 20 },
+    ],
+    [],
+  );
+
+  const archiveRows = React.useMemo(() => {
+    const histories = billing?.histories ?? [];
+    if (histories.length > 0) {
+      return histories.map((item) => ({
+        id: item.id,
+        payment_at: item.paymentAt ? formatDate(item.paymentAt) : '-',
+        note: item.note || '-',
+        cash_amount: Number(item.cashPaymentAmount || 0),
+        bca_idr_amount: Number(item.bcaPaymentAmount || 0),
+        bca_usd_amount: Number(item.bcaPaymentUsdAmount || 0),
+        nominal: Number(item.nominal || 0),
+      }));
+    }
+    return [
+      {
+        id: invoice?.id ?? 0,
+        payment_at: invoice?.date ? formatDate(invoice.date) : '-',
+        note: invoice?.subject || invoice?.description || '-',
+        cash_amount: 0,
+        bca_idr_amount: 0,
+        bca_usd_amount: 0,
+        nominal: Number(invoice?.nominal || billing?.grandTotal || 0),
+      },
+    ];
+  }, [billing?.grandTotal, billing?.histories, invoice]);
+
+  const archiveTotals = React.useMemo<ReportArchiveTotal[]>(
+    () => [
+      {
+        key: 'nominal',
+        value: Number(invoice?.nominal || billing?.grandTotal || 0),
+        format: 'currency',
+        label: 'Nominal Invoice',
+      },
+    ],
+    [billing?.grandTotal, invoice?.nominal],
+  );
+
   if (!router.isReady || detailQuery.isLoading) {
     return (
       <DashboardLayout>
@@ -433,6 +485,18 @@ export default function DoInvoiceDetailPage() {
                 <Printer className="h-4 w-4" />
                 <span>Print</span>
               </Button>
+              <CustomAndArchiveDocument
+                reportTitle={`DO Invoice - ${invoice.code}`}
+                archiveSourceLabel={`DO Invoice ${invoice.code}`}
+                defaultDocumentCode={invoice.code}
+                defaultArchiveName={`DO Invoice - ${invoice.code}`}
+                defaultNotes={`Diarsipkan dari Detail DO Invoice ${invoice.code} (${invoice.customer?.name || invoice.orderList?.customer?.name || '-'})`}
+                periodLabel={invoice.date ? formatDate(invoice.date) : '-'}
+                data={archiveRows}
+                columns={archiveColumns}
+                totals={archiveTotals}
+                fallbackLetterhead={fallbackBackground}
+              />
               <Button
                 type="button"
                 variant="default"

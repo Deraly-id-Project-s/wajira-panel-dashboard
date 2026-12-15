@@ -36,6 +36,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { PageHeader } from '@/components/ui/page-header';
+import { CustomAndArchiveDocument } from '@/components/ui/CustomAndArchiveDocument';
+import type { ReportArchiveColumn, ReportArchiveTotal } from '@/lib/report-archive';
 import { cn } from '@/lib/utils';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import RequiredMark from '@/components/ui/required-mark';
@@ -696,7 +698,7 @@ export function OrderListDetailView({
     }
   };
 
-  const routes = data.tarifs ?? [];
+  const routes = React.useMemo(() => data.tarifs ?? [], [data.tarifs]);
   const expeditions = Array.isArray(data.expeditions) ? data.expeditions : [];
   const isAllExpeditionsDraft =
     expeditions.length === 0 ||
@@ -709,6 +711,51 @@ export function OrderListDetailView({
   );
   const totalDistance = routes.reduce((total, route) => total + Number(route.tarif?.distance ?? 0), 0);
   const totalBilling = Number(data.billInvoice ?? 0) + Number(data.ppn ?? 0) - Number(data.pph ?? 0);
+
+  const archiveColumns = React.useMemo<ReportArchiveColumn[]>(
+    () => [
+      { key: 'route_name', label: 'Rute', width: 26 },
+      { key: 'vehicle_type', label: 'Tipe Armada', width: 14 },
+      { key: 'vehicle_plate', label: 'No. Polisi', width: 16 },
+      { key: 'driver_name', label: 'Driver', width: 18 },
+      { key: 'delivery_destination', label: 'Tujuan Kirim', width: 24 },
+      { key: 'cargo_summary', label: 'Muatan', width: 24 },
+      { key: 'qty', label: 'Qty (PCS)', align: 'right', format: 'number', width: 12 },
+    ],
+    [],
+  );
+
+  const archiveRows = React.useMemo(
+    () =>
+      routes.map((route) => {
+        const cargoItems = route.tarifItems?.length
+          ? route.tarifItems
+          : route.loadContent
+            ? [{ loadContent: route.loadContent, qty: Number(route.qty ?? 0) }]
+            : [];
+        const cargoSummary = cargoItems
+          .map((item) => `${item.loadContent || '-'} (${Number(item.qty ?? 0)})`)
+          .join(', ') || '-';
+        const routeQty = cargoItems.reduce((sum, item) => sum + Number(item.qty ?? 0), 0);
+
+        return {
+          id: route.id,
+          route_name: formatTarifRouteName(route.tarif),
+          vehicle_type: getOrderVehicleTypeLabel(data, route),
+          vehicle_plate: route.vehicle?.registrationNumber || '-',
+          driver_name: route.driver?.name || '-',
+          delivery_destination: route.deliveryDestination || '-',
+          cargo_summary: cargoSummary,
+          qty: routeQty,
+        };
+      }),
+    [data, routes],
+  );
+
+  const archiveTotals = React.useMemo<ReportArchiveTotal[]>(
+    () => [{ key: 'qty', value: totalCargo, format: 'number', label: 'Total Qty' }],
+    [totalCargo],
+  );
 
   return (
     <div className="space-y-6 pb-8">
@@ -743,6 +790,18 @@ export function OrderListDetailView({
               <Printer className="mr-2 h-4 w-4" />
               Print
             </Button>
+            <CustomAndArchiveDocument
+              reportTitle={`Order List - ${data.code}`}
+              archiveSourceLabel={`Order List ${data.code}`}
+              defaultDocumentCode={data.code}
+              defaultArchiveName={`Order List - ${data.code}`}
+              defaultNotes={`Diarsipkan dari Detail Order List ${data.code} (${data.customer?.name || '-'})`}
+              periodLabel={data.createdAt ? formatDate(data.createdAt) : '-'}
+              data={archiveRows}
+              columns={archiveColumns}
+              totals={archiveTotals}
+              fallbackLetterhead={selectedPrintBackground}
+            />
             <Button
               type="button"
               variant="default"
