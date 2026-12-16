@@ -32,10 +32,6 @@ export function VendorImportModal({ open, onOpenChange }: Props) {
             onImport={handleImport}
             isPending={mutation.isPending}
             templateUrl="https://docs.google.com/spreadsheets/d/1wQmTkJSGyt7vb6DA21TdHyYiDD3tLqlXxUwQA88Qb1M/edit?usp=sharing"
-            exampleData={{
-                headers: ['Kode Vendor', 'Nama Vendor', 'Alamat', 'PIC', 'Phone'],
-                row: ['VND-001', 'PT Vendor', 'Jl. Contoh', 'Budi', '08123456789']
-            }}
         />
     );
 }

@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { toast } from 'sonner';
-import { CheckCircle2, Upload, FileSpreadsheet, Download, Info } from 'lucide-react';
+import { CheckCircle2, Upload, FileSpreadsheet, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 import { CsvGuide } from '@/components/ui/csv-guide';
 
@@ -19,15 +18,10 @@ interface Props {
     isPending: boolean;
     templateUrl?: string;
     accept?: string;
-    exampleData?: {
-        headers: string[];
-        row?: React.ReactNode[];
-        rows?: React.ReactNode[][];
-    };
     guideNotes?: React.ReactNode;
 }
 
-export function DataImportModal({ open, onOpenChange, entityName = 'Data', title, description, onImport, isPending, templateUrl, accept = '.xlsx, .xls', exampleData, guideNotes }: Props) {
+export function DataImportModal({ open, onOpenChange, entityName = 'Data', title, description, onImport, isPending, templateUrl, accept = '.xlsx, .xls', guideNotes }: Props) {
     const [file, setFile] = useState<File | null>(null);
 
     useEffect(() => {
@@ -54,8 +48,6 @@ export function DataImportModal({ open, onOpenChange, entityName = 'Data', title
         }
     };
 
-    const displayRows = exampleData?.rows || (exampleData?.row ? [exampleData.row] : []);
-
     return (
         <FormDialog
             open={open}
@@ -65,16 +57,10 @@ export function DataImportModal({ open, onOpenChange, entityName = 'Data', title
             onSubmit={handleImport}
             submitLabel="Import"
             isSubmitting={isPending}
-            maxWidthClassName={exampleData ? "max-w-2xl" : "max-w-md"}
+            maxWidthClassName="max-w-2xl"
         >
             <div className="space-y-6">
-                {exampleData && (
-                    <CsvGuide
-                        headers={exampleData.headers}
-                        rows={displayRows}
-                        guideNotes={guideNotes}
-                    />
-                )}
+                <CsvGuide guideNotes={guideNotes} />
 
                 <label className={cn(
                     "group relative flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed p-8 transition-all duration-300",

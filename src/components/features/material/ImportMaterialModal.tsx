@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ImportGuide } from '@/components/ui/csv-guide';
 
 interface ImportMaterialModalProps {
     isOpen: boolean;
@@ -38,41 +38,20 @@ export function ImportMaterialModal({ isOpen, onClose, onImport, isUploading = f
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-[550px]">
+            <DialogContent className="sm:max-w-[700px]">
                 <DialogHeader>
                     <DialogTitle>Import Data Material</DialogTitle>
                     <DialogDescription>
-                        Unggah file CSV dengan struktur kolom yang sesuai untuk mengimpor data material.
+                        Unggah file Excel atau CSV sesuai panduan template untuk mengimpor data material.
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 pt-2">
-                    <div className="rounded-md bg-blue-50 p-4">
-                        <h4 className="text-sm font-medium text-blue-800 mb-2">Panduan Struktur File CSV</h4>
-                        <p className="text-xs text-blue-700 mb-3">
-                            File excel/CSV anda wajib memiliki header (baris pertama) persis seperti di bawah ini:
-                        </p>
-                        <div className="rounded-md border bg-white overflow-x-auto">
-        <Table className="text-xs">
-                                <TableHeader className="bg-gray-50">
-                                    <TableRow>
-                                        <TableHead className="h-8 py-1">kode</TableHead>
-                                        <TableHead className="h-8 py-1">nama</TableHead>
-                                        <TableHead className="h-8 py-1">harga</TableHead>
-                                        <TableHead className="h-8 py-1">tipe</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    <TableRow>
-                                        <TableCell className="py-1">TM-001</TableCell>
-                                        <TableCell className="py-1">Balik Nama BPKB 15</TableCell>
-                                        <TableCell className="py-1">385652</TableCell>
-                                        <TableCell className="py-1">pcs</TableCell>
-                                    </TableRow>
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </div>
+                    <ImportGuide
+                        title="Keterangan & Aturan Import Material"
+                        imageAlt="Panduan Kolom Mandatory Import Material"
+                        mandatoryFields={['kode', 'nama', 'harga', 'tipe']}
+                    />
 
                     <div className="space-y-2">
                         <Label htmlFor="file-upload">Pilih File CSV/Excel</Label>

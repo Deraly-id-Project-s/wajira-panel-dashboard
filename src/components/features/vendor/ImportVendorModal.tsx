@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ImportGuide } from '@/components/ui/csv-guide';
 
 interface ImportVendorModalProps {
     isOpen: boolean;
@@ -38,43 +38,20 @@ export function ImportVendorModal({ isOpen, onClose, onImport, isUploading = fal
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="sm:max-w-[700px]">
                 <DialogHeader>
                     <DialogTitle>Import Data Vendor</DialogTitle>
                     <DialogDescription>
-                        Unggah file CSV dengan struktur kolom yang sesuai untuk mengimpor data vendor.
+                        Unggah file Excel atau CSV sesuai panduan template untuk mengimpor data vendor.
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 pt-2">
-                    <div className="rounded-md bg-blue-50 p-4">
-                        <h4 className="text-sm font-medium text-blue-800 mb-2">Panduan Struktur File CSV</h4>
-                        <p className="text-xs text-blue-700 mb-3">
-                            File excel/CSV anda wajib memiliki header (baris pertama) persis seperti di bawah ini, atau proses import akan gagal:
-                        </p>
-                        <div className="rounded-md border bg-white overflow-x-auto">
-        <Table className="text-xs">
-                                <TableHeader className="bg-gray-50">
-                                    <TableRow>
-                                        <TableHead className="h-8 py-1 whitespace-nowrap">nama</TableHead>
-                                        <TableHead className="h-8 py-1 whitespace-nowrap">alamat</TableHead>
-                                        <TableHead className="h-8 py-1 whitespace-nowrap">pic_name</TableHead>
-                                        <TableHead className="h-8 py-1 whitespace-nowrap">phone</TableHead>
-                                        <TableHead className="h-8 py-1 whitespace-nowrap">npwp</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    <TableRow>
-                                        <TableCell className="py-1 whitespace-nowrap">PT Dealer Bahagia</TableCell>
-                                        <TableCell className="py-1 min-w-[200px]">Jalan Banguntapan no 25, sewon...</TableCell>
-                                        <TableCell className="py-1 whitespace-nowrap">John Doe</TableCell>
-                                        <TableCell className="py-1 whitespace-nowrap">089089089089</TableCell>
-                                        <TableCell className="py-1 whitespace-nowrap">350.10.10.1199</TableCell>
-                                    </TableRow>
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </div>
+                    <ImportGuide
+                        title="Keterangan & Aturan Import Vendor"
+                        imageAlt="Panduan Kolom Mandatory Import Vendor"
+                        mandatoryFields={['nama', 'alamat', 'pic_name', 'phone', 'npwp']}
+                    />
 
                     <div className="space-y-2">
                         <Label htmlFor="file-upload">Pilih File CSV/Excel</Label>

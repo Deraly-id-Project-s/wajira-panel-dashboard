@@ -24,13 +24,6 @@ export function ImportRegionModal({ open, onOpenChange }: Props) {
             onImport={handleImport}
             isPending={mutation.isPending}
             accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
-            exampleData={{
-                headers: ['kode', 'nama'],
-                rows: [
-                    ['BDG', 'KAB. BANDUNG'],
-                    ['BDGB', 'KAB. BANDUNG BARAT']
-                ]
-            }}
         />
     );
 }

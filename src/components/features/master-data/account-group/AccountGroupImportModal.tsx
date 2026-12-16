@@ -32,10 +32,6 @@ export function AccountGroupImportModal({ open, onOpenChange }: Props) {
             onImport={handleImport}
             isPending={mutation.isPending}
             templateUrl="https://docs.google.com/spreadsheets/d/1wQmTkJSGyt7vb6DA21TdHyYiDD3tLqlXxUwQA88Qb1M/edit?usp=sharing"
-            exampleData={{
-                headers: ['Kode Grup', 'Deskripsi'],
-                row: ['GRP-001', 'Deskripsi Grup Akun']
-            }}
         />
     );
 }

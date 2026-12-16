@@ -32,10 +32,6 @@ export function DealerImportModal({ open, onOpenChange }: Props) {
             onImport={handleImport}
             isPending={mutation.isPending}
             templateUrl="https://docs.google.com/spreadsheets/d/1wQmTkJSGyt7vb6DA21TdHyYiDD3tLqlXxUwQA88Qb1M/edit?usp=sharing"
-            exampleData={{
-                headers: ['Kode Dealer', 'Nama Dealer', 'Alamat', 'PIC', 'Phone'],
-                row: ['DLR-001', 'Dealer Pusat', 'Jl. Contoh', 'Budi', '08123456789']
-            }}
         />
     );
 }
