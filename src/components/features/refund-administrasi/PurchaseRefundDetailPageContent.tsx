@@ -286,7 +286,7 @@ export default function PurchaseRefundDetailPageContent({ transactionId, refundI
                 <span className="font-semibold text-slate-900">{currenciesFormat(currencyCode, totalPaid)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Kurang Bayar</span>
+                <span className="text-xs font-medium text-slate-500">Kurang Bayar Refund</span>
                 <span className="font-bold text-emerald-600">{currenciesFormat(currencyCode, lessPayment)}</span>
               </div>
             </div>

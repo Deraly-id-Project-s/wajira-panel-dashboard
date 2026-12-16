@@ -369,7 +369,7 @@ export default function SalesDetailPage() {
       },
       {
         header: 'Nominal Refund',
-        alignment: 'right',
+        alignment: 'left',
         accessorKey: 'refund_amount',
         sortable: true,
         cell: (refund) => {
@@ -379,7 +379,7 @@ export default function SalesDetailPage() {
       },
       {
         header: 'Total Dibayar',
-        alignment: 'right',
+        alignment: 'left',
         cell: (refund) => {
           const itemCurrency = refund?.is_usd_transaction ? 'usd' : currencyCode;
           const totalPaid = Number(
@@ -391,7 +391,7 @@ export default function SalesDetailPage() {
       },
       {
         header: 'Sisa Bayar',
-        alignment: 'right',
+        alignment: 'left',
         cell: (refund) => {
           const itemCurrency = refund?.is_usd_transaction ? 'usd' : currencyCode;
           const totalPaid = Number(
@@ -408,7 +408,7 @@ export default function SalesDetailPage() {
       },
       {
         header: 'Qty',
-        alignment: 'center',
+        alignment: 'left',
         cell: (refund) => {
           const qty = refund?.total_qty ?? refund?.items?.length;
           if (qty !== undefined && qty !== null) return `${qty} Unit`;
@@ -420,7 +420,7 @@ export default function SalesDetailPage() {
       },
       {
         header: 'Status',
-        alignment: 'center',
+        alignment: 'left',
         cell: (refund) => (
           <Badge
             variant="outline"
@@ -442,7 +442,7 @@ export default function SalesDetailPage() {
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (refund) => (
           <DropdownMenu>

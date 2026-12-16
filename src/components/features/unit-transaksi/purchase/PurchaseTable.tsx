@@ -194,6 +194,7 @@ export default function PurchaseTable({
         header: 'No. Transaksi',
         accessorKey: 'code',
         sortable: true,
+        alignment: 'left',
         cell: (item) => {
           const showUnBilled = !isRefunded(item) && (!item.isPaid || item.unit_transaction_billing?.is_paid === false || item.billing_summary?.is_paid === false);
           const showUnVerified = item.isUnitTypeDetailValid === false;
@@ -232,6 +233,7 @@ export default function PurchaseTable({
         header: 'Tanggal',
         accessorKey: 'created_at',
         sortable: true,
+        alignment: 'left',
         cell: (item) => formatDate(item?.created_at) || '-',
       },
       {
@@ -246,7 +248,7 @@ export default function PurchaseTable({
       },
       {
         header: 'Bruto Total',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'transaction_bruto_total',
         sortable: true,
         cell: (item) => {
@@ -258,21 +260,21 @@ export default function PurchaseTable({
       },
       {
         header: 'BBN Total',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'transaction_bbn_total',
         sortable: true,
         cell: (item) => (isUnitUsdTransaction(item) ? '-' : currenciesFormat('idr', item.transaction_bbn_total)),
       },
       {
         header: 'Ekspedisi Total',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'expedition_fee_total',
         sortable: true,
         cell: (item) => (isUnitUsdTransaction(item) ? '-' : currenciesFormat('idr', item.expedition_fee_total)),
       },
       {
         header: 'Biaya Lainnya',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'transaction_other_fee',
         sortable: true,
         cell: (item) => {
@@ -284,7 +286,7 @@ export default function PurchaseTable({
       },
       {
         header: 'DPP Total',
-        alignment: 'center',
+        alignment: 'left',
         className: 'font-semibold',
         accessorKey: 'transaction_dpp_total',
         sortable: true,
@@ -292,14 +294,14 @@ export default function PurchaseTable({
       },
       {
         header: 'PPN Total',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'transaction_ppn_total',
         sortable: true,
         cell: (item) => (isUnitUsdTransaction(item) ? '-' : currenciesFormat('idr', item.transaction_ppn_total)),
       },
       {
         header: 'Sisa Pembayaran',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'remainingPayment',
         sortable: true,
         cell: (item) => {
@@ -316,7 +318,7 @@ export default function PurchaseTable({
       },
       {
         header: 'Status Billing',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'billing',
         sortable: true,
         cell: (item) => {
@@ -337,7 +339,7 @@ export default function PurchaseTable({
       },
       {
         header: 'Keterangan',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'is_refunded',
         sortable: true,
         cell: (item) => {
@@ -351,7 +353,7 @@ export default function PurchaseTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>
