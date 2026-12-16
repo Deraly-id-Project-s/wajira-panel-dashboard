@@ -17,7 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCompany } from '@/contexts/CompanyContext';
 import { useKas } from '@/hooks/useKas';
 import { usePurchases, usePurchaseById, useUnitTransactionItemDetailsData } from '@/hooks/usePurchase';
-import { useCreateRefund, useUpdateRefund, useRefundDetail } from '@/hooks/useRefundAdministrasi';
+import { useCreateRefund, useUpdateRefund, useRefundDetail, useUnitTransactionRefundNominal } from '@/hooks/useRefundAdministrasi';
+import { RefundNominalBreakdown, RefundNominalTotalButton } from './RefundNominalHint';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { CopyBox } from '@/components/ui/copy-box';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
@@ -87,9 +88,11 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
   const rawSelectedIds = form.watch('unit_transaction_item_detail_ids');
   const selectedIds = useMemo(() => rawSelectedIds ?? [], [rawSelectedIds]);
 
-  // Load Parent Transaction Details to Map Prices
+  // Load Parent Transaction Details & Refund Nominal from API
   const { data: parentPurchase, isLoading: isLoadingParent } = usePurchaseById(selectedTransactionId);
+  const refundNominalQuery = useUnitTransactionRefundNominal(selectedTransactionId);
   const isUsdTransaction = Boolean(
+    refundNominalQuery.data?.is_usd_transaction ||
     parentPurchase?.is_usd_transaction ||
     (parentPurchase as any)?.is_usd_trasnaction
   );
@@ -198,6 +201,14 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
   }, [mappedItems, form]);
 
   const onSubmit = async (values: RefundFormValues) => {
+    if (mode === 'create' && refundNominalQuery.data && values.refund_amount > Number(refundNominalQuery.data.total_after_refund ?? 0)) {
+      form.setError('refund_amount', {
+        type: 'manual',
+        message: `Nominal refund melebihi sisa yang dapat direfund (${currenciesFormat(currencyCode, Number(refundNominalQuery.data.total_after_refund ?? 0))})`,
+      });
+      return;
+    }
+
     let newRefundId = null;
     try {
       if (mode === 'create') {
@@ -404,17 +415,14 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
               <div className="space-y-2">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
-                    <Label>Nominal Refund({isUsdTransaction ? 'USD' : 'IDR'})<RequiredMark /></Label>
-                    {parentTotalNominal > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => form.setValue('refund_amount', parentTotalNominal, { shouldValidate: true })}
-                        title="Klik untuk mengisi nominal dengan total transaksi"
-                        className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer border border-blue-200"
-                      >
-                        <span>Total: {currenciesFormat(currencyCode, parentTotalNominal)}</span>
-                      </button>
-                    )}
+                    <Label>Nominal Refund ({isUsdTransaction ? 'USD' : 'IDR'}) <RequiredMark /></Label>
+                    <RefundNominalTotalButton
+                      currencyCode={currencyCode}
+                      refundNominal={refundNominalQuery.data}
+                      fallbackTotal={parentTotalNominal}
+                      isLoading={refundNominalQuery.isLoading}
+                      onSelectAmount={(amount) => form.setValue('refund_amount', amount, { shouldValidate: true })}
+                    />
                   </div>
                   {selectedItemsPriceSum > 0 && (
                     <button
@@ -433,6 +441,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
                   currency={isUsdTransaction ? 'USD' : 'IDR'}
                   placeholder={isUsdTransaction ? '$ ' : 'Rp. '}
                 />
+                <RefundNominalBreakdown currencyCode={currencyCode} refundNominal={refundNominalQuery.data} />
                 {form.formState.errors.refund_amount && (
                   <p className="text-xs text-red-500">{form.formState.errors.refund_amount.message}</p>
                 )}

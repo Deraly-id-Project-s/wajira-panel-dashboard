@@ -60,6 +60,18 @@ export interface UnitTransactionRefundPayment {
   note?: string;
 }
 
+export interface UnitTransactionRefundNominal {
+  unit_transaction_id: number;
+  code: string;
+  type: 'purchase' | 'sales' | string;
+  is_usd_transaction: boolean;
+  bruto_total: number;
+  discount_total: number;
+  unit_transaction_total: number;
+  refund_total: number;
+  total_after_refund: number;
+}
+
 export interface UnitTransactionRefundListResponse {
   data: UnitTransactionRefund[];
   meta: PaginationMeta;

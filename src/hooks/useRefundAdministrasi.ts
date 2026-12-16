@@ -15,6 +15,23 @@ const refundAdministrasiKeys = {
     companyQueryKeys.list(companyId, 'transaction-item-details', { page: options.page, perPage: options.perPage, search: options.search }),
   transactionDetail: (companyId: string | number, transactionId: string) =>
     companyQueryKeys.detail(companyId, 'refund-transaction-detail', transactionId),
+  refundNominal: (companyId: string | number, transactionId: string) =>
+    companyQueryKeys.detail(companyId, 'unit-transaction-refund-nominal', transactionId),
+};
+
+export const useUnitTransactionRefundNominal = (unitTransactionId?: string | number) => {
+  const { companyId } = useCompany();
+  const resolvedId = unitTransactionId ? String(unitTransactionId) : '';
+
+  return useQuery({
+    queryKey: companyId
+      ? refundAdministrasiKeys.refundNominal(companyId, resolvedId)
+      : ['unit-transaction-refund-nominal', 'unscoped', resolvedId],
+    queryFn: () => refundAdministrasiService.getTransactionRefundNominal(resolvedId),
+    enabled: Boolean(companyId && resolvedId),
+    staleTime: 1000 * 60 * 2,
+    refetchOnWindowFocus: false,
+  });
 };
 
 export const useRefundList = (options: { page?: number; perPage?: number; search?: string; unit_transaction_id?: string } = {}) => {

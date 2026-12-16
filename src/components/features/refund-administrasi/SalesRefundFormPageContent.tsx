@@ -12,7 +12,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { MoneyInput } from '@/components/ui/money-input';
-import { useCreateRefund, useUpdateRefund, useRefundDetail, useRefundSelectableItems } from '@/hooks/useRefundAdministrasi';
+import { useCreateRefund, useUpdateRefund, useRefundDetail, useRefundSelectableItems, useUnitTransactionRefundNominal } from '@/hooks/useRefundAdministrasi';
+import { RefundNominalBreakdown, RefundNominalTotalButton } from './RefundNominalHint';
 import { useSalesById } from '@/hooks/useSales';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { CopyBox } from '@/components/ui/copy-box';
@@ -53,12 +54,14 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
   const refundDetailQuery = useRefundDetail(mode === 'edit' && refundId ? refundId : undefined);
   const existingRefund = refundDetailQuery.data;
 
-  // Retrieve unit items and parent transaction data
+  // Retrieve unit items, parent transaction data, and refund nominal from API
   const selectableItemsQuery = useRefundSelectableItems(transactionId);
   const { data: salesDetail } = useSalesById(transactionId);
+  const refundNominalQuery = useUnitTransactionRefundNominal(transactionId);
   const parentTransaction = selectableItemsQuery.transactionQuery?.data?.data ?? selectableItemsQuery.transactionQuery?.data ?? salesDetail;
 
   const isUsdTransaction = Boolean(
+    refundNominalQuery.data?.is_usd_transaction ||
     parentTransaction?.is_usd_transaction ||
     (parentTransaction as any)?.is_usd_trasnaction ||
     salesDetail?.is_usd_transaction
@@ -167,6 +170,14 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
   }, [selectableFilteredItems, form]);
 
   const onSubmit = async (values: CreateRefundFormValues) => {
+    if (mode === 'create' && refundNominalQuery.data && Number(values.refund_amount) > Number(refundNominalQuery.data.total_after_refund ?? 0)) {
+      form.setError('refund_amount', {
+        type: 'manual',
+        message: `Nominal refund melebihi sisa yang dapat direfund (${currenciesFormat(currencyCode, Number(refundNominalQuery.data.total_after_refund ?? 0))})`,
+      });
+      return;
+    }
+
     let newRefundId = null;
     try {
       if (mode === 'create') {
@@ -328,16 +339,13 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <Label>Nominal Refund ({isUsdTransaction ? 'USD' : 'IDR'}) <RequiredMark /></Label>
-                    {parentTotalNominal > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => form.setValue('refund_amount', parentTotalNominal, { shouldValidate: true })}
-                        title="Klik untuk mengisi nominal dengan total transaksi"
-                        className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer border border-blue-200"
-                      >
-                        <span>Total: {currenciesFormat(currencyCode, parentTotalNominal)}</span>
-                      </button>
-                    )}
+                    <RefundNominalTotalButton
+                      currencyCode={currencyCode}
+                      refundNominal={refundNominalQuery.data}
+                      fallbackTotal={parentTotalNominal}
+                      isLoading={refundNominalQuery.isLoading}
+                      onSelectAmount={(amount) => form.setValue('refund_amount', amount, { shouldValidate: true })}
+                    />
                   </div>
                   {selectedItemsPriceSum > 0 && (
                     <button
@@ -356,6 +364,7 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
                   currency={isUsdTransaction ? 'USD' : 'IDR'}
                   placeholder={isUsdTransaction ? '$ ' : 'Rp. '}
                 />
+                <RefundNominalBreakdown currencyCode={currencyCode} refundNominal={refundNominalQuery.data} />
                 {form.formState.errors.refund_amount && (
                   <p className="text-xs text-red-500">{form.formState.errors.refund_amount.message}</p>
                 )}

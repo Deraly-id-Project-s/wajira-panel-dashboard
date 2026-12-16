@@ -1,6 +1,6 @@
 import { apiClient } from '@/lib/api/client';
 import { ensureSuccess, LaravelApiResponse, mapLaravelPaginationMeta } from '@/lib/api/response';
-import { UnitTransactionRefundListResponse, CreateRefundPayload, CreateRefundPaymentPayload, UnitTransactionRefund, UpdateRefundPayload, UpdateRefundPaymentPayload } from '@/@types/refund.type';
+import { UnitTransactionRefundListResponse, CreateRefundPayload, CreateRefundPaymentPayload, UnitTransactionRefund, UnitTransactionRefundNominal, UpdateRefundPayload, UpdateRefundPaymentPayload } from '@/@types/refund.type';
 import type { UnitTransactionItemDetail } from '@/@types/unit-transaction.types';
 
 const BASE_PATH = '/wapi/transaction/unit-transaction/unit-transaction-refund';
@@ -274,5 +274,15 @@ export const refundAdministrasiService = {
     const response = await apiClient.get<LaravelApiResponse<any>>(`${TRANSACTION_PATH}/${id}`);
     const payload = ensureSuccess(response.data);
     return payload;
-  }
+  },
+
+  /**
+   * GET Unit Transaction Refund Nominal
+   */
+  async getTransactionRefundNominal(id: string | number): Promise<UnitTransactionRefundNominal> {
+    const response = await apiClient.get<LaravelApiResponse<UnitTransactionRefundNominal>>(
+      `${TRANSACTION_PATH}/${id}/refund-nominal`,
+    );
+    return ensureSuccess(response.data);
+  },
 };

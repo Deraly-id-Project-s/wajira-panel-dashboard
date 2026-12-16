@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CopyBox } from '@/components/ui/copy-box';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -129,6 +130,24 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
         sortable: true,
         alignment: 'left',
         cell: (item) => `${item.total_qty ?? item.items?.length ?? 0} Unit`,
+      },
+      {
+        header: 'STATUS BAYAR',
+        accessorKey: 'is_paid',
+        sortable: true,
+        alignment: 'center',
+        cell: (item) => (
+          <Badge
+            variant="outline"
+            className={
+              item.is_paid
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold'
+                : 'border-rose-200 bg-rose-50 text-rose-700 font-semibold'
+            }
+          >
+            {item.is_paid ? 'Lunas' : 'Belum lunas'}
+          </Badge>
+        ),
       },
       ...(!isPurchase
         ? [
