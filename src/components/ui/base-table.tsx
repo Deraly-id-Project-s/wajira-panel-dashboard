@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,7 @@ import {
   Unlock,
   Eye,
   EyeOff,
+  RefreshCw,
   RotateCcw,
 } from 'lucide-react';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -122,6 +124,11 @@ export interface BaseTableProps<T> {
 
   // Row mark props
   getRowMark?: (item: T) => 'alert' | 'success' | 'base' | null | undefined;
+
+  // Refresh props
+  showRefresh?: boolean;
+  onRefresh?: () => void | Promise<void>;
+  isRefreshing?: boolean;
 }
 
 export default function BaseTable<T>({
@@ -171,7 +178,26 @@ export default function BaseTable<T>({
   endDate,
   onDateRangeChange,
   getRowMark,
+  showRefresh = true,
+  onRefresh,
+  isRefreshing = false,
 }: BaseTableProps<T>) {
+  const queryClient = useQueryClient();
+  const [isRefreshingInternal, setIsRefreshingInternal] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    if (isRefreshing || isRefreshingInternal) return;
+    setIsRefreshingInternal(true);
+    try {
+      if (onRefresh) {
+        await Promise.resolve(onRefresh());
+      } else {
+        await queryClient.invalidateQueries();
+      }
+    } finally {
+      setIsRefreshingInternal(false);
+    }
+  }, [isRefreshing, isRefreshingInternal, onRefresh, queryClient]);
   const [localSearch, setLocalSearch] = useState(search || '');
   const [internalSort, setInternalSort] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(
     defaultSort || null
@@ -767,14 +793,16 @@ export default function BaseTable<T>({
     headerActions ||
     showLimitChange ||
     addDateRangePicker ||
-    showColumnVisibility
+    showColumnVisibility ||
+    showRefresh
   );
 
   const showDefaultControls = Boolean(
     onSearchChange ||
     showLimitChange ||
     addDateRangePicker ||
-    showColumnVisibility
+    showColumnVisibility ||
+    showRefresh
   );
 
   return (
@@ -902,6 +930,33 @@ export default function BaseTable<T>({
                     )}
                   </DropdownMenuContent>
                 </DropdownMenu>
+              )}
+
+              {showRefresh && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline-primary"
+                        size="sm"
+                        onClick={() => void handleRefresh()}
+                        disabled={Boolean(loading || isRefreshing || isRefreshingInternal)}
+                        className="h-9 text-xs sm:text-sm gap-2 shrink-0 font-normal"
+                        aria-label="Refresh data tabel"
+                      >
+                        <RefreshCw
+                          className={cn(
+                            'h-4 w-4 shrink-0 text-[#ed333b]',
+                            (isRefreshing || isRefreshingInternal) && 'animate-spin'
+                          )}
+                        />
+                        <span>Refresh</span>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Refresh data tabel</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               )}
 
               {addDateRangePicker && (

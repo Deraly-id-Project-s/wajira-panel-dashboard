@@ -1,18 +1,21 @@
 import { useEffect, useMemo } from 'react';
 import { useFieldArray, type UseFormReturn } from 'react-hook-form';
-import { CalendarDays, Coins, FileText, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Coins, FileText, Info, Plus, Trash2 } from 'lucide-react';
 import type { Company } from '@/services/company.service';
 import type { KasHarianFormInput, KasHarianFormValues } from '@/scheme/kas-harian.schema';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { FileInput } from '@/components/ui/file-input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { LoadingState } from '@/components/ui/loading-state';
 import { MoneyInput } from '@/components/ui/money-input';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { useKas } from '@/hooks/useKas';
+import { useCashLiabilities } from '@/hooks/useCashLiability';
 import { Badge } from '@/components/ui/badge';
 import RequiredMark from '@/components/ui/required-mark';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
@@ -42,9 +45,47 @@ export default function KasHarianForm({
 }: Props) {
   const selectedCompanyId = form.watch('company_id');
   const paymentProof = form.watch('payment_proof');
+  const hasLiability = Boolean(form.watch('has_liability'));
+  const isLiabilityPayment = Boolean(form.watch('is_liability_payment'));
+  const selectedCashLiabilityId = form.watch('cash_liability_id');
 
   const { data: kasResponse, isLoading: isKasLoading } = useKas(selectedCompanyId || undefined);
   const kasList = useMemo(() => kasResponse?.data ?? [], [kasResponse?.data]);
+
+  const cashLiabilitiesQuery = useCashLiabilities(
+    {
+      company_id: selectedCompanyId || undefined,
+      is_paid: false,
+      per_page: 50,
+    },
+    {
+      enabled: Boolean(selectedCompanyId) && isLiabilityPayment,
+    },
+  );
+
+  const cashLiabilityList = useMemo(
+    () => cashLiabilitiesQuery.data?.data ?? [],
+    [cashLiabilitiesQuery.data?.data],
+  );
+
+  const cashLiabilityOptions = useMemo(
+    () =>
+      cashLiabilityList.map((item) => {
+        const isUsd = Boolean(item.cash_flow?.is_usd_transaction);
+        const currencyLabel = isUsd ? 'USD' : 'IDR';
+        return {
+          value: String(item.id),
+          label: `${item.code}${item.cash_flow?.code ? ` (${item.cash_flow.code})` : ''}`,
+          subtitle: `${item.cash_flow?.note || '-'} • Sisa: ${currenciesFormat(isUsd ? 'usd' : 'idr', item.remaining_amount)} (${currencyLabel})`,
+        };
+      }),
+    [cashLiabilityList],
+  );
+
+  const selectedLiabilityItem = useMemo(
+    () => cashLiabilityList.find((item) => Number(item.id) === Number(selectedCashLiabilityId)),
+    [cashLiabilityList, selectedCashLiabilityId],
+  );
 
   const selectedCompany = useMemo(
     () => companies.find((company) => Number(company.id) === Number(selectedCompanyId)),
@@ -94,6 +135,72 @@ export default function KasHarianForm({
     return { idrTotal, usdTotal };
   }, [watchedCashes, kasList]);
 
+  const liabilityValidation = useMemo(() => {
+    if (!isLiabilityPayment || !selectedLiabilityItem) {
+      return {
+        expectedCurrency: null as 'idr' | 'usd' | null,
+        forcedType: null as 'debet' | 'credit' | null,
+        maxNominal: null as number | null,
+        currentNominal: 0,
+        isExceeding: false,
+        hasCurrencyMismatch: false,
+      };
+    }
+
+    const expectedCurrency: 'idr' | 'usd' = selectedLiabilityItem.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
+    const sourceType = String(selectedLiabilityItem.cash_flow?.transaction_type || '').toLowerCase();
+    const forcedType: 'debet' | 'credit' | null =
+      sourceType === 'debet' ? 'credit' : sourceType === 'credit' ? 'debet' : null;
+    const maxNominal = Number(selectedLiabilityItem.remaining_amount ?? 0);
+    const currentNominal = expectedCurrency === 'usd' ? totalSummary.usdTotal : totalSummary.idrTotal;
+    const hasCurrencyMismatch = watchedCashes.some((item) => {
+      if (!item.cash_id || Number(item.cash_id) <= 0) return false;
+      const kas = kasList.find((k) => Number(k.id) === Number(item.cash_id));
+      if (!kas) return false;
+      return (kas.currency_type || 'idr').toLowerCase() !== expectedCurrency;
+    });
+
+    return {
+      expectedCurrency,
+      forcedType,
+      maxNominal,
+      currentNominal,
+      isExceeding: currentNominal > maxNominal,
+      hasCurrencyMismatch,
+    };
+  }, [isLiabilityPayment, selectedLiabilityItem, totalSummary.idrTotal, totalSummary.usdTotal, watchedCashes, kasList]);
+
+  useEffect(() => {
+    if (!liabilityValidation.forcedType) return;
+    const cashes = form.getValues('cash_flow_cashes') || [];
+    cashes.forEach((item, idx) => {
+      if (item.type !== liabilityValidation.forcedType) {
+        form.setValue(`cash_flow_cashes.${idx}.type`, liabilityValidation.forcedType!, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
+    });
+  }, [liabilityValidation.forcedType, form, fields.length]);
+
+  const handleValidatedSubmit = (values: KasHarianFormValues) => {
+    if (liabilityValidation.hasCurrencyMismatch && liabilityValidation.expectedCurrency) {
+      form.setError('cash_flow_cashes', {
+        type: 'manual',
+        message: `Kas yang dipilih harus berkurensi ${liabilityValidation.expectedCurrency.toUpperCase()}`,
+      });
+      return;
+    }
+    if (liabilityValidation.isExceeding && liabilityValidation.expectedCurrency && liabilityValidation.maxNominal !== null) {
+      form.setError('cash_flow_cashes', {
+        type: 'manual',
+        message: `Total nominal transaksi tidak boleh melebihi sisa data hutang (${currenciesFormat(liabilityValidation.expectedCurrency, liabilityValidation.maxNominal)})`,
+      });
+      return;
+    }
+    return onSubmit(values);
+  };
+
   const formContent = (
     <div className="space-y-6">
       <FormField control={form.control} name="company_id" render={({ field }) => <input type="hidden" value={field.value} onChange={field.onChange} />} />
@@ -134,6 +241,162 @@ export default function KasHarianForm({
             </div>
           </FormItem>
         </div>
+
+        <div className="mt-5 space-y-4 border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap items-center gap-6">
+            <FormField
+              control={form.control}
+              name="has_liability"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center space-x-2.5 space-y-0">
+                  <FormControl>
+                    <Checkbox
+                      checked={Boolean(field.value)}
+                      onCheckedChange={(checked) => {
+                        const isChecked = Boolean(checked);
+                        field.onChange(isChecked);
+                        if (isChecked) {
+                          form.setValue('is_liability_payment', false, { shouldValidate: true });
+                          form.setValue('flow_type', 'normal', { shouldValidate: true });
+                          form.setValue('cash_liability_id', null, { shouldValidate: true });
+                        } else {
+                          form.setValue('due_date', null, { shouldValidate: true });
+                        }
+                      }}
+                      disabled={isBusy}
+                    />
+                  </FormControl>
+                  <FormLabel className="text-sm font-medium text-slate-800 cursor-pointer">
+                    Tandai Sebagai Hutang
+                  </FormLabel>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="is_liability_payment"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center space-x-2.5 space-y-0">
+                  <FormControl>
+                    <Checkbox
+                      checked={Boolean(field.value)}
+                      onCheckedChange={(checked) => {
+                        const isChecked = Boolean(checked);
+                        field.onChange(isChecked);
+                        form.setValue('flow_type', isChecked ? 'liability_payment' : 'normal', {
+                          shouldValidate: true,
+                        });
+                        if (isChecked) {
+                          form.setValue('has_liability', false, { shouldValidate: true });
+                          form.setValue('due_date', null, { shouldValidate: true });
+                        } else {
+                          form.setValue('cash_liability_id', null, { shouldValidate: true });
+                        }
+                      }}
+                      disabled={isBusy}
+                    />
+                  </FormControl>
+                  <FormLabel className="text-sm font-medium text-slate-800 cursor-pointer">
+                    Tandai Sebagai Pembayaran Hutang
+                  </FormLabel>
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name="flow_type"
+            render={({ field }) => (
+              <input
+                type="hidden"
+                value={isLiabilityPayment ? 'liability_payment' : field.value || 'normal'}
+                onChange={field.onChange}
+              />
+            )}
+          />
+
+          {hasLiability && (
+            <div className="space-y-4">
+              <div className="grid gap-5 md:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="due_date"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel className="text-sm font-medium">
+                        Tanggal Jatuh Tempo (opsional)
+                      </FormLabel>
+                      <FormControl>
+                        <DatePicker
+                          value={field.value instanceof Date ? field.value : null}
+                          onChange={(date) => field.onChange(date ?? null)}
+                          disabled={isBusy}
+                          placeholder="Pilih tanggal jatuh tempo"
+                          className="h-10 w-full bg-white"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="flex items-start gap-2.5 rounded-md border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-900">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                <span>
+                  Ketika data kas harian ini ditandai sebagai hutang, transaksi ini akan otomatis ditambahkan dan ditandai ke dalam daftar <strong>Data Hutang / Piutang</strong>.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {isLiabilityPayment && (
+            <div className="grid gap-5 md:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="cash_liability_id"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-sm font-medium">
+                      Data Hutang <RequiredMark />
+                    </FormLabel>
+                    <FormControl>
+                      <SearchableSelect
+                        options={cashLiabilityOptions}
+                        value={field.value ? String(field.value) : ''}
+                        onChange={(val) => {
+                          const nextId = val ? Number(val) : null;
+                          field.onChange(nextId);
+                          const nextLiability = cashLiabilityList.find((item) => Number(item.id) === Number(nextId));
+                          if (nextLiability) {
+                            const nextCurrency = nextLiability.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
+                            const cashes = form.getValues('cash_flow_cashes') || [];
+                            cashes.forEach((row, idx) => {
+                              const kas = kasList.find((k) => Number(k.id) === Number(row.cash_id));
+                              if (kas && (kas.currency_type || 'idr').toLowerCase() !== nextCurrency) {
+                                form.setValue(`cash_flow_cashes.${idx}.cash_id`, 0, { shouldValidate: true });
+                              }
+                            });
+                          }
+                        }}
+                        placeholder="Pilih data hutang"
+                        searchPlaceholder="Cari kode atau catatan hutang..."
+                        emptyText="Data hutang tidak ditemukan"
+                        loading={cashLiabilitiesQuery.isLoading}
+                        disabled={isBusy}
+                        allowClear
+                        clearLabel="-- Pilih Data Hutang --"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+        </div>
       </CollapsibleBox>
 
       {/* Section 2: Informasi Nominal Transaksi */}
@@ -144,6 +407,42 @@ export default function KasHarianForm({
         defaultExpanded={true}
       >
         <div className="space-y-6">
+          {isLiabilityPayment && (
+            <div className="space-y-2">
+              <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <span>
+                  <strong>Perhatian Pembayaran Hutang:</strong> Kas yang dipilih pada rincian kas transaksi harus memiliki kurensi yang sama
+                  {liabilityValidation.expectedCurrency
+                    ? ` (${liabilityValidation.expectedCurrency.toUpperCase()}) `
+                    : ' (IDR atau USD) '}
+                  dengan transaksi hutang yang dipilih
+                  {liabilityValidation.expectedCurrency && liabilityValidation.maxNominal !== null
+                    ? `. Maksimal nominal yang dapat dibayarkan: ${currenciesFormat(liabilityValidation.expectedCurrency, liabilityValidation.maxNominal)}.`
+                    : '.'}
+                </span>
+              </div>
+
+              {liabilityValidation.isExceeding && liabilityValidation.expectedCurrency && liabilityValidation.maxNominal !== null && (
+                <div className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 font-medium">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span>
+                    Total nominal transaksi ({currenciesFormat(liabilityValidation.expectedCurrency, liabilityValidation.currentNominal)}) tidak boleh melebihi sisa nominal data hutang ({currenciesFormat(liabilityValidation.expectedCurrency, liabilityValidation.maxNominal)}).
+                  </span>
+                </div>
+              )}
+
+              {liabilityValidation.hasCurrencyMismatch && liabilityValidation.expectedCurrency && (
+                <div className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 font-medium">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span>
+                    Terdapat kas yang dipilih dengan kurensi berbeda. Harap pilih kas dengan kurensi {liabilityValidation.expectedCurrency.toUpperCase()}.
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Rincian Kas Transaksi</p>
@@ -218,8 +517,12 @@ export default function KasHarianForm({
                                   const isSelectedElsewhere = watchedCashes.some(
                                     (item, itemIdx) => itemIdx !== index && Number(item.cash_id) === Number(kas.id) && Number(kas.id) > 0,
                                   );
+                                  const isCurrencyMismatch = Boolean(
+                                    liabilityValidation.expectedCurrency &&
+                                    (kas.currency_type || 'idr').toLowerCase() !== liabilityValidation.expectedCurrency,
+                                  );
                                   return (
-                                    <SelectItem key={kas.id} value={String(kas.id)} disabled={isSelectedElsewhere}>
+                                    <SelectItem key={kas.id} value={String(kas.id)} disabled={isSelectedElsewhere || isCurrencyMismatch}>
                                       <span className="flex items-center gap-2">
                                         <span className="font-medium">{kas.cash_name || kas.code}</span>
                                         <Badge
@@ -234,6 +537,11 @@ export default function KasHarianForm({
                                         </Badge>
                                         {isSelectedElsewhere && (
                                           <span className="text-[10px] text-slate-400 italic">(Sudah dipilih)</span>
+                                        )}
+                                        {!isSelectedElsewhere && isCurrencyMismatch && liabilityValidation.expectedCurrency && (
+                                          <span className="text-[10px] text-rose-500 italic">
+                                            (Hanya {liabilityValidation.expectedCurrency.toUpperCase()})
+                                          </span>
                                         )}
                                       </span>
                                     </SelectItem>
@@ -258,35 +566,49 @@ export default function KasHarianForm({
                               Tipe Transaksi <RequiredMark />
                             </FormLabel>
                             {index === 0 ? (
-                              <Select
-                                value={field.value || firstRowType}
-                                onValueChange={(val: 'debet' | 'credit') => {
-                                  field.onChange(val);
-                                  // Data pertama dibuat acuan: sync seluruh baris ke tipe yang sama
-                                  const cashes = form.getValues('cash_flow_cashes') || [];
-                                  cashes.forEach((_, idx) => {
-                                    form.setValue(`cash_flow_cashes.${idx}.type`, val, {
-                                      shouldValidate: true,
-                                      shouldDirty: true,
+                              <>
+                                <Select
+                                  value={liabilityValidation.forcedType ?? (field.value || firstRowType)}
+                                  onValueChange={(val: 'debet' | 'credit') => {
+                                    if (liabilityValidation.forcedType) return;
+                                    field.onChange(val);
+                                    // Data pertama dibuat acuan: sync seluruh baris ke tipe yang sama
+                                    const cashes = form.getValues('cash_flow_cashes') || [];
+                                    cashes.forEach((_, idx) => {
+                                      form.setValue(`cash_flow_cashes.${idx}.type`, val, {
+                                        shouldValidate: true,
+                                        shouldDirty: true,
+                                      });
                                     });
-                                  });
-                                }}
-                                disabled={isBusy}
-                              >
-                                <FormControl>
-                                  <SelectTrigger className="h-10 bg-white">
-                                    <SelectValue placeholder="Pilih Tipe" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="debet">
-                                    Debit
-                                  </SelectItem>
-                                  <SelectItem value="credit">
-                                    Kredit
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
+                                  }}
+                                  disabled={isBusy || Boolean(liabilityValidation.forcedType)}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger
+                                      className={
+                                        liabilityValidation.forcedType
+                                          ? 'h-10 bg-slate-50 cursor-not-allowed opacity-85'
+                                          : 'h-10 bg-white'
+                                      }
+                                    >
+                                      <SelectValue placeholder="Pilih Tipe" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    <SelectItem value="debet" disabled={liabilityValidation.forcedType === 'credit'}>
+                                      Debit
+                                    </SelectItem>
+                                    <SelectItem value="credit" disabled={liabilityValidation.forcedType === 'debet'}>
+                                      Kredit
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                {liabilityValidation.forcedType && (
+                                  <p className="text-[10px] text-amber-600 mt-1">
+                                    Otomatis ke {liabilityValidation.forcedType === 'credit' ? 'Kredit' : 'Debit'} (berlawanan dengan data hutang)
+                                  </p>
+                                )}
+                              </>
                             ) : (
                               <>
                                 <Select
@@ -324,32 +646,49 @@ export default function KasHarianForm({
                       <FormField
                         control={form.control}
                         name={`cash_flow_cashes.${index}.amount`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-xs font-medium text-slate-700">
-                              Nominal ({isUsdCash ? 'USD' : 'IDR'}) <RequiredMark />
-                            </FormLabel>
-                            <FormControl>
-                              <MoneyInput
-                                currency={isUsdCash ? 'USD' : 'IDR'}
-                                value={field.value}
-                                onChangeValue={(val) => {
-                                  field.onChange(val);
-                                  if (!isUsdCash) {
-                                    form.setValue(`cash_flow_cashes.${index}.amount_original`, val, {
-                                      shouldDirty: true,
-                                      shouldValidate: true,
-                                    });
-                                  }
-                                }}
-                                disabled={isBusy}
-                                placeholder="0"
-                                className="h-10 bg-white"
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
+                        render={({ field }) => {
+                          const otherRowsNominal = watchedCashes.reduce((sum, item, idx) => {
+                            if (idx === index) return sum;
+                            const kas = kasList.find((k) => Number(k.id) === Number(item.cash_id));
+                            const rowCurrency = (kas?.currency_type || 'idr').toLowerCase();
+                            if (liabilityValidation.expectedCurrency && rowCurrency !== liabilityValidation.expectedCurrency) {
+                              return sum;
+                            }
+                            return sum + Number(item.amount || 0);
+                          }, 0);
+                          const rowMaxNominal =
+                            liabilityValidation.maxNominal !== null
+                              ? Math.max(0, liabilityValidation.maxNominal - otherRowsNominal)
+                              : undefined;
+
+                          return (
+                            <FormItem>
+                              <FormLabel className="text-xs font-medium text-slate-700">
+                                Nominal ({isUsdCash ? 'USD' : 'IDR'}) <RequiredMark />
+                              </FormLabel>
+                              <FormControl>
+                                <MoneyInput
+                                  currency={isUsdCash ? 'USD' : 'IDR'}
+                                  value={field.value}
+                                  max={rowMaxNominal}
+                                  onChangeValue={(val) => {
+                                    field.onChange(val);
+                                    if (!isUsdCash) {
+                                      form.setValue(`cash_flow_cashes.${index}.amount_original`, val, {
+                                        shouldDirty: true,
+                                        shouldValidate: true,
+                                      });
+                                    }
+                                  }}
+                                  disabled={isBusy}
+                                  placeholder="0"
+                                  className="h-10 bg-white"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          );
+                        }}
                       />
                     </div>
 
@@ -498,7 +837,12 @@ export default function KasHarianForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={isBusy}>
             Batal
           </Button>
-          <Button type="submit" variant="default" disabled={isBusy} className="bg-orange-600 hover:bg-orange-700 text-white">
+          <Button
+            type="submit"
+            variant="default"
+            disabled={isBusy || liabilityValidation.isExceeding || liabilityValidation.hasCurrencyMismatch}
+            className="bg-orange-600 hover:bg-orange-700 text-white"
+          >
             {isBusy ? <LoadingState variant="inline" text="Menyimpan..." iconClassName="text-white" /> : <>{submitLabel}</>}
           </Button>
         </div>
@@ -510,7 +854,7 @@ export default function KasHarianForm({
 
   return (
     <Form {...form}>
-      <form id={id} onSubmit={form.handleSubmit(onSubmit)}>
+      <form id={id} onSubmit={form.handleSubmit(handleValidatedSubmit)}>
         {formContent}
       </form>
     </Form>

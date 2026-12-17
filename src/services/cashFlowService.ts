@@ -134,6 +134,36 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
   id: toNumber(payload.id),
   uuid: payload.uuid,
   company_id: toNumber(payload.company_id),
+  flow_type: payload.flow_type ? String(payload.flow_type) : 'normal',
+  has_liability: payload.has_liability !== undefined ? toBoolean(payload.has_liability) : false,
+  due_date: payload.due_date ?? payload.cash_liability?.due_date ?? null,
+  cash_liability_id: payload.cash_liability_id !== undefined && payload.cash_liability_id !== null ? toNumber(payload.cash_liability_id) : null,
+  cash_liability: payload.cash_liability
+    ? {
+        id: toNumber(payload.cash_liability.id),
+        uuid: payload.cash_liability.uuid,
+        code: String(payload.cash_liability.code ?? '-'),
+        cash_flow_id: toNumber(payload.cash_liability.cash_flow_id),
+        last_payment_at: payload.cash_liability.last_payment_at ?? null,
+        due_date: payload.cash_liability.due_date ?? null,
+        is_paid: toBoolean(payload.cash_liability.is_paid),
+        created_at: payload.cash_liability.created_at ?? '',
+        updated_at: payload.cash_liability.updated_at ?? '',
+      }
+    : null,
+  liability_reference: payload.liability_reference
+    ? {
+        id: toNumber(payload.liability_reference.id),
+        uuid: payload.liability_reference.uuid,
+        code: String(payload.liability_reference.code ?? '-'),
+        cash_flow_id: toNumber(payload.liability_reference.cash_flow_id),
+        last_payment_at: payload.liability_reference.last_payment_at ?? null,
+        due_date: payload.liability_reference.due_date ?? null,
+        is_paid: toBoolean(payload.liability_reference.is_paid),
+        created_at: payload.liability_reference.created_at ?? '',
+        updated_at: payload.liability_reference.updated_at ?? '',
+      }
+    : null,
   cash_id: payload.cash_id == null ? null : toNumber(payload.cash_id),
   account_id: payload.account_id == null ? null : toNumber(payload.account_id),
   unit_transaction_billing_id: payload.unit_transaction_billing_id
@@ -502,6 +532,18 @@ const buildCashFlowFormData = (payload: CashFlowPayload) => {
   }
   if (payload.is_update_approve !== undefined) {
     formData.append('is_update_approve', payload.is_update_approve ? '1' : '0');
+  }
+  if (payload.has_liability !== undefined) {
+    formData.append('has_liability', payload.has_liability ? 'true' : 'false');
+  }
+  if (payload.due_date) {
+    formData.append('due_date', payload.due_date);
+  }
+  if (payload.flow_type) {
+    formData.append('flow_type', payload.flow_type);
+  }
+  if (payload.cash_liability_id !== undefined && payload.cash_liability_id !== null && payload.cash_liability_id > 0) {
+    formData.append('cash_liability_id', String(payload.cash_liability_id));
   }
 
   if (payload.cash_flow_cashes && payload.cash_flow_cashes.length > 0) {

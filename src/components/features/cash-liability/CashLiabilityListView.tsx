@@ -1,0 +1,403 @@
+import { useEffect, useMemo, useState } from 'react';
+import Head from 'next/head';
+import { useRouter } from 'next/router';
+import { format } from 'date-fns';
+import type { DateRange } from 'react-day-picker';
+import { CheckCircle2, Clock, MoreVertical, ReceiptText, Wallet } from 'lucide-react';
+import type { CashLiabilityItem, CashLiabilityTransactionType } from '@/@types/cash-liability.types';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { PageHeader } from '@/components/ui/page-header';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { CopyBox } from '@/components/ui/copy-box';
+import { currenciesFormat } from '@/components/ui/currenciesFormat';
+import { DatePickerWithRange } from '@/components/ui/date-range-picker';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { formatDate } from '@/components/ui/format-date';
+import { Progress } from '@/components/ui/progress';
+import { SearchPagination } from '@/components/ui/search-pagination';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { TextTruncate } from '@/components/ui/text-truncate';
+import BaseTable, { type ColumnDef } from '@/components/ui/base-table';
+import { useCompany } from '@/contexts/CompanyContext';
+import { useCashLiabilities } from '@/hooks/useCashLiability';
+import { cn } from '@/lib/utils';
+
+interface CashLiabilityListViewProps {
+  transactionType: CashLiabilityTransactionType;
+}
+
+const VIEW_CONFIG: Record<
+  CashLiabilityTransactionType,
+  {
+    headTitle: string;
+    title: string;
+    subtitle: string;
+    searchAriaLabel: string;
+    principalLabel: string;
+    remainingLabel: string;
+  }
+> = {
+  payable: {
+    headTitle: 'Data Hutang - Wajira Dashboard',
+    title: 'Data Hutang',
+    subtitle: 'Pantau kewajiban hutang transaksi kas harian, progres pembayaran, dan jatuh tempo.',
+    searchAriaLabel: 'Cari data hutang',
+    principalLabel: 'Total Pokok Hutang',
+    remainingLabel: 'Sisa Hutang',
+  },
+  receivable: {
+    headTitle: 'Data Piutang - Wajira Dashboard',
+    title: 'Data Piutang',
+    subtitle: 'Pantau tagihan piutang transaksi kas harian, progres pelunasan, dan jatuh tempo.',
+    searchAriaLabel: 'Cari data piutang',
+    principalLabel: 'Total Pokok Piutang',
+    remainingLabel: 'Sisa Piutang',
+  },
+};
+
+export function CashLiabilityListView({ transactionType }: CashLiabilityListViewProps) {
+  const router = useRouter();
+  const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
+  const { companyId, isLoading: isCompanyLoading } = useCompany();
+  const companyNumber = Number(companyId || 0);
+  const config = VIEW_CONFIG[transactionType];
+
+  const [searchInput, setSearchInput] = useState('');
+  const [searchValue, setSearchValue] = useState('');
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(25);
+  const [paidFilter, setPaidFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
+  const [date, setDate] = useState<DateRange | undefined>();
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setSearchValue(searchInput.trim());
+      setPage(1);
+    }, 400);
+
+    return () => window.clearTimeout(timeout);
+  }, [searchInput]);
+
+  const startDate = date?.from ? format(date.from, 'yyyy-MM-dd') : undefined;
+  const endDate = date?.to ? format(date.to, 'yyyy-MM-dd') : undefined;
+
+  const query = useCashLiabilities(
+    {
+      page,
+      per_page: perPage,
+      company_id: companyNumber || undefined,
+      transaction_type: transactionType,
+      search: searchValue || undefined,
+      is_paid: paidFilter === 'all' ? undefined : paidFilter === 'paid',
+      start_date: startDate,
+      end_date: endDate,
+    },
+    {
+      enabled: !isCompanyLoading && companyNumber > 0,
+    },
+  );
+
+  const items = useMemo(() => query.data?.data ?? [], [query.data?.data]);
+  const meta = query.data?.meta ?? {
+    currentPage: page,
+    perPage,
+    total: items.length,
+    lastPage: 1,
+  };
+
+  const summary = useMemo(() => {
+    return items.reduce(
+      (acc, item) => {
+        const isUsd = Boolean(item.cash_flow?.is_usd_transaction);
+        if (isUsd) {
+          acc.principalUsd += item.principal_amount;
+          acc.paidUsd += item.total_paid;
+          acc.remainingUsd += item.remaining_amount;
+        } else {
+          acc.principalIdr += item.principal_amount;
+          acc.paidIdr += item.total_paid;
+          acc.remainingIdr += item.remaining_amount;
+        }
+        if (item.is_paid) {
+          acc.paidCount += 1;
+        } else {
+          acc.unpaidCount += 1;
+        }
+        return acc;
+      },
+      {
+        principalIdr: 0,
+        paidIdr: 0,
+        remainingIdr: 0,
+        principalUsd: 0,
+        paidUsd: 0,
+        remainingUsd: 0,
+        paidCount: 0,
+        unpaidCount: 0,
+      },
+    );
+  }, [items]);
+
+  const summaryCards = [
+    {
+      label: config.principalLabel,
+      value: currenciesFormat('idr', summary.principalIdr),
+      subValue: summary.principalUsd > 0 ? currenciesFormat('usd', summary.principalUsd) : undefined,
+      icon: <Wallet className="h-4 w-4 text-slate-600" />,
+      tone: 'border-slate-200 bg-white',
+      valueClass: 'text-slate-950',
+    },
+    {
+      label: 'Total Terbayar',
+      value: currenciesFormat('idr', summary.paidIdr),
+      subValue: summary.paidUsd > 0 ? currenciesFormat('usd', summary.paidUsd) : undefined,
+      icon: <CheckCircle2 className="h-4 w-4 text-emerald-600" />,
+      tone: 'border-emerald-200 bg-emerald-50/40',
+      valueClass: 'text-emerald-700',
+    },
+    {
+      label: config.remainingLabel,
+      value: currenciesFormat('idr', summary.remainingIdr),
+      subValue: summary.remainingUsd > 0 ? currenciesFormat('usd', summary.remainingUsd) : undefined,
+      icon: <Clock className="h-4 w-4 text-amber-600" />,
+      tone: 'border-amber-200 bg-amber-50/40',
+      valueClass: 'text-amber-700',
+    },
+    {
+      label: 'Ringkasan Status',
+      value: `${summary.unpaidCount} Belum Lunas`,
+      subValue: `${summary.paidCount} Lunas (halaman ini)`,
+      icon: <ReceiptText className="h-4 w-4 text-blue-600" />,
+      tone: 'border-blue-200 bg-blue-50/40',
+      valueClass: 'text-blue-700',
+    },
+  ];
+
+  const columns = useMemo<ColumnDef<CashLiabilityItem>[]>(
+    () => [
+      {
+        header: 'KODE LIABILITY',
+        accessorKey: 'code',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => (
+          <CopyBox
+            text={item.code}
+            href={`/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}`}
+          />
+        ),
+      },
+      {
+        header: 'KODE KAS HARIAN',
+        accessorKey: 'cash_flow.code',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => (
+          <CopyBox
+            text={item.cash_flow?.code || '-'}
+            href={`/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}`}
+          />
+        ),
+      },
+      {
+        header: 'TANGGAL',
+        accessorKey: 'cash_flow.date',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => (
+          <span className="whitespace-nowrap text-slate-700">
+            {item.cash_flow?.date ? formatDate(item.cash_flow.date) : '-'}
+          </span>
+        ),
+      },
+      {
+        header: 'JATUH TEMPO',
+        accessorKey: 'due_date',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => (
+          <span className="whitespace-nowrap font-medium text-slate-800">
+            {item.due_date ? formatDate(item.due_date) : '-'}
+          </span>
+        ),
+      },
+      {
+        header: 'CATATAN',
+        accessorKey: 'cash_flow.note',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => <TextTruncate text={item.cash_flow?.note || '-'} maxLength={32} />,
+      },
+      {
+        header: 'POKOK',
+        accessorKey: 'principal_amount',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => {
+          const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
+          return (
+            <span className="font-semibold text-slate-900 whitespace-nowrap">
+              {currenciesFormat(currency, item.principal_amount)}
+            </span>
+          );
+        },
+      },
+      {
+        header: 'TERBAYAR',
+        accessorKey: 'total_paid',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => {
+          const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
+          const pct = Math.min(100, Math.max(0, Number(item.paid_percentage || 0)));
+          return (
+            <div className="min-w-[130px] space-y-1 text-right">
+              <div className="flex items-center justify-end gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap">
+                <span>{currenciesFormat(currency, item.total_paid)}</span>
+                <span className="text-[11px] text-slate-500">({pct.toFixed(0)}%)</span>
+              </div>
+              <Progress value={pct} className="h-1.5" />
+            </div>
+          );
+        },
+      },
+      {
+        header: 'SISA',
+        accessorKey: 'remaining_amount',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => {
+          const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
+          return (
+            <span className={cn('font-semibold whitespace-nowrap', item.remaining_amount > 0 ? 'text-rose-700' : 'text-slate-500')}>
+              {currenciesFormat(currency, item.remaining_amount)}
+            </span>
+          );
+        },
+      },
+      {
+        header: 'STATUS',
+        accessorKey: 'is_paid',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => (
+          <Badge
+            variant="outline"
+            className={
+              item.is_paid
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold'
+                : 'border-rose-200 bg-rose-50 text-rose-700 font-semibold'
+            }
+          >
+            {item.is_paid ? 'Lunas' : 'Belum Lunas'}
+          </Badge>
+        ),
+      },
+      {
+        header: 'AKSI',
+        alignment: 'left',
+        sticky: 'right',
+        cell: (item) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0 cursor-pointer">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => void router.push(`/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}`)}
+                className="cursor-pointer"
+              >
+                Detail Kas Harian
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ),
+      },
+    ],
+    [router, slug],
+  );
+
+  return (
+    <DashboardLayout>
+      <Head>
+        <title>{config.headTitle}</title>
+      </Head>
+
+      <div className="space-y-6">
+        <PageHeader title={config.title} subtitle={config.subtitle} />
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {summaryCards.map((card) => (
+            <Card key={card.label} className={cn('rounded-md shadow-xs', card.tone)}>
+              <CardContent className="flex items-start justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{card.label}</p>
+                  <p className={cn('mt-1.5 text-lg font-bold break-words', card.valueClass)}>{card.value}</p>
+                  {card.subValue ? <p className="mt-0.5 text-xs text-slate-500">{card.subValue}</p> : null}
+                </div>
+                <div className="rounded-md border border-slate-200/70 bg-white p-2">{card.icon}</div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <SearchPagination
+          searchValue={searchInput}
+          onSearchChange={setSearchInput}
+          searchPlaceholder="Cari kode atau catatan..."
+          searchAriaLabel={config.searchAriaLabel}
+          filters={
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <DatePickerWithRange
+                date={date}
+                onChange={(next) => {
+                  setDate(next);
+                  setPage(1);
+                }}
+                placeholder="Pilih rentang tanggal"
+                className="w-full sm:w-[260px]"
+              />
+              <Select
+                value={paidFilter}
+                onValueChange={(val: 'all' | 'unpaid' | 'paid') => {
+                  setPaidFilter(val);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-[160px] bg-white h-9 border-slate-300">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Status</SelectItem>
+                  <SelectItem value="unpaid">Belum Lunas</SelectItem>
+                  <SelectItem value="paid">Lunas</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          }
+          page={page}
+          perPage={perPage}
+          total={meta.total}
+          lastPage={meta.lastPage}
+          onPageChange={setPage}
+          onPerPageChange={(value) => {
+            setPerPage(value);
+            setPage(1);
+          }}
+        >
+          <BaseTable
+            data={items}
+            columns={columns}
+            loading={query.isLoading || isCompanyLoading}
+            meta={meta}
+            onPageChange={setPage}
+          />
+        </SearchPagination>
+      </div>
+    </DashboardLayout>
+  );
+}

@@ -244,10 +244,28 @@ export interface KasHarianLinkedTransactionFlow {
   has_update_request?: boolean;
 }
 
+export interface CashLiabilitySummary {
+  id: number;
+  uuid?: string;
+  code: string;
+  cash_flow_id: number;
+  last_payment_at?: string | null;
+  due_date?: string | null;
+  is_paid: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface KasHarian {
   id: number;
   uuid?: string;
   company_id: number;
+  flow_type?: 'normal' | 'liability_payment' | string;
+  has_liability?: boolean;
+  due_date?: string | null;
+  cash_liability_id?: number | null;
+  cash_liability?: CashLiabilitySummary | null;
+  liability_reference?: CashLiabilitySummary | null;
   cash_id?: number | null;
   account_id?: number | null;
   unit_transaction_billing_id?: number | null;
@@ -337,6 +355,10 @@ export interface CashFlowPayload {
   is_update_request?: boolean;
   is_update_approve?: boolean;
   is_approve_update?: boolean;
+  has_liability?: boolean;
+  due_date?: string | null;
+  flow_type?: 'normal' | 'liability_payment' | string;
+  cash_liability_id?: number | null;
 }
 
 export interface CashFlowFilterParams {

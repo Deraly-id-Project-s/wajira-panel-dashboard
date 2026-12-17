@@ -24,6 +24,11 @@ const emptyValues = (companyId: number): KasHarianFormInput => ({
   company_id: companyId,
   date: new Date(),
   note: '',
+  has_liability: false,
+  due_date: null,
+  is_liability_payment: false,
+  flow_type: 'normal',
+  cash_liability_id: null,
   debet: 0,
   debet_usd: 0,
   credit: 0,
@@ -95,10 +100,18 @@ export default function KasHarianFormPage({ mode }: Props) {
           },
         ];
 
+    const resolvedDueDate = cashFlow.cash_liability?.due_date || cashFlow.due_date;
+    const isLiabilityPaymentMode = cashFlow.flow_type === 'liability_payment';
+
     form.reset({
       company_id: cashFlow.company_id,
       date: cashFlow.date ? new Date(cashFlow.date) : new Date(),
       note: cashFlow.note ?? '',
+      has_liability: Boolean(cashFlow.has_liability),
+      due_date: resolvedDueDate ? new Date(resolvedDueDate) : null,
+      is_liability_payment: isLiabilityPaymentMode,
+      flow_type: isLiabilityPaymentMode ? 'liability_payment' : 'normal',
+      cash_liability_id: cashFlow.cash_liability_id ?? cashFlow.liability_reference?.id ?? null,
       debet: Number(cashFlow.debet ?? 0),
       debet_usd: Number(cashFlow.debet_usd ?? 0),
       credit: Number(cashFlow.credit ?? 0),
@@ -124,6 +137,10 @@ export default function KasHarianFormPage({ mode }: Props) {
       company_id: values.company_id,
       date: format(values.date, 'yyyy-MM-dd'),
       note: values.note,
+      has_liability: Boolean(values.has_liability),
+      due_date: values.has_liability && values.due_date ? format(values.due_date, 'yyyy-MM-dd') : null,
+      flow_type: values.is_liability_payment ? 'liability_payment' : 'normal',
+      cash_liability_id: values.is_liability_payment ? (values.cash_liability_id ?? null) : null,
       debet: debetSum,
       debet_usd: values.debet_usd ?? 0,
       credit: creditSum,

@@ -25,11 +25,26 @@ export const cashFlowCashSchema = z.object({
   type: z.enum(['debet', 'credit'], { required_error: 'Tipe transaksi wajib dipilih' }),
 });
 
+const optionalDateField = z.preprocess((value) => {
+  if (value === null || value === undefined || value === '') return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  return null;
+}, z.date().nullable().optional());
+
 export const kasHarianSchema = z
   .object({
     company_id: z.number({ required_error: 'Perusahaan wajib dipilih' }).min(1, 'Perusahaan wajib dipilih'),
     date: dateField,
     note: z.string().trim().min(3, 'Keterangan minimal 3 karakter'),
+    has_liability: z.boolean().default(false),
+    due_date: optionalDateField,
+    is_liability_payment: z.boolean().default(false),
+    flow_type: z.enum(['normal', 'liability_payment']).default('normal'),
+    cash_liability_id: z.number().nullable().optional(),
     debet: z.number().min(0).default(0),
     debet_usd: z.number().min(0).default(0),
     credit: z.number().min(0).default(0),
@@ -38,6 +53,14 @@ export const kasHarianSchema = z
     payment_proof: fileField,
   })
   .superRefine((value, ctx) => {
+    if ((value.is_liability_payment || value.flow_type === 'liability_payment') && (!value.cash_liability_id || value.cash_liability_id < 1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Data hutang wajib dipilih',
+        path: ['cash_liability_id'],
+      });
+    }
+
     if (!value.cash_flow_cashes || value.cash_flow_cashes.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

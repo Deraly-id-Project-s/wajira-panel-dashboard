@@ -657,6 +657,11 @@ export default function KasHarianDetailPage() {
     );
   }
 
+  const isLiabilityMarkPaidBlocked =
+    cashFlowDetail.flow_type === 'liability_payment' &&
+    Boolean(cashFlowDetail.has_liability) &&
+    cashFlowDetail.cash_liability?.is_paid === false;
+
   return (
     <DashboardLayout>
       <Head><title>Detail Kas Harian - Wajira Dashboard</title></Head>
@@ -699,7 +704,20 @@ export default function KasHarianDetailPage() {
                   {transactionOfConfig.label}
                 </Badge>
               )}
-              {isUpdateRequested && (
+              {isLiabilityMarkPaidBlocked && (
+          <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-semibold">Tandai Lunas Dinonaktifkan</p>
+              <p className="text-xs text-amber-800">
+                Transaksi ini bertipe pembayaran hutang (<code>liability_payment</code>) dan memiliki hutang terkait
+                {cashFlowDetail.cash_liability?.code ? ` (${cashFlowDetail.cash_liability.code})` : ''} yang belum lunas. Lunasi hutang terkait terlebih dahulu sebelum menandai transaksi ini lunas.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isUpdateRequested && (
                 <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
                   <RefreshCw className="mr-1 h-3.5 w-3.5" />
                   Butuh Persetujuan
@@ -735,8 +753,9 @@ export default function KasHarianDetailPage() {
                   setTargetPaymentStatus(!isMarkedPaid);
                   setIsPaymentToggleOpen(true);
                 }}
-                disabled={isStatusUpdating}
+                disabled={isStatusUpdating || (!isMarkedPaid && isLiabilityMarkPaidBlocked)}
                 loading={isTogglingPaymentStatus}
+                tooltip={!isMarkedPaid && isLiabilityMarkPaidBlocked ? 'Transaksi pembayaran hutang tidak dapat ditandai lunas sebelum hutang terkait dilunasi' : undefined}
               >
                 <CheckCircle2 className="mr-2 h-4 w-4" />
                 {isMarkedPaid ? 'Batal Lunas' : 'Tandai Lunas'}
@@ -763,6 +782,19 @@ export default function KasHarianDetailPage() {
             </>
           }
         />
+
+        {isLiabilityMarkPaidBlocked && (
+          <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-semibold">Tandai Lunas Dinonaktifkan</p>
+              <p className="text-xs text-amber-800">
+                Transaksi ini bertipe pembayaran hutang (<code>liability_payment</code>) dan memiliki hutang terkait
+                {cashFlowDetail.cash_liability?.code ? ` (${cashFlowDetail.cash_liability.code})` : ''} yang belum lunas. Lunasi hutang terkait terlebih dahulu sebelum menandai transaksi ini lunas.
+              </p>
+            </div>
+          </div>
+        )}
 
         {isUpdateRequested && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
