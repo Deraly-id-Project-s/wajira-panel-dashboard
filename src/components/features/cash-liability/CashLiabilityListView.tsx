@@ -3,10 +3,25 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
-import { CheckCircle2, Clock, MoreVertical, ReceiptText, Wallet } from 'lucide-react';
-import type { CashLiabilityItem, CashLiabilityTransactionType } from '@/@types/cash-liability.types';
+import { CheckCircle2, Clock, MoreVertical, Plus, ReceiptText, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
+import type {
+  CashLiabilityItem,
+  CashLiabilitySourceBy,
+  CashLiabilityTransactionType,
+} from '@/@types/cash-liability.types';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,8 +36,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { TextTruncate } from '@/components/ui/text-truncate';
 import BaseTable, { type ColumnDef } from '@/components/ui/base-table';
 import { useCompany } from '@/contexts/CompanyContext';
-import { useCashLiabilities } from '@/hooks/useCashLiability';
+import { useCashLiabilities, useDeleteCashLiability } from '@/hooks/useCashLiability';
+import { usePermissionGuard } from '@/hooks/usePermissionGuard';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import { cn } from '@/lib/utils';
+import { CashLiabilityFormDialog } from './CashLiabilityFormDialog';
 
 interface CashLiabilityListViewProps {
   transactionType: CashLiabilityTransactionType;
@@ -42,7 +60,7 @@ const VIEW_CONFIG: Record<
   payable: {
     headTitle: 'Data Hutang - Wajira Dashboard',
     title: 'Data Hutang',
-    subtitle: 'Pantau kewajiban hutang transaksi kas harian, progres pembayaran, dan jatuh tempo.',
+    subtitle: 'Pantau kewajiban hutang perusahaan, progres pembayaran, dan jatuh tempo.',
     searchAriaLabel: 'Cari data hutang',
     principalLabel: 'Total Pokok Hutang',
     remainingLabel: 'Sisa Hutang',
@@ -50,7 +68,7 @@ const VIEW_CONFIG: Record<
   receivable: {
     headTitle: 'Data Piutang - Wajira Dashboard',
     title: 'Data Piutang',
-    subtitle: 'Pantau tagihan piutang transaksi kas harian, progres pelunasan, dan jatuh tempo.',
+    subtitle: 'Pantau tagihan piutang perusahaan, progres pelunasan, dan jatuh tempo.',
     searchAriaLabel: 'Cari data piutang',
     principalLabel: 'Total Pokok Piutang',
     remainingLabel: 'Sisa Piutang',
@@ -64,12 +82,24 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
   const companyNumber = Number(companyId || 0);
   const config = VIEW_CONFIG[transactionType];
 
+  const { hasPermission } = usePermissionGuard();
+  const canCreate = hasPermission('finance:create');
+  const canEdit = hasPermission('finance:edit');
+  const canDelete = hasPermission('finance:delete');
+
   const [searchInput, setSearchInput] = useState('');
   const [searchValue, setSearchValue] = useState('');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
   const [paidFilter, setPaidFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | CashLiabilitySourceBy>('all');
   const [date, setDate] = useState<DateRange | undefined>();
+
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<CashLiabilityItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CashLiabilityItem | null>(null);
+
+  const deleteMutation = useDeleteCashLiability();
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -88,7 +118,9 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
       page,
       per_page: perPage,
       company_id: companyNumber || undefined,
+      liability_type: transactionType,
       transaction_type: transactionType,
+      source_by: sourceFilter === 'all' ? undefined : sourceFilter,
       search: searchValue || undefined,
       is_paid: paidFilter === 'all' ? undefined : paidFilter === 'paid',
       start_date: startDate,
@@ -175,6 +207,17 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
     },
   ];
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteMutation.mutateAsync(deleteTarget.id);
+      toast.success('Data berhasil dihapus');
+      setDeleteTarget(null);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || 'Gagal menghapus data');
+    }
+  };
+
   const columns = useMemo<ColumnDef<CashLiabilityItem>[]>(
     () => [
       {
@@ -185,38 +228,61 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         cell: (item) => (
           <CopyBox
             text={item.code}
-            href={`/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}`}
+            href={item.cash_flow_id ? `/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}` : undefined}
           />
         ),
+      },
+      {
+        header: 'SUMBER',
+        accessorKey: 'source_by',
+        sortable: true,
+        alignment: 'center',
+        cell: (item) => {
+          const isSystem = item.source_by === 'system';
+          return (
+            <Badge
+              variant="outline"
+              className={
+                isSystem
+                  ? 'border-blue-200 bg-blue-50 text-blue-700 font-semibold'
+                  : 'border-amber-200 bg-amber-50 text-amber-700 font-semibold'
+              }
+            >
+              {isSystem ? 'Sistem' : 'Manual'}
+            </Badge>
+          );
+        },
       },
       {
         header: 'KODE KAS HARIAN',
         accessorKey: 'cash_flow.code',
         sortable: true,
         alignment: 'left',
-        cell: (item) => (
-          <CopyBox
-            text={item.cash_flow?.code || '-'}
-            href={`/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}`}
-          />
-        ),
+        cell: (item) =>
+          item.cash_flow?.code ? (
+            <CopyBox
+              text={item.cash_flow.code}
+              href={item.cash_flow_id ? `/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}` : undefined}
+            />
+          ) : (
+            <span className="text-slate-400">-</span>
+          ),
       },
       {
         header: 'TANGGAL',
-        accessorKey: 'cash_flow.date',
+        accessorKey: 'date',
         sortable: true,
-        alignment: 'left',
-        cell: (item) => (
-          <span className="whitespace-nowrap text-slate-700">
-            {item.cash_flow?.date ? formatDate(item.cash_flow.date) : '-'}
-          </span>
-        ),
+        alignment: 'center',
+        cell: (item) => {
+          const displayDate = item.date || item.cash_flow?.date;
+          return <span className="whitespace-nowrap text-slate-700">{displayDate ? formatDate(displayDate) : '-'}</span>;
+        },
       },
       {
         header: 'JATUH TEMPO',
         accessorKey: 'due_date',
         sortable: true,
-        alignment: 'left',
+        alignment: 'center',
         cell: (item) => (
           <span className="whitespace-nowrap font-medium text-slate-800">
             {item.due_date ? formatDate(item.due_date) : '-'}
@@ -225,16 +291,16 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
       },
       {
         header: 'CATATAN',
-        accessorKey: 'cash_flow.note',
+        accessorKey: 'description',
         sortable: true,
         alignment: 'left',
-        cell: (item) => <TextTruncate text={item.cash_flow?.note || '-'} maxLength={32} />,
+        cell: (item) => <TextTruncate text={item.description || item.cash_flow?.note || '-'} maxLength={32} />,
       },
       {
         header: 'POKOK',
         accessorKey: 'principal_amount',
         sortable: true,
-        alignment: 'left',
+        alignment: 'right',
         cell: (item) => {
           const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
           return (
@@ -248,7 +314,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'TERBAYAR',
         accessorKey: 'total_paid',
         sortable: true,
-        alignment: 'left',
+        alignment: 'right',
         cell: (item) => {
           const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
           const pct = Math.min(100, Math.max(0, Number(item.paid_percentage || 0)));
@@ -267,7 +333,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'SISA',
         accessorKey: 'remaining_amount',
         sortable: true,
-        alignment: 'left',
+        alignment: 'right',
         cell: (item) => {
           const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
           return (
@@ -281,7 +347,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'STATUS',
         accessorKey: 'is_paid',
         sortable: true,
-        alignment: 'left',
+        alignment: 'center',
         cell: (item) => (
           <Badge
             variant="outline"
@@ -297,28 +363,60 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
       },
       {
         header: 'AKSI',
-        alignment: 'left',
+        alignment: 'center',
         sticky: 'right',
-        cell: (item) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0 cursor-pointer">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => void router.push(`/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}`)}
-                className="cursor-pointer"
-              >
-                Detail Kas Harian
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ),
+        cell: (item) => {
+          const isSystem = item.source_by === 'system';
+          const hasAnyAction = Boolean(item.cash_flow_id) || canEdit || canDelete;
+
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0 cursor-pointer" disabled={!hasAnyAction}>
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {item.cash_flow_id ? (
+                  <DropdownMenuItem
+                    onClick={() => void router.push(`/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}`)}
+                    className="cursor-pointer"
+                  >
+                    Detail Kas Harian
+                  </DropdownMenuItem>
+                ) : null}
+                {canEdit ? (
+                  <DropdownMenuItem
+                    disabled={isSystem}
+                    onClick={() => {
+                      if (isSystem) return;
+                      setEditingItem(item);
+                      setIsFormOpen(true);
+                    }}
+                    className="cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    Edit
+                  </DropdownMenuItem>
+                ) : null}
+                {canDelete ? (
+                  <DropdownMenuItem
+                    disabled={isSystem}
+                    onClick={() => {
+                      if (isSystem) return;
+                      setDeleteTarget(item);
+                    }}
+                    className="text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    Hapus
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        },
       },
     ],
-    [router, slug],
+    [canDelete, canEdit, router, slug],
   );
 
   return (
@@ -368,7 +466,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="w-full sm:w-[160px] bg-white h-9 border-slate-300">
+                <SelectTrigger className="w-full sm:w-[150px] bg-white h-9 border-slate-300">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -377,7 +475,38 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
                   <SelectItem value="paid">Lunas</SelectItem>
                 </SelectContent>
               </Select>
+              <Select
+                value={sourceFilter}
+                onValueChange={(val: 'all' | CashLiabilitySourceBy) => {
+                  setSourceFilter(val);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-[150px] bg-white h-9 border-slate-300">
+                  <SelectValue placeholder="Sumber" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Sumber</SelectItem>
+                  <SelectItem value="manual">Manual</SelectItem>
+                  <SelectItem value="system">Sistem</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+          }
+          actions={
+            canCreate ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  setEditingItem(null);
+                  setIsFormOpen(true);
+                }}
+                className="w-full sm:w-auto btn-primary"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Tambah Data
+              </Button>
+            ) : null
           }
           page={page}
           perPage={perPage}
@@ -398,6 +527,38 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
           />
         </SearchPagination>
       </div>
+
+      <CashLiabilityFormDialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          setIsFormOpen(open);
+          if (!open) setEditingItem(null);
+        }}
+        transactionType={transactionType}
+        companyId={companyNumber || undefined}
+        editingItem={editingItem}
+      />
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Data {deleteTarget?.code} akan dihapus dan tidak dapat dikembalikan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleConfirmDelete()}
+              disabled={deleteMutation.isPending}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {deleteMutation.isPending ? 'Menghapus...' : 'Hapus'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }

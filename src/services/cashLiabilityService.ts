@@ -5,6 +5,8 @@ import type {
   CashLiabilityFilterParams,
   CashLiabilityItem,
   CashLiabilityListResult,
+  CreateCashLiabilityPayload,
+  UpdateCashLiabilityPayload,
 } from '@/@types/cash-liability.types';
 
 const BASE_PATH = '/wapi/finance/cash-liability';
@@ -23,46 +25,64 @@ const toBoolean = (value: unknown) => {
   return false;
 };
 
-const normalizeCashLiability = (item: any): CashLiabilityItem => ({
-  id: toNumber(item.id),
-  uuid: item.uuid ? String(item.uuid) : undefined,
-  code: String(item.code ?? '-'),
-  cash_flow_id: toNumber(item.cash_flow_id),
-  last_payment_at: item.last_payment_at ?? null,
-  due_date: item.due_date ?? null,
-  is_paid: toBoolean(item.is_paid),
-  created_at: item.created_at ?? '',
-  updated_at: item.updated_at ?? '',
-  transaction_type: String(item.transaction_type ?? 'payable'),
-  principal_amount: toNumber(item.principal_amount),
-  total_paid: toNumber(item.total_paid),
-  remaining_amount: toNumber(item.remaining_amount),
-  paid_percentage: toNumber(item.paid_percentage),
-  cash_flow: item.cash_flow
-    ? {
-        id: toNumber(item.cash_flow.id),
-        uuid: item.cash_flow.uuid ? String(item.cash_flow.uuid) : undefined,
-        company_id: toNumber(item.cash_flow.company_id),
-        code: String(item.cash_flow.code ?? '-'),
-        transaction_type: item.cash_flow.transaction_type ? String(item.cash_flow.transaction_type) : undefined,
-        date: String(item.cash_flow.date ?? ''),
-        note: String(item.cash_flow.note ?? '-'),
-        is_paid: toBoolean(item.cash_flow.is_paid),
-        remaining_payment: toNumber(item.cash_flow.remaining_payment),
-        cash_position: item.cash_flow.cash_position
-          ? {
-              debet_idr_total: toNumber(item.cash_flow.cash_position.debet_idr_total),
-              credit_idr_total: toNumber(item.cash_flow.cash_position.credit_idr_total),
-              debet_usd_total: toNumber(item.cash_flow.cash_position.debet_usd_total),
-              credit_usd_total: toNumber(item.cash_flow.cash_position.credit_usd_total),
-            }
+const normalizeCashLiability = (item: any): CashLiabilityItem => {
+  const cashFlowId =
+    item.cash_flow_id !== undefined && item.cash_flow_id !== null && Number(item.cash_flow_id) > 0
+      ? toNumber(item.cash_flow_id)
+      : null;
+
+  return {
+    id: toNumber(item.id),
+    uuid: item.uuid ? String(item.uuid) : undefined,
+    company_id:
+      item.company_id !== undefined && item.company_id !== null
+        ? toNumber(item.company_id)
+        : item.cash_flow?.company_id
+          ? toNumber(item.cash_flow.company_id)
           : null,
-        last_payment_at: item.cash_flow.last_payment_at ?? null,
-        is_ballanced: item.cash_flow.is_ballanced !== undefined ? toBoolean(item.cash_flow.is_ballanced) : undefined,
-        is_usd_transaction: toBoolean(item.cash_flow.is_usd_transaction),
-      }
-    : null,
-});
+    code: String(item.code ?? '-'),
+    source_by: item.source_by ? String(item.source_by) : cashFlowId ? 'system' : 'manual',
+    liability_type: String(item.liability_type ?? item.transaction_type ?? 'payable'),
+    cash_flow_id: cashFlowId,
+    last_payment_at: item.last_payment_at ?? null,
+    date: item.date ?? item.cash_flow?.date ?? null,
+    description: item.description ?? item.cash_flow?.note ?? null,
+    amount: toNumber(item.amount ?? item.principal_amount),
+    due_date: item.due_date ?? null,
+    is_paid: toBoolean(item.is_paid),
+    created_at: item.created_at ?? '',
+    updated_at: item.updated_at ?? '',
+    transaction_type: String(item.transaction_type ?? item.liability_type ?? 'payable'),
+    principal_amount: toNumber(item.principal_amount ?? item.amount),
+    total_paid: toNumber(item.total_paid),
+    remaining_amount: toNumber(item.remaining_amount),
+    paid_percentage: toNumber(item.paid_percentage),
+    cash_flow: item.cash_flow
+      ? {
+          id: toNumber(item.cash_flow.id),
+          uuid: item.cash_flow.uuid ? String(item.cash_flow.uuid) : undefined,
+          company_id: toNumber(item.cash_flow.company_id),
+          code: String(item.cash_flow.code ?? '-'),
+          transaction_type: item.cash_flow.transaction_type ? String(item.cash_flow.transaction_type) : undefined,
+          date: String(item.cash_flow.date ?? ''),
+          note: String(item.cash_flow.note ?? '-'),
+          is_paid: toBoolean(item.cash_flow.is_paid),
+          remaining_payment: toNumber(item.cash_flow.remaining_payment),
+          cash_position: item.cash_flow.cash_position
+            ? {
+                debet_idr_total: toNumber(item.cash_flow.cash_position.debet_idr_total),
+                credit_idr_total: toNumber(item.cash_flow.cash_position.credit_idr_total),
+                debet_usd_total: toNumber(item.cash_flow.cash_position.debet_usd_total),
+                credit_usd_total: toNumber(item.cash_flow.cash_position.credit_usd_total),
+              }
+            : null,
+          last_payment_at: item.cash_flow.last_payment_at ?? null,
+          is_ballanced: item.cash_flow.is_ballanced !== undefined ? toBoolean(item.cash_flow.is_ballanced) : undefined,
+          is_usd_transaction: toBoolean(item.cash_flow.is_usd_transaction),
+        }
+      : null,
+  };
+};
 
 export async function fetchCashLiabilities(
   params: CashLiabilityFilterParams = {},
@@ -73,7 +93,9 @@ export async function fetchCashLiabilities(
       per_page: params.per_page ?? 25,
       company_id: params.company_id || undefined,
       search: params.search || undefined,
+      liability_type: params.liability_type || undefined,
       transaction_type: params.transaction_type || undefined,
+      source_by: params.source_by || undefined,
       is_paid: params.is_paid !== undefined ? params.is_paid : undefined,
       start_date: params.start_date || undefined,
       end_date: params.end_date || undefined,
@@ -87,4 +109,21 @@ export async function fetchCashLiabilities(
     meta: mapLaravelPaginationMeta(payload),
     hasNextPage: Boolean(payload.next_page_url),
   };
+}
+
+export async function createCashLiability(payload: CreateCashLiabilityPayload): Promise<CashLiabilityItem> {
+  const response = await apiClient.post<LaravelApiResponse<CashLiabilityItem>>(BASE_PATH, payload);
+  return normalizeCashLiability(ensureSuccess(response.data));
+}
+
+export async function updateCashLiability(
+  id: number | string,
+  payload: UpdateCashLiabilityPayload,
+): Promise<CashLiabilityItem> {
+  const response = await apiClient.put<LaravelApiResponse<CashLiabilityItem>>(`${BASE_PATH}/${id}`, payload);
+  return normalizeCashLiability(ensureSuccess(response.data));
+}
+
+export async function deleteCashLiability(id: number | string): Promise<void> {
+  await apiClient.delete(`${BASE_PATH}/${id}`);
 }

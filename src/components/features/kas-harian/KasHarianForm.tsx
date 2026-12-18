@@ -165,18 +165,30 @@ export default function KasHarianForm({
       };
     }
 
-    const expectedCurrency: 'idr' | 'usd' = selectedLiabilityItem.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
-    const sourceType = String(selectedLiabilityItem.cash_flow?.transaction_type || '').toLowerCase();
+    const hasLinkedCashFlow = Boolean(selectedLiabilityItem.cash_flow_id && selectedLiabilityItem.cash_flow);
+    const expectedCurrency: 'idr' | 'usd' | null = hasLinkedCashFlow
+      ? (selectedLiabilityItem.cash_flow?.is_usd_transaction ? 'usd' : 'idr')
+      : null;
+    const sourceType = String(
+      selectedLiabilityItem.cash_flow?.transaction_type ||
+      (selectedLiabilityItem.liability_type === 'payable'
+        ? 'debet'
+        : selectedLiabilityItem.liability_type === 'receivable'
+          ? 'credit'
+          : '')
+    ).toLowerCase();
     const forcedType: 'debet' | 'credit' | null =
       sourceType === 'debet' ? 'credit' : sourceType === 'credit' ? 'debet' : null;
     const maxNominal = Number(selectedLiabilityItem.remaining_amount ?? 0);
     const currentNominal = expectedCurrency === 'usd' ? totalSummary.usdTotal : totalSummary.idrTotal;
-    const hasCurrencyMismatch = watchedCashes.some((item) => {
-      if (!item.cash_id || Number(item.cash_id) <= 0) return false;
-      const kas = kasList.find((k) => Number(k.id) === Number(item.cash_id));
-      if (!kas) return false;
-      return (kas.currency_type || 'idr').toLowerCase() !== expectedCurrency;
-    });
+    const hasCurrencyMismatch = expectedCurrency
+      ? watchedCashes.some((item) => {
+          if (!item.cash_id || Number(item.cash_id) <= 0) return false;
+          const kas = kasList.find((k) => Number(k.id) === Number(item.cash_id));
+          if (!kas) return false;
+          return (kas.currency_type || 'idr').toLowerCase() !== expectedCurrency;
+        })
+      : false;
 
     return {
       expectedCurrency,
@@ -435,17 +447,17 @@ export default function KasHarianForm({
                     ? ` (${liabilityValidation.expectedCurrency.toUpperCase()}) `
                     : ' (IDR atau USD) '}
                   dengan transaksi hutang yang dipilih
-                  {liabilityValidation.expectedCurrency && liabilityValidation.maxNominal !== null
-                    ? `. Maksimal nominal yang dapat dibayarkan: ${currenciesFormat(liabilityValidation.expectedCurrency, liabilityValidation.maxNominal)}.`
+                  {liabilityValidation.maxNominal !== null
+                    ? `. Maksimal nominal yang dapat dibayarkan: ${currenciesFormat(liabilityValidation.expectedCurrency ?? 'idr', liabilityValidation.maxNominal)}.`
                     : '.'}
                 </span>
               </div>
 
-              {liabilityValidation.isExceeding && liabilityValidation.expectedCurrency && liabilityValidation.maxNominal !== null && (
+              {liabilityValidation.isExceeding && liabilityValidation.maxNominal !== null && (
                 <div className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 font-medium">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                   <span>
-                    Total nominal transaksi ({currenciesFormat(liabilityValidation.expectedCurrency, liabilityValidation.currentNominal)}) tidak boleh melebihi sisa nominal data hutang ({currenciesFormat(liabilityValidation.expectedCurrency, liabilityValidation.maxNominal)}).
+                    Total nominal transaksi ({currenciesFormat(liabilityValidation.expectedCurrency ?? 'idr', liabilityValidation.currentNominal)}) tidak boleh melebihi sisa nominal data hutang ({currenciesFormat(liabilityValidation.expectedCurrency ?? 'idr', liabilityValidation.maxNominal)}).
                   </span>
                 </div>
               )}
