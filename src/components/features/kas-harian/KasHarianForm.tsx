@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react';
-import { useFieldArray, type UseFormReturn } from 'react-hook-form';
+import { useEffect, useMemo, useState } from 'react';
+import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form';
 import { CalendarDays, Coins, FileText, Info, Plus, Trash2 } from 'lucide-react';
 import type { Company } from '@/services/company.service';
 import type { KasHarianFormInput, KasHarianFormValues } from '@/scheme/kas-harian.schema';
@@ -97,12 +97,30 @@ export default function KasHarianForm({
     name: 'cash_flow_cashes',
   });
 
-  const cashFlowCashes = form.watch('cash_flow_cashes');
+  const cashFlowCashes = useWatch({
+    control: form.control,
+    name: 'cash_flow_cashes',
+  });
 
   const watchedCashes = useMemo(() => cashFlowCashes || [], [cashFlowCashes]);
 
   // Data pertama dibuat acuan (reference) untuk menentukan tipe transaksi
-  const firstRowType = (form.watch('cash_flow_cashes.0.type') as 'debet' | 'credit') || 'debet';
+  const watchedFirstRowType = useWatch({
+    control: form.control,
+    name: 'cash_flow_cashes.0.type',
+  });
+  const [transactionTypeState, setTransactionTypeState] = useState<'debet' | 'credit'>(
+    () => (form.getValues('cash_flow_cashes.0.type') as 'debet' | 'credit') || 'debet',
+  );
+
+  useEffect(() => {
+    const nextType = (watchedFirstRowType as 'debet' | 'credit' | undefined) ?? watchedCashes[0]?.type;
+    if (nextType === 'debet' || nextType === 'credit') {
+      setTransactionTypeState(nextType);
+    }
+  }, [watchedFirstRowType, watchedCashes]);
+
+  const firstRowType = transactionTypeState;
   const activeType = firstRowType;
 
   // Pastikan seluruh baris rincian kas selalu sinkron mengikuti tipe transaksi data pertama
@@ -267,7 +285,7 @@ export default function KasHarianForm({
                     />
                   </FormControl>
                   <FormLabel className="text-sm font-medium text-slate-800 cursor-pointer">
-                    Tandai Sebagai Hutang
+                    {activeType === 'credit' ? 'Tandai Sebagai Piutang' : 'Tandai Sebagai Hutang'}
                   </FormLabel>
                 </FormItem>
               )}
@@ -298,7 +316,7 @@ export default function KasHarianForm({
                     />
                   </FormControl>
                   <FormLabel className="text-sm font-medium text-slate-800 cursor-pointer">
-                    Tandai Sebagai Pembayaran Hutang
+                    {activeType === 'credit' ? 'Tandai Sebagai Pembayaran Piutang' : 'Tandai Sebagai Pembayaran Hutang'}
                   </FormLabel>
                 </FormItem>
               )}
@@ -346,7 +364,7 @@ export default function KasHarianForm({
               <div className="flex items-start gap-2.5 rounded-md border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-900">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
                 <span>
-                  Ketika data kas harian ini ditandai sebagai hutang, transaksi ini akan otomatis ditambahkan dan ditandai ke dalam daftar <strong>Data Hutang / Piutang</strong>.
+                  Ketika data kas harian ini ditandai sebagai {activeType === 'credit' ? 'piutang' : 'hutang'}, transaksi ini akan otomatis ditambahkan dan ditandai ke dalam daftar <strong>{activeType === 'credit' ? 'Data Piutang' : 'Data Hutang'}</strong>.
                 </span>
               </div>
             </div>
@@ -360,7 +378,7 @@ export default function KasHarianForm({
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
                     <FormLabel className="text-sm font-medium">
-                      Data Hutang <RequiredMark />
+                      {activeType === 'credit' ? 'Data Piutang' : 'Data Hutang'} <RequiredMark />
                     </FormLabel>
                     <FormControl>
                       <SearchableSelect
@@ -571,6 +589,7 @@ export default function KasHarianForm({
                                   value={liabilityValidation.forcedType ?? (field.value || firstRowType)}
                                   onValueChange={(val: 'debet' | 'credit') => {
                                     if (liabilityValidation.forcedType) return;
+                                    setTransactionTypeState(val);
                                     field.onChange(val);
                                     // Data pertama dibuat acuan: sync seluruh baris ke tipe yang sama
                                     const cashes = form.getValues('cash_flow_cashes') || [];
