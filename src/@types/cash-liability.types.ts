@@ -83,6 +83,24 @@ export interface CashLiabilityFilterParams {
   end_date?: string;
 }
 
+export interface CashLiabilityPaymentCashFlow {
+  id: number;
+  uuid?: string;
+  code: string;
+  date: string;
+  note?: string | null;
+  transaction_type?: 'debet' | 'credit' | string;
+  is_paid: boolean;
+  is_posted?: boolean;
+  is_usd_transaction: boolean;
+  amount: number;
+  cash_position?: CashLiabilityCashPosition | null;
+}
+
+export interface CashLiabilityDetail extends CashLiabilityItem {
+  payment_cash_flows: CashLiabilityPaymentCashFlow[];
+}
+
 export interface CashLiabilityListResult {
   data: CashLiabilityItem[];
   meta: PaginationMeta;

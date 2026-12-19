@@ -2,9 +2,11 @@ import { apiClient } from '@/lib/api/client';
 import { ensureSuccess, type LaravelApiResponse, mapLaravelPaginationMeta } from '@/lib/api/response';
 import type { LaravelPagination } from '@/@types/pagination.types';
 import type {
+  CashLiabilityDetail,
   CashLiabilityFilterParams,
   CashLiabilityItem,
   CashLiabilityListResult,
+  CashLiabilityPaymentCashFlow,
   CreateCashLiabilityPayload,
   UpdateCashLiabilityPayload,
 } from '@/@types/cash-liability.types';
@@ -108,6 +110,49 @@ export async function fetchCashLiabilities(
     data: (payload.data ?? []).map(normalizeCashLiability),
     meta: mapLaravelPaginationMeta(payload),
     hasNextPage: Boolean(payload.next_page_url),
+  };
+}
+
+export async function fetchCashLiabilityDetail(id: number | string): Promise<CashLiabilityDetail> {
+  const response = await apiClient.get<LaravelApiResponse<any>>(`${BASE_PATH}/${id}`);
+  const raw = ensureSuccess(response.data);
+  const base = normalizeCashLiability(raw);
+  const rawPayments = Array.isArray(raw.payment_cash_flows) ? raw.payment_cash_flows : [];
+
+  const payment_cash_flows: CashLiabilityPaymentCashFlow[] = rawPayments.map((p: any) => {
+    const pos = p.cash_position
+      ? {
+          debet_idr_total: toNumber(p.cash_position.debet_idr_total),
+          credit_idr_total: toNumber(p.cash_position.credit_idr_total),
+          debet_usd_total: toNumber(p.cash_position.debet_usd_total),
+          credit_usd_total: toNumber(p.cash_position.credit_usd_total),
+        }
+      : null;
+    const isUsd = toBoolean(p.is_usd_transaction);
+    const derivedAmount = pos
+      ? isUsd
+        ? Math.max(pos.debet_usd_total, pos.credit_usd_total)
+        : Math.max(pos.debet_idr_total, pos.credit_idr_total)
+      : toNumber(p.amount ?? p.remaining_payment);
+
+    return {
+      id: toNumber(p.id),
+      uuid: p.uuid ? String(p.uuid) : undefined,
+      code: String(p.code ?? '-'),
+      date: String(p.date ?? ''),
+      note: p.note ?? null,
+      transaction_type: p.transaction_type ? String(p.transaction_type) : undefined,
+      is_paid: toBoolean(p.is_paid),
+      is_posted: p.is_posted !== undefined ? toBoolean(p.is_posted) : undefined,
+      is_usd_transaction: isUsd,
+      amount: derivedAmount,
+      cash_position: pos,
+    };
+  });
+
+  return {
+    ...base,
+    payment_cash_flows,
   };
 }
 

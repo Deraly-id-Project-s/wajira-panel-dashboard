@@ -8,6 +8,7 @@ import {
   createCashLiability,
   deleteCashLiability,
   fetchCashLiabilities,
+  fetchCashLiabilityDetail,
   updateCashLiability,
 } from '@/services/cashLiabilityService';
 
@@ -16,6 +17,7 @@ const CASH_LIABILITY_KEY = 'cash-liability';
 export const cashLiabilityKeys = {
   all: [CASH_LIABILITY_KEY] as const,
   list: (params: CashLiabilityFilterParams) => [CASH_LIABILITY_KEY, 'list', params] as const,
+  detail: (id: number | string | undefined) => [CASH_LIABILITY_KEY, 'detail', id] as const,
 };
 
 export function useCashLiabilities(
@@ -27,6 +29,19 @@ export function useCashLiabilities(
     queryFn: () => fetchCashLiabilities(params),
     enabled: options?.enabled ?? true,
     placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 2,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useCashLiabilityDetail(
+  id?: number | string,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: cashLiabilityKeys.detail(id),
+    queryFn: () => fetchCashLiabilityDetail(id as number | string),
+    enabled: (options?.enabled ?? true) && Boolean(id),
     staleTime: 1000 * 60 * 2,
     refetchOnWindowFocus: false,
   });

@@ -228,7 +228,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         cell: (item) => (
           <CopyBox
             text={item.code}
-            href={item.cash_flow_id ? `/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}` : undefined}
+            href={`/dashboard/${slug}/finance/${transactionType === 'payable' ? 'data-hutang' : 'data-piutang'}/${item.id}`}
           />
         ),
       },
@@ -367,16 +367,22 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         sticky: 'right',
         cell: (item) => {
           const isSystem = item.source_by === 'system';
-          const hasAnyAction = Boolean(item.cash_flow_id) || canEdit || canDelete;
+          const detailUrl = `/dashboard/${slug}/finance/${transactionType === 'payable' ? 'data-hutang' : 'data-piutang'}/${item.id}`;
 
           return (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-8 w-8 p-0 cursor-pointer" disabled={!hasAnyAction}>
+                <Button variant="ghost" className="h-8 w-8 p-0 cursor-pointer">
                   <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => void router.push(detailUrl)}
+                  className="cursor-pointer"
+                >
+                  Detail
+                </DropdownMenuItem>
                 {item.cash_flow_id ? (
                   <DropdownMenuItem
                     onClick={() => void router.push(`/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}`)}
@@ -416,7 +422,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         },
       },
     ],
-    [canDelete, canEdit, router, slug],
+    [canDelete, canEdit, router, slug, transactionType],
   );
 
   return (
@@ -522,8 +528,6 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
             data={items}
             columns={columns}
             loading={query.isLoading || isCompanyLoading}
-            meta={meta}
-            onPageChange={setPage}
           />
         </SearchPagination>
       </div>
