@@ -221,7 +221,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
   const columns = useMemo<ColumnDef<CashLiabilityItem>[]>(
     () => [
       {
-        header: 'KODE LIABILITY',
+        header: 'KODE TRANSAKSI',
         accessorKey: 'code',
         sortable: true,
         alignment: 'left',
@@ -236,7 +236,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'SUMBER',
         accessorKey: 'source_by',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const isSystem = item.source_by === 'system';
           return (
@@ -272,7 +272,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'TANGGAL',
         accessorKey: 'date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const displayDate = item.date || item.cash_flow?.date;
           return <span className="whitespace-nowrap text-slate-700">{displayDate ? formatDate(displayDate) : '-'}</span>;
@@ -282,7 +282,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'JATUH TEMPO',
         accessorKey: 'due_date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <span className="whitespace-nowrap font-medium text-slate-800">
             {item.due_date ? formatDate(item.due_date) : '-'}
@@ -300,7 +300,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'POKOK',
         accessorKey: 'principal_amount',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => {
           const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
           return (
@@ -314,7 +314,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'TERBAYAR',
         accessorKey: 'total_paid',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => {
           const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
           const pct = Math.min(100, Math.max(0, Number(item.paid_percentage || 0)));
@@ -333,7 +333,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'SISA',
         accessorKey: 'remaining_amount',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => {
           const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
           return (
@@ -347,7 +347,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         header: 'STATUS',
         accessorKey: 'is_paid',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge
             variant="outline"
@@ -363,7 +363,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
       },
       {
         header: 'AKSI',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => {
           const isSystem = item.source_by === 'system';
