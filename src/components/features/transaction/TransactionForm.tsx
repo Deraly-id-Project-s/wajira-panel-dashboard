@@ -186,16 +186,12 @@ export default function TransactionForm({
                     triggerClassName="flex-1 min-h-32"
                     accept="image/jpeg,image/png,application/pdf"
                     value={field.value instanceof File ? field.value : null}
+                    existingUrl={typeof field.value === 'string' ? field.value : null}
                     onFileChange={(file) => field.onChange(file)}
                     helperText="Format JPG, PNG, atau PDF maksimal 2MB"
                     disabled={isDisabled}
                   />
                 </FormControl>
-                {typeof field.value === 'string' && field.value ? (
-                  <p className="text-xs text-slate-500 mt-1">
-                    Bukti saat ini: <span className="font-medium text-slate-700">{field.value}</span>
-                  </p>
-                ) : null}
                 <FormMessage />
               </FormItem>
             )} />

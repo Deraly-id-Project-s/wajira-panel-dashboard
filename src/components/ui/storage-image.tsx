@@ -6,8 +6,14 @@ import lgZoom from 'lightgallery/plugins/zoom';
 import 'lightgallery/css/lightgallery.css';
 import 'lightgallery/css/lg-zoom.css';
 
-const storageUrl = process.env.OBJECT_BUCKET_URL || 'http://localhost:9000';
-const bucketName = process.env.OBJECT_BUKCET || 'wajirafs';
+const storageUrl =
+  process.env.NEXT_PUBLIC_OBJECT_BUCKET_URL ||
+  process.env.OBJECT_BUCKET_URL ||
+  'http://localhost:9000';
+const bucketName =
+  process.env.NEXT_PUBLIC_OBJECT_BUCKET ||
+  process.env.OBJECT_BUKCET ||
+  'wajirafs';
 
 /** Resolves an object-storage path to {OBJECT_BUCKET_URL}/{OBJECT_BUKCET}/{path}. */
 export function getObjectStorageUrl(path?: string | null): string {

@@ -286,7 +286,7 @@ export function OrderListForm({
       if (created?.id) {
         setLocalTarifRecords((prev) => [...prev, created]);
         if (activeTarifIndex !== null) {
-          handleTarifChange(activeTarifIndex, String(created.id));
+          handleTarifChange(activeTarifIndex, String(created.id), created);
         }
       }
       setIsCreateTarifOpen(false);
@@ -563,9 +563,9 @@ export function OrderListForm({
   );
 
   const handleTarifChange = React.useCallback(
-    (index: number, tarifId: string) => {
+    (index: number, tarifId: string, tarifOverride?: Tarif) => {
       setValue(`items.${index}.tarifId`, tarifId, { shouldValidate: true, shouldDirty: true });
-      const matchedTarif = getTarifById(tarifId);
+      const matchedTarif = tarifOverride ?? getTarifById(tarifId);
       if (!matchedTarif) return;
 
       const nextVehicleType = watchedItems?.[index]?.vehicleType ?? 'fuso';

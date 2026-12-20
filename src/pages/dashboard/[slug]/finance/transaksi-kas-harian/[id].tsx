@@ -42,6 +42,7 @@ import { FileInput } from '@/components/ui/file-input';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { LoadingState } from '@/components/ui/loading-state';
 import { PageHeader } from '@/components/ui/page-header';
+import { getObjectStorageUrl } from '@/components/ui/storage-image';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -58,11 +59,8 @@ const formatDate = (value?: string) => {
 };
 
 const buildProofUrl = (path?: string | null) => {
-  if (!path) return null;
-  if (path.startsWith('http://') || path.startsWith('https://')) return path;
-
-  const base = process.env.NEXT_PUBLIC_API_URL ?? 'https://wajirabackend.hawk-dev.com';
-  return `${base.replace(/\/$/, '')}/storage/${path.replace(/^\/+/, '')}`;
+  const resolved = getObjectStorageUrl(path);
+  return resolved || null;
 };
 
 const isImageProof = (value?: string | null) => {
@@ -1156,8 +1154,14 @@ export default function KasHarianDetailPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4 p-6">
-              <FileInput value={selectedFile} onFileChange={handleSelectedFileChange} accept="image/jpeg,image/png,application/pdf" helperText="PNG, JPG, atau PDF maksimal 2MB" disabled={isUploading} />
-              {proofUrl && !selectedFile ? <p className="text-xs text-slate-500">Bukti pembayaran sudah tersimpan. Pilih file baru untuk menggantinya.</p> : null}
+              <FileInput
+                value={selectedFile}
+                existingUrl={proofUrl}
+                onFileChange={handleSelectedFileChange}
+                accept="image/jpeg,image/png,application/pdf"
+                helperText="PNG, JPG, atau PDF maksimal 2MB"
+                disabled={isUploading}
+              />
               {selectedFile ? (
                 <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
                   {selectedFilePreviewUrl ? (

@@ -13,7 +13,8 @@ interface LeafletMapInstance {
   off: () => void;
   on: (event: string, handler: (event: { latlng: MapCoordinate }) => void) => void;
   remove: () => void;
-  setView: (coordinate: [number, number], zoom?: number) => void;
+  setView: (coordinate: [number, number], zoom?: number, options?: { animate?: boolean }) => void;
+  stop?: () => void;
 }
 
 interface LeafletMarkerInstance {
@@ -119,6 +120,16 @@ export function ShowMapLeaflet({
   useEffect(() => {
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
+    let invalidateTimer: number | null = null;
+
+    const safeInvalidateSize = () => {
+      if (cancelled || !containerRef.current?.isConnected || !mapRef.current) return;
+      try {
+        mapRef.current.invalidateSize();
+      } catch {
+        // Ignore size invalidation if container is unmounting
+      }
+    };
 
     const initializeMap = async () => {
       if (!containerRef.current || mapRef.current) return;
@@ -128,7 +139,7 @@ export function ShowMapLeaflet({
         // Next.js does not request a separate, failure-prone Leaflet runtime chunk.
         const imported = (await import(/* webpackMode: "eager" */ 'leaflet')) as unknown as LeafletRuntime & { default?: LeafletRuntime };
         const leaflet = imported.default ?? imported;
-        if (cancelled || !containerRef.current) return;
+        if (cancelled || !containerRef.current || !containerRef.current.isConnected) return;
 
         leafletRef.current = leaflet;
         const initialCoordinate = parseMapCoordinate(value);
@@ -139,6 +150,9 @@ export function ShowMapLeaflet({
           center,
           zoom: initialCoordinate ? zoom : 11,
           scrollWheelZoom: true,
+          zoomAnimation: false,
+          fadeAnimation: false,
+          markerZoomAnimation: false,
         });
 
         tileLayerRef.current = leaflet.tileLayer(tileLayerUrl, {
@@ -162,9 +176,9 @@ export function ShowMapLeaflet({
         }
 
         setMapLoadError(false);
-        window.setTimeout(() => map.invalidateSize(), 0);
+        invalidateTimer = window.setTimeout(safeInvalidateSize, 0);
         if (typeof ResizeObserver !== 'undefined') {
-          resizeObserver = new ResizeObserver(() => map.invalidateSize());
+          resizeObserver = new ResizeObserver(safeInvalidateSize);
           resizeObserver.observe(containerRef.current);
         }
       } catch {
@@ -176,13 +190,30 @@ export function ShowMapLeaflet({
 
     return () => {
       cancelled = true;
+      if (invalidateTimer !== null) {
+        window.clearTimeout(invalidateTimer);
+        invalidateTimer = null;
+      }
       resizeObserver?.disconnect();
-      markerRef.current?.remove();
+      try {
+        markerRef.current?.remove();
+      } catch {
+        // Ignore cleanup errors on already-detached DOM
+      }
       markerRef.current = null;
-      tileLayerRef.current?.remove();
+      try {
+        tileLayerRef.current?.remove();
+      } catch {
+        // Ignore cleanup errors on already-detached DOM
+      }
       tileLayerRef.current = null;
-      mapRef.current?.off();
-      mapRef.current?.remove();
+      try {
+        mapRef.current?.stop?.();
+        mapRef.current?.off();
+        mapRef.current?.remove();
+      } catch {
+        // Ignore cleanup errors on already-detached DOM
+      }
       mapRef.current = null;
       leafletRef.current = null;
     };
@@ -206,17 +237,17 @@ export function ShowMapLeaflet({
   useEffect(() => {
     const map = mapRef.current;
     const leaflet = leafletRef.current;
-    if (!map || !leaflet) return;
+    if (!map || !leaflet || !containerRef.current?.isConnected) return;
 
     if (coordinateLat === undefined || coordinateLng === undefined) {
       markerRef.current?.remove();
       markerRef.current = null;
-      map.setView(DEFAULT_CENTER, 11);
+      map.setView(DEFAULT_CENTER, 11, { animate: false });
       return;
     }
 
     const position: [number, number] = [coordinateLat, coordinateLng];
-    map.setView(position, zoom);
+    map.setView(position, zoom, { animate: false });
     if (markerRef.current) {
       markerRef.current.setLatLng(position);
       return;
@@ -234,8 +265,8 @@ export function ShowMapLeaflet({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || coordinateLat === undefined || coordinateLng === undefined) return;
-    map.setView([coordinateLat, coordinateLng], zoom);
+    if (!map || !containerRef.current?.isConnected || coordinateLat === undefined || coordinateLng === undefined) return;
+    map.setView([coordinateLat, coordinateLng], zoom, { animate: false });
   }, [coordinateLat, coordinateLng, recenterKey, zoom]);
 
   return (

@@ -840,6 +840,7 @@ export default function KasHarianForm({
                 <FormControl>
                   <FileInput
                     value={paymentProof}
+                    existingUrl={existingPaymentProof}
                     onFileChange={(file) =>
                       form.setValue('payment_proof', file, {
                         shouldDirty: true,
@@ -852,9 +853,6 @@ export default function KasHarianForm({
                     disabled={isBusy}
                   />
                 </FormControl>
-                {existingPaymentProof && !paymentProof ? (
-                  <p className="text-xs text-slate-500">Bukti pembayaran tersimpan tetap digunakan jika tidak diganti.</p>
-                ) : null}
                 <FormMessage />
               </FormItem>
             )}

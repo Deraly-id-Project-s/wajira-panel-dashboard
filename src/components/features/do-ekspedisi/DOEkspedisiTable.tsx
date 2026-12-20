@@ -65,7 +65,7 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
       {
         header: 'Kode DO',
         accessorKey: 'doCode',
-        alignment: 'center',
+        alignment: 'left',
         className: 'font-medium text-slate-800',
         cell: (item) => (
           <div className="flex items-center justify-center gap-1.5">
@@ -93,13 +93,13 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
       },
       {
         header: 'Kode Order',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item?.orderCode ? <CopyBox text={item?.orderCode} href={item.orderList?.id ? `/dashboard/${slug}/order-list/detail/${item.orderList.id}` : undefined} /> : '-',
       },
       {
         header: 'Status',
         accessorKey: 'status',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <div className="flex flex-col items-center gap-1">
             <Badge variant="outline" className={cn('rounded-full px-2.5 py-0.5 text-xs', getDoEkspedisiStatusBadgeClassName(item.status))}>
@@ -125,13 +125,13 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
       {
         header: 'Nama Driver',
         accessorKey: 'driver.name',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item?.driver ? <ReferenceLink target='_blank' href={`/dashboard/${slug}/master/driver/${item?.driver?.id}`}>{item?.driver?.name}</ReferenceLink> : '-',
       },
       {
         header: 'No Polisi',
         accessorKey: 'vehicle.registrationNumber',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.vehicle?.registrationNumber ? <ReferenceLink target='_blank' href={`/dashboard/${slug}/master/armada?search=${item?.vehicle?.registrationNumber}`}>
           {item.vehicle?.registrationNumber}
         </ReferenceLink> : '-'
@@ -139,7 +139,7 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
       {
         header: 'Tipe',
         accessorKey: 'vehicle.type',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const type = item.vehicle?.type || '';
           return (
@@ -151,7 +151,7 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
       },
       {
         header: 'Waktu Ekspedisi',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           if (!item.startDate && !item.endDate) return '-';
           const fmt = (v: string | null | undefined) => {
@@ -182,7 +182,7 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
       },
       {
         header: 'Target Waktu',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           if (!item.targetStartDate && !item.targetEndDate) return '-';
           const fmt = (v: string | null | undefined) => {
@@ -214,12 +214,12 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
       {
         header: 'Uang Jalan',
         accessorKey: 'ujNominal',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => <span className="font-semibold text-slate-800">{currenciesFormat('idr', item.ujNominal)}</span>,
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => {
           const canEdit = String(item.status).toLowerCase() === 'draft';
