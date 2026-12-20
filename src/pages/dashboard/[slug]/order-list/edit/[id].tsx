@@ -117,20 +117,23 @@ export default function EditOrderListPage() {
     });
     (effectiveOrderData?.tarifs ?? []).forEach((item) => {
       if (!item.tarif) return;
+      const existing = map.get(item.tarif.id);
+      const mergedRoutes = item.tarif.routes?.length ? item.tarif.routes : existing?.routes;
       map.set(item.tarif.id, {
+        ...(existing ?? {}),
         id: item.tarif.id,
-        uuid: item.tarif.uuid,
-        customerId: Number(item.tarif.customerId ?? 0),
-        loadingIn: item.tarif.loadingIn,
-        loadingOut: item.tarif.loadingOut,
-        routes: item.tarif.routes,
-        distance: Number(item.tarif.distance ?? 0),
-        ujTowing: item.tarif.ujTowing ?? null,
-        ujCdd: item.tarif.ujCdd ?? null,
-        ujFuso: item.tarif.ujFuso ?? null,
-        invCdd: item.tarif.invCdd ?? null,
-        invFuso: item.tarif.invFuso ?? null,
-        customer: item.tarif.customer,
+        uuid: item.tarif.uuid ?? existing?.uuid,
+        customerId: Number(item.tarif.customerId ?? existing?.customerId ?? 0),
+        loadingIn: item.tarif.loadingIn || existing?.loadingIn || '',
+        loadingOut: item.tarif.loadingOut || existing?.loadingOut || '',
+        routes: mergedRoutes,
+        distance: Number(item.tarif.distance ?? existing?.distance ?? 0),
+        ujTowing: item.tarif.ujTowing ?? existing?.ujTowing ?? null,
+        ujCdd: item.tarif.ujCdd ?? existing?.ujCdd ?? null,
+        ujFuso: item.tarif.ujFuso ?? existing?.ujFuso ?? null,
+        invCdd: item.tarif.invCdd ?? existing?.invCdd ?? null,
+        invFuso: item.tarif.invFuso ?? existing?.invFuso ?? null,
+        customer: item.tarif.customer ?? existing?.customer,
       });
     });
     return Array.from(map.values());

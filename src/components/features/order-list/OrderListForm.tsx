@@ -366,9 +366,11 @@ export function OrderListForm({
       .filter((item) => item.tarifId || item.tarif?.id)
       .map((item) => {
         const id = item.tarifId || item.tarif?.id;
-        const routeLabel = item.tarif
-          ? formatTarifRouteName(item.tarif)
-          : [item.loadingIn, item.loadingOut].filter(Boolean).join(' ➔ ') || `Tarif #${id}`;
+        const formattedTarif = item.tarif ? formatTarifRouteName(item.tarif, '') : '';
+        const routeLabel =
+          formattedTarif ||
+          [item.loadingIn, item.loadingOut].filter(Boolean).join(' ➔ ') ||
+          `Tarif #${id}`;
         return {
           value: String(id),
           label: routeLabel,
@@ -505,21 +507,22 @@ export function OrderListForm({
   const watchedPph = useWatch({ control, name: 'pph' });
 
   const watchedUjDriver = useWatch({ control, name: 'ujDriver' });
-  const selectedTarifIds = React.useMemo(() => {
-    const ids = new Set<string>();
-    (watchedItems ?? []).forEach((item) => {
-      if (item?.tarifId) ids.add(String(item.tarifId));
-    });
-    return Array.from(ids);
-  }, [watchedItems]);
+const collectSelectedItemIds = (
+  items: OrderListFormValues['items'] | undefined,
+  field: 'tarifId' | 'vehicleId' | 'driverId',
+): string[] => {
+  const ids = new Set<string>();
+  (items ?? []).forEach((item) => {
+    const value = item?.[field];
+    if (value) ids.add(String(value));
+  });
+  return Array.from(ids);
+};
 
-  const selectedDriverIds = React.useMemo(() => {
-    const ids = new Set<string>();
-    (watchedItems ?? []).forEach((item) => {
-      if (item?.driverId) ids.add(String(item.driverId));
-    });
-    return Array.from(ids);
-  }, [watchedItems]);
+  const selectedTarifIds = React.useMemo(() => collectSelectedItemIds(watchedItems, 'tarifId'), [watchedItems]);
+  const selectedVehicleIds = React.useMemo(() => collectSelectedItemIds(watchedItems, 'vehicleId'), [watchedItems]);
+
+  const selectedDriverIds = React.useMemo(() => collectSelectedItemIds(watchedItems, 'driverId'), [watchedItems]);
 
   const appendCargoItem = React.useCallback(
     (itemIndex: number) => {
@@ -566,12 +569,16 @@ export function OrderListForm({
     [initialData?.tarifs, combinedTarifRecords],
   );
 
+  const hasDuplicateItemField = React.useCallback(
+    (index: number, field: 'tarifId' | 'vehicleId' | 'driverId', value: string) =>
+      Boolean(value) &&
+      (getValues('items') ?? []).some((item, idx) => idx !== index && String(item?.[field] ?? '') === String(value)),
+    [getValues],
+  );
+
   const handleTarifChange = React.useCallback(
     (index: number, tarifId: string, tarifOverride?: Tarif) => {
-      const isDuplicate = (getValues('items') ?? []).some(
-        (item, idx) => idx !== index && String(item?.tarifId ?? '') === String(tarifId),
-      );
-      if (tarifId && isDuplicate) {
+      if (hasDuplicateItemField(index, 'tarifId', tarifId)) {
         toast.error('Tarif ini sudah ditambahkan pada rute lain');
         return;
       }
@@ -588,7 +595,7 @@ export function OrderListForm({
       setValue(`items.${index}.driverFee`, fee.driverFee, { shouldDirty: true });
       setValue(`items.${index}.expeditionInvoice`, fee.invoice, { shouldDirty: true });
     },
-    [getTarifById, getValues, setValue, watchedItems],
+    [getTarifById, hasDuplicateItemField, setValue, watchedItems],
   );
 
   const handleVehicleTypeChange = React.useCallback(
@@ -603,6 +610,20 @@ export function OrderListForm({
     },
     [getTarifById, setValue, watchedItems],
   );
+
+  React.useEffect(() => {
+    (watchedItems ?? []).forEach((item, index) => {
+      if (!item?.tarifId) return;
+      const matchedTarif = getTarifById(String(item.tarifId));
+      if (!matchedTarif) return;
+      if (!item.loadingIn && matchedTarif.loadingIn) {
+        setValue(`items.${index}.loadingIn`, matchedTarif.loadingIn, { shouldValidate: true });
+      }
+      if (!item.loadingOut && matchedTarif.loadingOut) {
+        setValue(`items.${index}.loadingOut`, matchedTarif.loadingOut, { shouldValidate: true });
+      }
+    });
+  }, [getTarifById, setValue, watchedItems]);
 
   React.useEffect(() => {
     const totalDriver = (watchedItems ?? []).reduce((sum, item) => sum + Number(item?.driverFee ?? 0), 0);
@@ -657,7 +678,18 @@ export function OrderListForm({
 
   const onInvalid = (errs: any) => {
     console.error('Form validation failed:', errs);
-    toast.error('Form tidak valid. Harap periksa kembali inputan Anda.');
+    const findFirstMessage = (node: unknown): string | null => {
+      if (!node || typeof node !== 'object') return null;
+      if ('message' in node && typeof (node as any).message === 'string' && (node as any).message.trim()) {
+        return (node as any).message;
+      }
+      for (const value of Object.values(node as Record<string, unknown>)) {
+        const found = findFirstMessage(value);
+        if (found) return found;
+      }
+      return null;
+    };
+    toast.error(findFirstMessage(errs) || 'Form tidak valid. Harap periksa kembali inputan Anda.');
   };
 
   return (
@@ -823,7 +855,7 @@ export function OrderListForm({
                         <FormControl>
                           <Input
                             readOnly
-                            value={item?.loadingIn ?? ''}
+                            value={item?.loadingIn || tarif?.loadingIn || ''}
                             placeholder="Terisi otomatis..."
                             className="bg-slate-50 border-slate-200 cursor-default"
                           />
@@ -835,7 +867,7 @@ export function OrderListForm({
                         <FormControl>
                           <Input
                             readOnly
-                            value={item?.loadingOut ?? ''}
+                            value={item?.loadingOut || tarif?.loadingOut || ''}
                             placeholder="Terisi otomatis..."
                             className="bg-slate-50 border-slate-200 cursor-default"
                           />
@@ -907,12 +939,19 @@ export function OrderListForm({
                               >
                                 <SearchableSelect
                                   value={controllerField.value}
-                                  onChange={controllerField.onChange}
+                                  onChange={(value) => {
+                                    if (hasDuplicateItemField(index, 'vehicleId', value)) {
+                                      toast.error('Armada ini sudah ditambahkan pada rute lain');
+                                      return;
+                                    }
+                                    controllerField.onChange(value);
+                                  }}
                                   options={mergedVehicleOptions[item?.vehicleType ?? 'fuso']}
                                   placeholder="Pilih kendaraan"
                                   searchPlaceholder="Cari nomor polisi..."
                                   loading={vehicleLoading}
                                   onSearchChange={onVehicleSearch}
+                                  disabledValues={selectedVehicleIds.filter((value) => value !== String(controllerField.value ?? ''))}
                                 />
                               </SelectAdd>
                             </FormControl>
@@ -938,13 +977,19 @@ export function OrderListForm({
                               >
                                 <SearchableSelect
                                   value={controllerField.value}
-                                  onChange={controllerField.onChange}
+                                  onChange={(value) => {
+                                    if (hasDuplicateItemField(index, 'driverId', value)) {
+                                      toast.error('Driver ini sudah ditambahkan pada rute lain');
+                                      return;
+                                    }
+                                    controllerField.onChange(value);
+                                  }}
                                   options={mergedDriverOptions}
                                   placeholder="Pilih driver"
                                   searchPlaceholder="Cari driver..."
                                   loading={driverLoading}
                                   onSearchChange={onDriverSearch}
-                                  disabledValues={selectedDriverIds.filter((value) => value !== controllerField.value)}
+                                  disabledValues={selectedDriverIds.filter((value) => value !== String(controllerField.value ?? ''))}
                                 />
                               </SelectAdd>
                             </FormControl>

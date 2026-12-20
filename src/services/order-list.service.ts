@@ -140,25 +140,46 @@ export const composeOrderListWithTarifs = (
 const mapTarifReference = (item: any): OrderListTarifReference | undefined => {
   if (!item || typeof item !== 'object') return undefined;
 
+  const routes = Array.isArray(item.routes)
+    ? item.routes.map((r: any) => ({
+        id: Number(r.id),
+        name: r.name,
+        address: r.address ?? null,
+        pivot: r.pivot
+          ? {
+              order: r.pivot.order != null ? Number(r.pivot.order) : undefined,
+              state_at: r.pivot.state_at,
+            }
+          : undefined,
+      }))
+    : undefined;
+
+  const sortedRoutes = routes
+    ? [...routes].sort((a, b) => (a.pivot?.order ?? 0) - (b.pivot?.order ?? 0))
+    : [];
+
+  let loadingIn = item.loading_in || item.loadingIn || '';
+  let loadingOut = item.loading_out || item.loadingOut || '';
+
+  if (!loadingIn && sortedRoutes.length > 0) {
+    const inRoute = sortedRoutes.find((r) => r.pivot?.state_at === 'loading_in') || sortedRoutes[0];
+    loadingIn = inRoute?.name || '';
+  }
+
+  if (!loadingOut && sortedRoutes.length > 1) {
+    const outRoute = sortedRoutes.find((r) => r.pivot?.state_at === 'loading_out') || sortedRoutes[sortedRoutes.length - 1];
+    loadingOut = outRoute?.name || '';
+  } else if (!loadingOut && sortedRoutes.length === 1 && sortedRoutes[0]?.name !== loadingIn) {
+    loadingOut = sortedRoutes[0]?.name || '';
+  }
+
   return {
     id: Number(item.id ?? 0),
     uuid: item.uuid,
     customerId: item.customer_id != null ? Number(item.customer_id) : undefined,
-    loadingIn: item.loading_in ?? '',
-    loadingOut: item.loading_out ?? '',
-    routes: Array.isArray(item.routes)
-      ? item.routes.map((r: any) => ({
-          id: Number(r.id),
-          name: r.name,
-          address: r.address ?? null,
-          pivot: r.pivot
-            ? {
-                order: r.pivot.order != null ? Number(r.pivot.order) : undefined,
-                state_at: r.pivot.state_at,
-              }
-            : undefined,
-        }))
-      : undefined,
+    loadingIn,
+    loadingOut,
+    routes,
     distance: item.distance != null ? toNumber(item.distance) : undefined,
     ujTowing: item.uj_towing != null ? toNumber(item.uj_towing) : null,
     ujCdd: item.uj_cdd != null ? toNumber(item.uj_cdd) : null,
