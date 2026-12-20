@@ -89,7 +89,7 @@ export default function LPJumlahPenyerahanPage() {
     {
       header: 'NO',
       id: 'no',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, idx) => <span className="font-medium text-slate-500">{idx + 1 + (page - 1) * perPage}</span>,
     },
     {
@@ -150,7 +150,7 @@ export default function LPJumlahPenyerahanPage() {
     {
       header: 'TGL DAFTAR',
       id: 'tgl_daftar',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap">{formatDateString(item.process_date || item.stnk_registration_date || item.bpkb_registration_date)}</span>,
     },
     {
@@ -158,7 +158,7 @@ export default function LPJumlahPenyerahanPage() {
         activeTab === 'bpkb' ? 'TGL TERIMA BPKB' :
           activeTab === 'skpd' ? 'TGL TERIMA SKPD' : 'TGL TERIMA TNKB',
       id: 'tgl_terima',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         let val = '-';
         if (activeTab === 'stnk') val = item.stnk_received_date;
@@ -171,7 +171,7 @@ export default function LPJumlahPenyerahanPage() {
     {
       header: 'TGL PENYERAHAN',
       id: 'tgl_penyerahan',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap">{formatDateString(item.customer_delivery_date)}</span>,
     },
   ], [activeTab, page, perPage]);

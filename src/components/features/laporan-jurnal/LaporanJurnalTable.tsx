@@ -54,7 +54,7 @@ export function LaporanJurnalTable({
         header: 'Tanggal',
         accessorKey: 'payment_at',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.payment_at),
       },
       {
@@ -112,7 +112,7 @@ export function LaporanJurnalTable({
         header: 'Debit',
         accessorKey: 'debit',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-emerald-700">
             {Number(item.debit) > 0 ? currenciesFormat('idr', item.debit) : '-'}
@@ -123,7 +123,7 @@ export function LaporanJurnalTable({
         header: 'Kredit',
         accessorKey: 'credit',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-rose-700">
             {Number(item.credit) > 0 ? currenciesFormat('idr', item.credit) : '-'}

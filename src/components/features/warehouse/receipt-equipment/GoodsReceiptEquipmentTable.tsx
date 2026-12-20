@@ -79,7 +79,7 @@ export function GoodsReceiptEquipmentTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => {
           const hasBilling = item.goodsTransactionBillings && item.goodsTransactionBillings.length > 0;

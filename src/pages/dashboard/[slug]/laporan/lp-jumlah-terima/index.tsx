@@ -120,7 +120,7 @@ export default function LPJumlahTerimaPage() {
     {
       header: 'NO',
       id: 'no',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, idx) => <span className="font-medium text-slate-500">{idx + 1 + (page - 1) * perPage}</span>,
     },
     {
@@ -187,7 +187,7 @@ export default function LPJumlahTerimaPage() {
       header: 'TGL TERIMA',
       accessorKey: 'registration_date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap">{formatDateString(item.registration_date)}</span>,
     },
     ...(activeTab === 'bpkb' || activeTab === 'stnk' ? [{

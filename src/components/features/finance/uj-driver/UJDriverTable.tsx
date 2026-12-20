@@ -49,7 +49,7 @@ export default function UJDriverTable({
   const columns: ColumnDef<UJDriverItem>[] = [
     {
       header: 'NO',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, index) => {
         const startIndex = meta?.from ?? 0;
         return startIndex > 0 ? startIndex + index : index + 1;
@@ -66,7 +66,7 @@ export default function UJDriverTable({
       header: 'TANGGAL',
       accessorKey: 'date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => formatDate(item.date),
     },
     {
@@ -122,7 +122,7 @@ export default function UJDriverTable({
       header: 'UJ DRIVER',
       accessorKey: 'uj_driver',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const ujDriver = item.order_list?.uj_driver;
         return <span className="font-medium text-slate-900">{ujDriver != null ? formatCurrency(ujDriver) : '-'}</span>;
@@ -132,7 +132,7 @@ export default function UJDriverTable({
       header: 'UJ LAINNYA',
       accessorKey: 'other_amount',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const ujLainnya = getUJLainnyaAmount(item);
         return <span className="font-medium text-slate-900">{ujLainnya != null ? formatCurrency(ujLainnya) : '-'}</span>;
@@ -142,7 +142,7 @@ export default function UJDriverTable({
       header: 'KAS MASUK',
       accessorKey: 'amount',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const kasMasuk = getKasMasukAmount(item);
         return kasMasuk != null ? (
@@ -154,7 +154,7 @@ export default function UJDriverTable({
     },
     {
       header: 'ACTION',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => {
         const kasMasuk = getKasMasukAmount(item);

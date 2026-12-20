@@ -160,7 +160,7 @@ export default function LPJumlahOutstandingPage() {
     {
       header: 'NO',
       id: 'no',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, idx) => <span className="font-medium text-slate-500">{idx + 1 + (page - 1) * perPage}</span>,
     },
     {
@@ -221,7 +221,7 @@ export default function LPJumlahOutstandingPage() {
     {
       header: 'STATUS',
       id: 'status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <div className="whitespace-nowrap">{renderOutstandingStatusBadge(getOutstandingStatus(activeTab, item))}</div>,
     },
     {

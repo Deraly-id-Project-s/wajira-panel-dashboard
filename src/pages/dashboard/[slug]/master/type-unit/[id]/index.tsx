@@ -225,7 +225,7 @@ export default function TypeUnitDetailPage() {
     },
     {
       header: 'Status Stok',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => item?.in_stock ? (
         <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold">Tersedia</Badge>
       ) : (
@@ -234,7 +234,7 @@ export default function TypeUnitDetailPage() {
     },
     {
       header: 'Kondisi Stok',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => renderStatus(item.status),
     },
   ], [typeUnit, router.basePath, slug]);

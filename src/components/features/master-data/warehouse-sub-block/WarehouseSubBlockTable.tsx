@@ -74,7 +74,7 @@ export const WarehouseSubBlockTable = ({
       },
       {
         header: 'ACTION',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

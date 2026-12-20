@@ -69,7 +69,7 @@ export function UnitTypeDetailTable({
     () => [
       {
         header: 'No',
-        alignment: 'center',
+        alignment: 'left',
         cell: (_item, index) =>
           ((currentPage - 1) * perPage) + index + 1,
       },
@@ -115,7 +115,7 @@ export function UnitTypeDetailTable({
       },
       {
         header: 'Stok',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge
             variant="outline"
@@ -132,7 +132,7 @@ export function UnitTypeDetailTable({
       {
         header: 'Kondisi',
         accessorKey: 'status',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge
             variant="outline"
@@ -145,7 +145,7 @@ export function UnitTypeDetailTable({
       {
         header: 'Posisi Stok',
         accessorKey: 'stock_state',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const state = item.stock_state || 'draft';
           const config = stockStateConfig[state] ?? {

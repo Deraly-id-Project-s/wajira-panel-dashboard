@@ -150,52 +150,52 @@ export default function BBNBillDetailPage() {
     () => [
       {
         header: 'NAMA DEALER',
-        alignment: 'center',
+        alignment: 'left',
         cell: () => <span className="uppercase text-slate-700">{detailQuery.data?.dealer?.name || '-'}</span>,
       },
       {
         header: 'NAMA STNK',
-        alignment: 'center',
+        alignment: 'left',
         cell: (vehicle) => vehicle.stnkName || '-',
       },
       {
         header: 'NOMOR POLISI',
-        alignment: 'center',
+        alignment: 'left',
         cell: (vehicle) => vehicle.vehicleRegistration?.tnkbNumber || '-',
       },
       {
         header: 'NOMOR RANGKA',
-        alignment: 'center',
+        alignment: 'left',
         cell: (vehicle) => vehicle.chassisNumber || '-',
       },
       {
         header: 'NOMOR MESIN',
-        alignment: 'center',
+        alignment: 'left',
         cell: (vehicle) => vehicle.machineNumber || '-',
       },
       {
         header: 'DAFTAR BBN',
-        alignment: 'center',
+        alignment: 'left',
         cell: (vehicle) => formatCurrency(vehicle.vehicleRegistration?.bbnRegistrationFee || 0),
       },
       {
         header: 'ACC GARWIL',
-        alignment: 'center',
+        alignment: 'left',
         cell: (vehicle) => formatCurrency(vehicle.vehicleRegistration?.garwilFee || 0),
       },
       {
         header: 'ACC NIK',
-        alignment: 'center',
+        alignment: 'left',
         cell: (vehicle) => formatCurrency(vehicle.vehicleRegistration?.nikValidationFee || 0),
       },
       {
         header: 'PERCEPATAN',
-        alignment: 'center',
+        alignment: 'left',
         cell: (vehicle) => formatCurrency(vehicle.vehicleRegistration?.accelerationFee || 0),
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (vehicle) => (
           <Link
@@ -252,7 +252,7 @@ export default function BBNBillDetailPage() {
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex items-center justify-center gap-3">

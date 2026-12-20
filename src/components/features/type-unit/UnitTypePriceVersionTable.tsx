@@ -88,7 +88,7 @@ export const UnitTypePriceVersionTable = ({
         header: 'DEFAULT',
         accessorKey: 'is_default',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           item.is_default === 1 || item.is_default === true ? (
             <Tooltip>
@@ -111,7 +111,7 @@ export const UnitTypePriceVersionTable = ({
       },
       {
         header: 'ACTION',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

@@ -47,7 +47,7 @@ export const BrandTable = ({
                 header: 'TANGGAL DIBUAT',
                 accessorKey: 'createdAt',
                 sortable: true,
-                alignment: 'center',
+                alignment: 'left',
                 cell: (item) => (
                     <span className="text-sm text-slate-600">
                         {item.createdAt ? format(new Date(item.createdAt), 'dd MMMM yyyy', { locale: localeId }) : '-'}
@@ -56,7 +56,7 @@ export const BrandTable = ({
             },
             {
                 header: 'aksi',
-                alignment: 'center',
+                alignment: 'left',
                 sticky: 'right',
                 cell: (item) => (
                     <DropdownMenu>

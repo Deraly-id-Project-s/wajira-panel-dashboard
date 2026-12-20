@@ -104,19 +104,19 @@ export function SparepartTable({ data, onEdit, onDelete, onAdd, onImport, canEdi
         header: 'HARGA BELI',
         accessorKey: 'purchasePrice',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.purchasePrice ?? item.price ?? 0),
       },
       {
         header: 'HARGA JUAL',
         accessorKey: 'sellingPrice',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.sellingPrice ?? item.price ?? 0),
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

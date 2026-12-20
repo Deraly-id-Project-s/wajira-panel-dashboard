@@ -215,12 +215,12 @@ export function DOEkspedisiClaims({ data, onRefresh }: DOEkspedisiClaimsProps) {
   const claimColumns: ColumnDef<DoEkspedisiClaim>[] = [
     { header: 'Subjek Klaim', cell: (item) => <span className="font-medium text-slate-900">{item.subject || '-'}</span> },
     { header: 'Deskripsi', cell: (item) => <TextTruncate text={item.description || '-'} maxLength={25} /> },
-    { header: 'Nominal Claim', alignment: 'right', cell: (item) => formatCurrency(item.claimNominal) },
-    { header: 'Terpakai', alignment: 'right', cell: (item) => formatCurrency(item.appliedNominal) },
-    { header: 'Nominal Sisa', alignment: 'right', cell: (item) => formatCurrency(item.remainingNominal) },
+    { header: 'Nominal Claim', alignment: 'left', cell: (item) => formatCurrency(item.claimNominal) },
+    { header: 'Terpakai', alignment: 'left', cell: (item) => formatCurrency(item.appliedNominal) },
+    { header: 'Nominal Sisa', alignment: 'left', cell: (item) => formatCurrency(item.remainingNominal) },
     {
       header: 'Dokumentasi',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const documentationCount = item.documentations?.length ?? 0;
         return (
@@ -240,7 +240,7 @@ export function DOEkspedisiClaims({ data, onRefresh }: DOEkspedisiClaimsProps) {
     {
       header: 'Aksi',
       sticky: 'right',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => (
         <div className="flex justify-center">
           <DropdownMenu>

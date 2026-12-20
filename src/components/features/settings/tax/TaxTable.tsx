@@ -53,7 +53,7 @@ export const TaxTable = ({ data, isLoading = false, onEdit, onDelete, onViewDeta
       },
       {
         header: 'ACTION',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

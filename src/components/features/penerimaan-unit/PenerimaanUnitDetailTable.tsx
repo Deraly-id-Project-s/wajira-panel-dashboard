@@ -221,7 +221,7 @@ export default function PenerimaanUnitDetailTable({ data, activityState, isRefun
         header: 'Sub Blok',
         accessorKey: 'warehouseSubBlock',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         tooltip: 'Lokasi sub-blok penyimpanan unit di dalam gudang',
         cell: (item) => item.warehouseSubBlock ? <CopyBox text={item.warehouseSubBlock} /> : <Badge variant='outline' className={`font-semibold bg-white`}>Belum Ditambahkan</Badge>
       },
@@ -229,7 +229,7 @@ export default function PenerimaanUnitDetailTable({ data, activityState, isRefun
         header: 'Status Stok',
         accessorKey: 'in_stock',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         tooltip: 'Status ketersediaan unit fisik di gudang',
         cell: (item) => item?.in_stock ? <Badge variant="outline" className={cn('capitalize', 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold')}>Tersedia</Badge> : <Badge variant="outline" className={cn('capitalize', 'border-rose-200 bg-rose-50 text-rose-700 font-semibold')}>Tidak Tersedia {item?.isSoldUnit && '/ Terjual'}</Badge>
       },
@@ -237,7 +237,7 @@ export default function PenerimaanUnitDetailTable({ data, activityState, isRefun
         header: 'Kondisi Stok',
         accessorKey: 'status',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         tooltip: 'Kondisi fisik unit saat ini',
         cell: (item) => {
           let text = '-';
@@ -272,7 +272,7 @@ export default function PenerimaanUnitDetailTable({ data, activityState, isRefun
         header: 'Posisi Stok',
         accessorKey: 'state',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         tooltip: 'Posisi logistik atau status alur stok unit',
         cell: (item) => {
           const config: Record<string, { label: string; name: string; className: string }> = {
@@ -352,7 +352,7 @@ export default function PenerimaanUnitDetailTable({ data, activityState, isRefun
         header: 'Sub Blok',
         accessorKey: 'warehouseSubBlock',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) =>
           item.warehouseSubBlock ? (
             <CopyBox text={item.warehouseSubBlock} />

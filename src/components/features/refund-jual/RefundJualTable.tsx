@@ -69,14 +69,14 @@ export default function RefundJualTable({
         header: 'Total Penjualan',
         accessorKey: 'totalPenjualan',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.totalPenjualan),
       },
       {
         header: 'Total Refund',
         accessorKey: 'totalRefund',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-medium text-red-600">
             {currenciesFormat('idr', item.totalRefund)}
@@ -100,7 +100,7 @@ export default function RefundJualTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

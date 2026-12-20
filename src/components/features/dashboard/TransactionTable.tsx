@@ -60,7 +60,7 @@ export function TransactionTable({ data, isLoading }: TransactionTableProps) {
         header: 'Total',
         accessorKey: 'total',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.total)
       }
     ],

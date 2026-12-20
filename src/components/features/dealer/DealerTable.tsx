@@ -50,7 +50,7 @@ export function DealerTable({
             },
             {
                 header: 'Aksi',
-                alignment: 'center',
+                alignment: 'left',
                 sticky: 'right',
                 cell: (item) => (
                     <DropdownMenu>

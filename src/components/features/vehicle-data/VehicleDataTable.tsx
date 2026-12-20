@@ -120,20 +120,20 @@ export function VehicleDataTable({
       {
         header: 'Tgl Faktur',
         accessorKey: 'invoiceDate',
-        alignment: 'center',
+        alignment: 'left',
         className: 'text-slate-700',
         cell: (item) => formatDate(item.invoiceDate),
       },
       {
         header: 'Tgl Terima Faktur',
         accessorKey: 'invoiceReceiveDate',
-        alignment: 'center',
+        alignment: 'left',
         className: 'text-slate-700',
         cell: (item) => formatDate(item.invoiceReceiveDate),
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

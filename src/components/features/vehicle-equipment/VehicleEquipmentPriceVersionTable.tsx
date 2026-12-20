@@ -52,35 +52,35 @@ export function VehicleEquipmentPriceVersionTable({
         header: 'HARGA BELI',
         accessorKey: 'buy_price',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.buy_price),
       },
       {
         header: 'HARGA JUAL',
         accessorKey: 'sell_price',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.sell_price),
       },
       {
         header: 'BERLAKU DARI',
         accessorKey: 'effective_from',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.effective_from) || '-',
       },
       {
         header: 'BERLAKU SAMPAI',
         accessorKey: 'effective_until',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.effective_until) || '-',
       },
       {
         header: 'DEFAULT',
         accessorKey: 'is_default',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) =>
           item.is_default === 1 || item.is_default === true ? (
             <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-none gap-1">
@@ -92,7 +92,7 @@ export function VehicleEquipmentPriceVersionTable({
       },
       {
         header: 'AKSI',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => {
           const isLocked = item.is_lock === 1 || item.is_lock === true;

@@ -42,7 +42,7 @@ export function GoodsIssueEquipmentDetailTable({
       {
         header: 'QTY',
         accessorKey: 'qty',
-        alignment: 'center',
+        alignment: 'left',
         className: 'font-semibold text-slate-900',
         cell: (item) => item.qty,
       },
@@ -54,7 +54,7 @@ export function GoodsIssueEquipmentDetailTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

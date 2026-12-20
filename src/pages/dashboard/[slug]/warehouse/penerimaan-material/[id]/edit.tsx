@@ -217,31 +217,31 @@ export default function GoodsReceiptEditPage() {
       {
         header: 'QTY',
         accessorKey: 'qty',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.qty,
       },
       {
         header: 'SATUAN',
         accessorKey: 'type',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.type.toUpperCase(),
       },
       {
         header: 'HARGA SATUAN',
         accessorKey: 'price',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => formatCurrency(item.price),
       },
       {
         header: 'TOTAL',
         accessorKey: 'total',
-        alignment: 'right',
+        alignment: 'left',
         className: 'font-semibold text-slate-900',
         cell: (item) => formatCurrency(item.total),
       },
       {
         header: 'Aksi',
-        alignment: 'right',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-end">

@@ -69,7 +69,7 @@ export const AccountTable = ({ data, meta, search, page, perPage, isLoading = fa
         header: 'TIPE AKUN',
         accessorKey: 'type',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           if (!item.type) return <span className="text-gray-400">-</span>;
           const isDebet = item.type === 'debet' || item.type === 'debit';
@@ -91,7 +91,7 @@ export const AccountTable = ({ data, meta, search, page, perPage, isLoading = fa
         header: 'SALDO AKUN',
         accessorKey: 'amount',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-medium text-slate-900">
             {currenciesFormat('idr', item.amount ?? 0)}
@@ -102,7 +102,7 @@ export const AccountTable = ({ data, meta, search, page, perPage, isLoading = fa
         header: 'KATEGORI POS',
         accessorKey: 'pos_code',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <span className="text-sm font-mono text-slate-600">
             {item.pos_code ?? item.posCode ?? '-'}
@@ -147,7 +147,7 @@ export const AccountTable = ({ data, meta, search, page, perPage, isLoading = fa
         header: 'STATUS',
         accessorKey: 'isActive',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge variant={item.isActive ? 'default' : 'secondary'} className={item.isActive ? '' : 'bg-gray-200 text-gray-700'}>
             {item.isActive ? 'Aktif' : 'Nonaktif'}
@@ -156,7 +156,7 @@ export const AccountTable = ({ data, meta, search, page, perPage, isLoading = fa
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

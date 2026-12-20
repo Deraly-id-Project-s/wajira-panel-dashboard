@@ -74,21 +74,21 @@ export function TypeUnitTable({
         header: 'NETTO (KG)',
         accessorKey: 'nettoWeight',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.nettoWeight ?? '-',
       },
       {
         header: 'BRUTO (KG)',
         accessorKey: 'brutoWeight',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.brutoWeight ?? '-',
       },
       {
         header: 'HARGA BELI',
         accessorKey: 'buyPrice',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) =>
           item.buyPrice !== null && item.buyPrice !== undefined
             ? currenciesFormat('idr', item.buyPrice)
@@ -98,7 +98,7 @@ export function TypeUnitTable({
         header: 'HARGA JUAL',
         accessorKey: 'sellPrice',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) =>
           item.sellPrice !== null && item.sellPrice !== undefined
             ? currenciesFormat('idr', item.sellPrice)
@@ -108,19 +108,19 @@ export function TypeUnitTable({
         header: 'HARGA BELI (USD)',
         accessorKey: 'buyPriceUsd',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.buyPriceUsd != null ? currenciesFormat('usd', item.buyPriceUsd) : '-',
       },
       {
         header: 'HARGA JUAL (USD)',
         accessorKey: 'sellPriceUsd',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.sellPriceUsd != null ? currenciesFormat('usd', item.sellPriceUsd) : '-',
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

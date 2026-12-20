@@ -214,13 +214,13 @@ export default function DetailPurchaseSparepartPage() {
       {
         header: 'Tanggal Pembayaran',
         accessorKey: 'payment_at',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item: any) => formatDate(item.payment_at || item.created_at) || '-',
       },
       {
         header: 'Nominal Dibayar',
         accessorKey: 'grand_total',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item: any) => {
           const { usdPayment, totalIdr } = getSparepartHistoryPayments(item);
           if (usdPayment > 0) {
@@ -231,7 +231,7 @@ export default function DetailPurchaseSparepartPage() {
       },
       {
         header: 'Metode Pembayaran',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item: any) => {
           const { methodsString } = getSparepartHistoryPayments(item);
           return methodsString !== '-' ? (
@@ -243,7 +243,7 @@ export default function DetailPurchaseSparepartPage() {
       },
       {
         header: 'Bukti Bayar',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item: any) => {
           if (!item.payment_proof) return <span className="text-slate-400">-</span>;
           return (
@@ -269,7 +269,7 @@ export default function DetailPurchaseSparepartPage() {
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item: any) => (
           <div className="flex justify-center">

@@ -60,7 +60,7 @@ export function KasBonTable({
       {
         header: 'PENGAJUAN',
         accessorKey: 'is_driver_request',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const isDriver = Boolean(item.is_driver_request ?? item.isDriverRequest);
           return (
@@ -93,14 +93,14 @@ export function KasBonTable({
       {
         header: 'NOMINAL',
         accessorKey: 'claimNominal',
-        alignment: 'right',
+        alignment: 'left',
         sortable: true,
         cell: (item) => currenciesFormat('idr', item.claimNominal),
       },
       {
         header: 'APPROVAL',
         accessorKey: 'isApprove',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge variant="outline" className={cn('font-semibold', getKasBonApprovalClassName(item.isApprove))}>
             {getKasBonApprovalLabel(item.isApprove)}
@@ -114,7 +114,7 @@ export function KasBonTable({
       },
       {
         header: 'ACTION',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu

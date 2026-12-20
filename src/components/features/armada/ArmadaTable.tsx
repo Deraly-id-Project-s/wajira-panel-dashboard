@@ -138,7 +138,7 @@ export function ArmadaTable({
       },
       {
         header: 'MASA STNK',
-        alignment: 'center',
+        alignment: 'left',
         cell: (armada) => {
           const stnkInfo = getRemainingLabel(armada.stnkAge);
           return (
@@ -158,7 +158,7 @@ export function ArmadaTable({
       },
       {
         header: 'MASA KIR',
-        alignment: 'center',
+        alignment: 'left',
         cell: (armada) => {
           const kirInfo = getRemainingLabel(armada.kirAge);
           return (
@@ -178,7 +178,7 @@ export function ArmadaTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (armada) => (
           <div className="flex justify-center">

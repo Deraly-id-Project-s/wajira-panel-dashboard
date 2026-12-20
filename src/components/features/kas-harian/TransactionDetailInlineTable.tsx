@@ -178,7 +178,7 @@ export default function TransactionDetailInlineTable({ items, financeBillingId, 
           disabled={disabled || !hasRows || isBusy}
         />
       ),
-      alignment: 'center',
+      alignment: 'left',
       headerClassName: 'w-12 px-4 py-3',
       className: 'w-12 px-4 py-3',
       cell: (item) => (
@@ -239,7 +239,7 @@ export default function TransactionDetailInlineTable({ items, financeBillingId, 
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       headerClassName: 'w-20 px-4 py-3',
       className: 'w-20 px-4 py-3',

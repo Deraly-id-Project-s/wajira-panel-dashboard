@@ -165,7 +165,7 @@ export function LaporanNeracaLajurTable({
       accessorKey: 'pos_akun',
       sortable: true,
       rowSpan: 2,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const pos = (item.pos_akun || item.pos_code || '').toUpperCase();
         return (
@@ -184,7 +184,7 @@ export function LaporanNeracaLajurTable({
       accessorKey: 'saldo_normal',
       sortable: true,
       rowSpan: 2,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const sn = item.saldo_normal || item.normal_balance || '-';
         return <Badge variant="outline" className="font-bold">{sn}</Badge>;
@@ -196,7 +196,7 @@ export function LaporanNeracaLajurTable({
       accessorKey: 'saldo_akun',
       sortable: true,
       rowSpan: 2,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => formatCurrency(item.saldo_akun ?? item.amount, 'idr'),
     },
 
@@ -206,7 +206,7 @@ export function LaporanNeracaLajurTable({
       id: 'pergerakan_debit',
       group: 'Pergerakan',
       accessorKey: 'pergerakan.debit',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const row = getRowData(item);
         return (
@@ -221,7 +221,7 @@ export function LaporanNeracaLajurTable({
       id: 'pergerakan_kredit',
       group: 'Pergerakan',
       accessorKey: 'pergerakan.kredit',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const row = getRowData(item);
         return (
@@ -238,7 +238,7 @@ export function LaporanNeracaLajurTable({
       id: 'saldo_akhir_debit',
       group: 'Saldo Akhir',
       accessorKey: 'saldo_akhir.debit',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const row = getRowData(item);
         return (
@@ -253,7 +253,7 @@ export function LaporanNeracaLajurTable({
       id: 'saldo_akhir_kredit',
       group: 'Saldo Akhir',
       accessorKey: 'saldo_akhir.kredit',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const row = getRowData(item);
         return (
@@ -270,7 +270,7 @@ export function LaporanNeracaLajurTable({
       id: 'laba_rugi_debit',
       group: 'Laba Rugi',
       accessorKey: 'laba_rugi.debit',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const row = getRowData(item);
         return (
@@ -285,7 +285,7 @@ export function LaporanNeracaLajurTable({
       id: 'laba_rugi_kredit',
       group: 'Laba Rugi',
       accessorKey: 'laba_rugi.kredit',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const row = getRowData(item);
         return (
@@ -302,7 +302,7 @@ export function LaporanNeracaLajurTable({
       id: 'neraca_debit',
       group: 'Neraca',
       accessorKey: 'neraca.debit',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const row = getRowData(item);
         return (
@@ -317,7 +317,7 @@ export function LaporanNeracaLajurTable({
       id: 'neraca_kredit',
       group: 'Neraca',
       accessorKey: 'neraca.kredit',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const row = getRowData(item);
         return (

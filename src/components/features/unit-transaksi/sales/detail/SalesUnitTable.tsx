@@ -125,13 +125,13 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
         },
         {
           header: 'QTY',
-          alignment: 'center',
+          alignment: 'left',
           className: 'w-[100px] font-semibold',
           cell: (item) => item.qty_total + ' Unit',
         },
         {
           header: 'Harga Jual (USD)',
-          alignment: 'center',
+          alignment: 'left',
           cell: (item) => {
             const qty = Number(item.qty_total ?? 1);
             const unitUsdPrice = Number(item.price_per_unit_usd ?? 0) > 0
@@ -153,48 +153,48 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
         },
         {
           header: 'Biaya Freight',
-          alignment: 'center',
+          alignment: 'left',
           cell: (item) => currenciesFormat('usd', getUsdCostsFromItem(item).freight),
         },
         {
           header: 'Biaya Box Packing',
-          alignment: 'center',
+          alignment: 'left',
           cell: (item) => currenciesFormat('usd', getUsdCostsFromItem(item).boxPacking),
         },
         {
           header: 'Biaya Administrasi',
-          alignment: 'center',
+          alignment: 'left',
           cell: (item) => currenciesFormat('usd', getUsdCostsFromItem(item).admin),
         },
         {
           header: 'Biaya Pemrosesan CKD',
-          alignment: 'center',
+          alignment: 'left',
           cell: (item) => currenciesFormat('usd', getUsdCostsFromItem(item).ckd),
         },
         {
           header: 'Biaya Switch B/L',
-          alignment: 'center',
+          alignment: 'left',
           cell: (item) => currenciesFormat('usd', getUsdCostsFromItem(item).blSwitch),
         },
         {
           header: 'Biaya Bea Cukai',
-          alignment: 'center',
+          alignment: 'left',
           cell: (item) => currenciesFormat('usd', getUsdCostsFromItem(item).customs),
         },
         {
           header: 'Biaya USD Lainnya',
-          alignment: 'center',
+          alignment: 'left',
           cell: (item) => currenciesFormat('usd', getUsdCostsFromItem(item).other),
         },
         {
           header: 'Total Biaya USD',
-          alignment: 'center',
+          alignment: 'left',
           className: 'font-semibold',
           cell: (item) => currenciesFormat('usd', getUsdCostsFromItem(item).totalUsdCost),
         },
         {
           header: 'Sub Total (USD)',
-          alignment: 'center',
+          alignment: 'left',
           className: 'font-semibold text-slate-900',
           cell: (item) => {
             const costs = getUsdCostsFromItem(item);
@@ -213,7 +213,7 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
         },
         {
           header: 'Aksi',
-          alignment: 'center',
+          alignment: 'left',
           sticky: 'right',
           cell: (item) => (
             <DropdownMenu>
@@ -258,13 +258,13 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
       },
       {
         header: 'QTY',
-        alignment: 'center',
+        alignment: 'left',
         className: 'w-[80px]',
         cell: (item) => item.qty_total + ' Unit',
       },
       {
         header: 'Harga Jual',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const unitIdrPrice = Number(item.price ?? 0);
           const idrDiscount = Number(item.price_discount ?? item.discount ?? 0);
@@ -283,32 +283,32 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
       },
       {
         header: 'Biaya BBN',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.bbn_price),
       },
       {
         header: 'Biaya Ekspedisi',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.expedition_fee),
       },
       {
         header: 'Biaya Lainnya',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.other_fee),
       },
       {
         header: 'DPP Total',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.dpp_total_price),
       },
       {
         header: 'PPN Total',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.ppn_total_price),
       },
       {
         header: 'Sub Total',
-        alignment: 'center',
+        alignment: 'left',
         className: 'font-semibold text-slate-900',
         cell: (item) => {
           const idrSubtotal = Number(
@@ -324,7 +324,7 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

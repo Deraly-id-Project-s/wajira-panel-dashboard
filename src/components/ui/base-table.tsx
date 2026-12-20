@@ -25,6 +25,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { LoadingState } from '@/components/ui/loading-state';
+import { TextTruncate } from '@/components/ui/text-truncate';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import { DatePickerWithRange } from '@/components/ui/date-range-picker';
@@ -50,6 +51,8 @@ export interface ColumnDef<T> {
   groupClassName?: string; // Custom styling for the parent group header
   rowSpan?: number; // Row span height for headers without group (e.g. 2 for 2-row table header)
   colSpan?: number; // Col span width
+  textTruncate?: boolean; // Optional per-column text truncation override
+  textTruncateMaxLength?: number; // Optional max length for per-column truncation
 }
 
 export interface BaseTableProps<T> {
@@ -129,6 +132,10 @@ export interface BaseTableProps<T> {
   showRefresh?: boolean;
   onRefresh?: () => void | Promise<void>;
   isRefreshing?: boolean;
+
+  // Text truncation preference props
+  textTruncate?: boolean;
+  textTruncateMaxLength?: number;
 }
 
 export default function BaseTable<T>({
@@ -181,6 +188,8 @@ export default function BaseTable<T>({
   showRefresh = true,
   onRefresh,
   isRefreshing = false,
+  textTruncate = false,
+  textTruncateMaxLength = 40,
 }: BaseTableProps<T>) {
   const queryClient = useQueryClient();
   const [isRefreshingInternal, setIsRefreshingInternal] = useState(false);
@@ -1137,6 +1146,22 @@ export default function BaseTable<T>({
                       const isLastStickyLeft = colKey === lastStickyLeftKey;
                       const leftOffset = columnLeftOffsets[colKey] ?? 0;
 
+                      const rawContent = col.cell
+                        ? col.cell(item, rowIdx)
+                        : col.accessorKey
+                          ? String((item as any)[col.accessorKey] ?? '')
+                          : null;
+                      const shouldTruncate = col.sticky !== 'right' && (col.textTruncate ?? textTruncate);
+                      const renderedContent =
+                        shouldTruncate && (typeof rawContent === 'string' || typeof rawContent === 'number')
+                          ? (
+                            <TextTruncate
+                              text={String(rawContent)}
+                              maxLength={col.textTruncateMaxLength ?? textTruncateMaxLength}
+                            />
+                          )
+                          : rawContent;
+
                       return (
                         <TableCell
                           key={col.id || colIdx}
@@ -1164,11 +1189,7 @@ export default function BaseTable<T>({
                             }
                           }}
                         >
-                          {col.cell
-                            ? col.cell(item, rowIdx)
-                            : col.accessorKey
-                              ? String((item as any)[col.accessorKey] ?? '')
-                              : null}
+                          {renderedContent}
                         </TableCell>
                       );
                     })}

@@ -51,21 +51,21 @@ export function VehicleEquipmentTable({
         header: 'HARGA BELI',
         accessorKey: 'buy_price',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.buy_price ?? item.buyPrice ?? 0),
       },
       {
         header: 'HARGA JUAL',
         accessorKey: 'sell_price',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.sell_price ?? item.sellPrice ?? 0),
       },
       {
         header: 'STOK',
         accessorKey: 'available_stock',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold tabular-nums">
             {(item.available_stock ?? item.availableStock ?? 0).toLocaleString('id-ID')}
@@ -74,7 +74,7 @@ export function VehicleEquipmentTable({
       },
       {
         header: 'AKSI',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

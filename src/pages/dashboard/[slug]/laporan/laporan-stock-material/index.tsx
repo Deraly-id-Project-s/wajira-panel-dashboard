@@ -110,7 +110,7 @@ export default function LaporanStockMaterialPage() {
     {
       header: 'NO',
       id: 'no',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, idx) => <span className="text-slate-500">{idx + 1 + (page - 1) * perPage}</span>,
     },
     ...(activeTab !== 'stock' ? [{
@@ -137,7 +137,7 @@ export default function LaporanStockMaterialPage() {
     {
       header: 'QTY',
       id: 'qty',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         let displayQty = 0;
         if (activeTab === 'stock') {

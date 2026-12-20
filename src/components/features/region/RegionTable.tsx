@@ -28,7 +28,7 @@ export function RegionTable({
                 header: 'KODE WILAYAH',
                 accessorKey: 'code',
                 sortable: true,
-                alignment: 'center',
+                alignment: 'left',
                 className: 'w-[30%]',
                 cell: (item) => item.code || '-',
             },
@@ -46,7 +46,7 @@ export function RegionTable({
             },
             {
                 header: 'Aksi',
-                alignment: 'center',
+                alignment: 'left',
                 sticky: 'right',
                 className: 'w-[80px]',
                 cell: (item) => (

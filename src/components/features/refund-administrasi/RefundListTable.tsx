@@ -77,7 +77,7 @@ export default function RefundListTable({ data, meta, isLoading = false, slug, t
       },
       {
         header: 'Aksi',
-        alignment: 'right',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-end">

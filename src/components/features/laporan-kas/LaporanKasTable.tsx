@@ -77,7 +77,7 @@ export function LaporanKasTable({
         header: 'Tanggal',
         accessorKey: 'tanggal',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.tanggal),
       },
       {

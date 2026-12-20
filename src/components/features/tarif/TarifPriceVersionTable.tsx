@@ -26,10 +26,10 @@ export function TarifPriceVersionTable({ data, isLoading, onEdit, onDelete, canE
     { header: 'UJ FUSO', accessorKey: 'uj_fuso', sortable: true, cell: (item) => currenciesFormat('idr', item.uj_fuso) },
     { header: 'BERLAKU DARI', accessorKey: 'effective_from', sortable: true, cell: (item) => formatDate(item.effective_from) || '-' },
     { header: 'BERLAKU SAMPAI', accessorKey: 'effective_until', sortable: true, cell: (item) => formatDate(item.effective_until) || '-' },
-    { header: 'DEFAULT', accessorKey: 'is_default', sortable: true, alignment: 'center', cell: (item) => item.is_default === 1 || item.is_default === true ? <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-none gap-1"><CheckCircle2 className="h-3 w-3" /> Default</Badge> : <span className="text-gray-400">-</span> },
+    { header: 'DEFAULT', accessorKey: 'is_default', sortable: true, alignment: 'left', cell: (item) => item.is_default === 1 || item.is_default === true ? <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border-none gap-1"><CheckCircle2 className="h-3 w-3" /> Default</Badge> : <span className="text-gray-400">-</span> },
     {
       header: 'ACTION',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => <DropdownMenu>
         <DropdownMenuTrigger asChild>

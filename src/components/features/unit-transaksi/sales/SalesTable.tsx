@@ -249,7 +249,7 @@ export function SalesTable({
         header: 'Tanggal',
         accessorKey: 'created_at',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item?.created_at || '-',
       },
       {
@@ -267,7 +267,7 @@ export function SalesTable({
         header: 'Bruto Total',
         accessorKey: 'transaction_bruto_total',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           if (isUnitUsdTransaction(item)) {
             return currenciesFormat('usd', getUnitTransactionBrutoUsd(item));
@@ -279,21 +279,21 @@ export function SalesTable({
         header: 'BBN Total',
         accessorKey: 'transaction_bbn_total',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (isUnitUsdTransaction(item) ? '-' : currenciesFormat('idr', item.transaction_bbn_total)),
       },
       {
         header: 'Ekspedisi Total',
         accessorKey: 'expedition_fee_total',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (isUnitUsdTransaction(item) ? '-' : currenciesFormat('idr', item.expedition_fee_total)),
       },
       {
         header: 'Biaya Lainnya',
         accessorKey: 'transaction_other_fee',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           if (isUnitUsdTransaction(item)) {
             return currenciesFormat('usd', getUnitTransactionOtherFeeUsd(item));
@@ -305,21 +305,21 @@ export function SalesTable({
         header: 'DPP Total',
         accessorKey: 'transaction_dpp_total',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (isUnitUsdTransaction(item) ? '-' : currenciesFormat('idr', item.transaction_dpp_total)),
       },
       {
         header: 'PPN Total',
         accessorKey: 'transaction_ppn_total',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (isUnitUsdTransaction(item) ? '-' : currenciesFormat('idr', item.transaction_ppn_total)),
       },
       {
         header: 'Sisa Pembayaran',
         accessorKey: 'remainingPayment',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const isUsd = isUnitUsdTransaction(item);
           const remaining = isUsd
@@ -334,7 +334,7 @@ export function SalesTable({
       },
       {
         header: 'Status Billing',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'billing',
         sortable: true,
         cell: (item) => {
@@ -355,7 +355,7 @@ export function SalesTable({
       },
       {
         header: 'Keterangan',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'is_refunded',
         sortable: true,
         cell: (item) => {
@@ -369,7 +369,7 @@ export function SalesTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

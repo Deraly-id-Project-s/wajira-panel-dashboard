@@ -23,7 +23,7 @@ export default function LaporanPembelianPerSupplier({ data, pagination, isLoadin
     () => [
       {
         header: 'NO',
-        alignment: 'center',
+        alignment: 'left',
         cell: (_, idx) => idx + 1 + (pagination.currentPage - 1) * pagination.perPage,
       },
       {
@@ -37,7 +37,7 @@ export default function LaporanPembelianPerSupplier({ data, pagination, isLoadin
         header: 'TGL BELI',
         accessorKey: 'transaction_date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.transaction_date),
       },
       {
@@ -54,37 +54,37 @@ export default function LaporanPembelianPerSupplier({ data, pagination, isLoadin
       {
         header: 'QTY',
         accessorKey: 'qty',
-        alignment: 'center',
+        alignment: 'left',
       },
       {
         header: 'HARGA',
         accessorKey: 'price',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatCurrency(item.price),
       },
       {
         header: 'BIAYA BBN',
         accessorKey: 'bbn',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatCurrency(item.bbn),
       },
       {
         header: 'BIAYA EKSPEDISI',
         accessorKey: 'expedition_fee',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatCurrency(item.expedition_fee),
       },
       {
         header: 'BIAYA LAIN',
         accessorKey: 'other_fee',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatCurrency(item.other_fee),
       },
       {
         header: 'TOTAL BELI',
         accessorKey: 'total',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-slate-900">
             {formatCurrency(item.total)}

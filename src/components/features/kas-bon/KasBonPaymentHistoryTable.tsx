@@ -71,22 +71,22 @@ export function KasBonPaymentHistoryTable({
       },
       {
         header: 'BCA USD',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('usd', cashAmount(item, 'bca_usd')),
       },
       {
         header: 'BCA IDR',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', cashAmount(item, 'bca_idr')),
       },
       {
         header: 'Cash IDR',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', cashAmount(item, 'cash_idr')),
       },
       {
         header: 'Bukti Bayar',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           if (!item.paymentProof) return <span className="text-slate-400">-</span>;
           const fullUrl = getObjectStorageUrl(item.paymentProof);

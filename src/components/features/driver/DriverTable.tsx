@@ -128,7 +128,7 @@ export function DriverTable({
             },
             {
                 header: 'STATUS',
-                alignment: 'center',
+                alignment: 'left',
                 cell: (item) => {
                     const active = item.isActive === true || item.isActive === 1;
                     const pending = (activateMutation.isPending && activateMutation.variables === item.id) || (deactivateMutation.isPending && deactivateMutation.variables === item.id);
@@ -137,7 +137,7 @@ export function DriverTable({
             },
             {
                 header: 'ACTION',
-                alignment: 'center',
+                alignment: 'left',
                 sticky: 'right',
                 cell: (item) => (
                     <DropdownMenu>

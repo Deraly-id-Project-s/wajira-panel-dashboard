@@ -46,20 +46,20 @@ export function MaterialTable({
       {
         header: 'HARGA',
         accessorKey: 'price',
-        alignment: 'right',
+        alignment: 'left',
         className: 'text-gray-600',
         cell: (item) => formatCurrency(item.price),
       },
       {
         header: 'SATUAN',
         accessorKey: 'type',
-        alignment: 'center',
+        alignment: 'left',
         className: 'uppercase text-gray-600',
         cell: (item) => item.type || '-',
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

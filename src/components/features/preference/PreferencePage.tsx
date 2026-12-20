@@ -178,7 +178,7 @@ export function PreferencePage() {
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         className: 'w-[80px]',
         cell: (item) => (
           <Button

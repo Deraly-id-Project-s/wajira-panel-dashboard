@@ -58,7 +58,7 @@ export function PurchaseUnitTable({ units }: Props) {
       createCustomerColumn<UnitItem>(slug),
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (unit) => (
           <div className="flex justify-center">

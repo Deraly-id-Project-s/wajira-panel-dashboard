@@ -134,37 +134,37 @@ export default function CashAdvanceReportsPage() {
     {
       header: 'NOMINAL PENGAJUAN',
       accessorKey: 'cash_advance_claim_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="font-semibold text-gray-900 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.cash_advance_claim_nominal || 0)}</span>,
     },
     {
       header: 'NOMINAL DISETUJUI',
       accessorKey: 'cash_advance_approve_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-blue-600 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.cash_advance_approve_nominal || 0)}</span>,
     },
     {
       header: 'NOMINAL KLAIM',
       accessorKey: 'claim_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-orange-600 font-semibold whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.claim_nominal || 0)}</span>,
     },
     {
       header: 'NOMINAL DIBAYAR',
       accessorKey: 'paid_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-green-700 font-semibold whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.paid_nominal || 0)}</span>,
     },
     {
       header: 'SISA PEMBAYARAN',
       accessorKey: 'remaining_payment',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-red-600 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.remaining_payment || 0)}</span>,
     },
     {
       header: 'STATUS PEMBAYARAN',
       accessorKey: 'payment_status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const bg = item.is_paid ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200';
         return (
@@ -177,7 +177,7 @@ export default function CashAdvanceReportsPage() {
     {
       header: 'STATUS KLAIM',
       accessorKey: 'claim_status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const bg = item.is_claim ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-50 text-slate-700 border-slate-200';
         return (

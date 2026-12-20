@@ -173,7 +173,7 @@ export default function LaporanAssetPage() {
       },
       {
         header: 'TGL BELI',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDateString(item.asset?.purchase_date),
       },
       {

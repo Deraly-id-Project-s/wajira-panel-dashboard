@@ -69,7 +69,7 @@ export const TaxVersionTable = ({
         header: 'DEFAULT',
         accessorKey: 'is_default',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           item.is_default === 1 || item.is_default === true ? (
             <Tooltip>
@@ -92,7 +92,7 @@ export const TaxVersionTable = ({
       },
       {
         header: 'ACTION',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

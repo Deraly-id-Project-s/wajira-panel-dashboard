@@ -182,7 +182,7 @@ interface CargoRow {
 const cargoColumns: ColumnDef<CargoRow>[] = [
   {
     header: 'No',
-    alignment: 'center',
+    alignment: 'left',
     className: 'w-[56px] text-slate-400',
     cell: (_item, index) => index + 1,
   },
@@ -192,7 +192,7 @@ const cargoColumns: ColumnDef<CargoRow>[] = [
   },
   {
     header: 'QTY',
-    alignment: 'right',
+    alignment: 'left',
     className: 'w-[110px] font-semibold',
     cell: (item) => `${item.qty || 0} PCS`,
   },

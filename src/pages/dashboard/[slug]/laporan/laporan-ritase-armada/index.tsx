@@ -124,31 +124,31 @@ export default function LaporanRitaseArmadaPage() {
     {
       header: 'TANGGAL',
       id: 'tanggal',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap text-sm">{formatDate(item.tanggal)}</span>,
     },
     {
       header: 'NO POLISI',
       id: 'noPolisi',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="font-mono text-sm text-slate-700 whitespace-nowrap">{item.noPolisi}</span>,
     },
     {
       header: 'TIPE',
       id: 'tipe',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap text-sm">{item.tipe}</span>,
     },
     {
       header: 'DRIVER',
       id: 'driver',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap text-sm">{item.driver}</span>,
     },
     {
       header: 'INV EKSPEDISI',
       id: 'invEkspedisi1',
-      alignment: 'center',
+      alignment: 'left',
       headerClassName: 'border-r border-slate-200',
       cell: (item) => <span className="text-slate-800 font-medium whitespace-nowrap text-sm">{formatIDR(item.invEkspedisi)}</span>,
       className: 'border-r border-slate-100',
@@ -156,19 +156,19 @@ export default function LaporanRitaseArmadaPage() {
     {
       header: 'BIAYA TAMBAHAN',
       id: 'biayaTambahan',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap text-sm">{formatIDR(item.biayaTambahan)}</span>,
     },
     {
       header: 'UJ DRIVER',
       id: 'ujDriver',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap text-sm">{formatIDR(item.ujDriver)}</span>,
     },
     {
       header: 'BIAYA LAINNYA',
       id: 'biayaLainnya',
-      alignment: 'center',
+      alignment: 'left',
       headerClassName: 'border-r border-slate-200',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap text-sm">{formatIDR(item.biayaLainnya)}</span>,
       className: 'border-r border-slate-100',
@@ -176,19 +176,19 @@ export default function LaporanRitaseArmadaPage() {
     {
       header: 'INV EKSPEDISI',
       id: 'invEkspedisi2',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-800 font-medium whitespace-nowrap text-sm">{formatIDR(item.invEkspedisiPendapatan)}</span>,
     },
     {
       header: 'TAMBAHAN',
       id: 'tambahan',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap text-sm">{formatIDR(item.tambahan)}</span>,
     },
     {
       header: 'PPN',
       id: 'ppn',
-      alignment: 'center',
+      alignment: 'left',
       headerClassName: 'border-r border-slate-200',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap text-sm">{formatIDR(item.ppn)}</span>,
       className: 'border-r border-slate-100',
@@ -196,7 +196,7 @@ export default function LaporanRitaseArmadaPage() {
     {
       header: 'LABA/RUGI',
       id: 'labaRugi',
-      alignment: 'center',
+      alignment: 'left',
       headerClassName: 'border-r border-slate-200',
       cell: (item) => <span className="text-slate-800 font-medium whitespace-nowrap text-sm">{formatIDR(item.labaRugi)}</span>,
       className: 'border-r border-slate-100',
@@ -204,7 +204,7 @@ export default function LaporanRitaseArmadaPage() {
     {
       header: 'RITASE',
       id: 'ritase',
-      alignment: 'center',
+      alignment: 'left',
       headerClassName: 'border-r border-slate-200',
       cell: (item) => <span className="text-slate-800 font-medium whitespace-nowrap text-sm">{item.ritase}</span>,
       className: 'border-r border-slate-100',
@@ -212,7 +212,7 @@ export default function LaporanRitaseArmadaPage() {
     {
       header: 'Aksi',
       id: 'aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: () => (
         <div className="flex justify-center">
@@ -228,7 +228,7 @@ export default function LaporanRitaseArmadaPage() {
     {
       header: 'NO',
       id: 'no',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, idx) => <span className="font-medium text-slate-500 text-sm">{idx + 1 + (page - 1) * limit}</span>,
     },
     {
@@ -254,7 +254,7 @@ export default function LaporanRitaseArmadaPage() {
     {
       header: 'QTY',
       id: 'qty',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-800 font-medium whitespace-nowrap text-sm">{item.qty}</span>,
     },
     {

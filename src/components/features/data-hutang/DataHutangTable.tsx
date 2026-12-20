@@ -48,7 +48,7 @@ export default function DataHutangTable({ data, meta, loading, error, search, pe
       header: 'TANGGAL',
       accessorKey: 'date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => formatDate(item.date),
     },
     {
@@ -62,26 +62,26 @@ export default function DataHutangTable({ data, meta, loading, error, search, pe
       header: 'TOTAL BELI',
       accessorKey: 'grand_total',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => currenciesFormat('idr', item.grand_total),
     },
     {
       header: 'TOTAL BAYAR',
       accessorKey: 'total_paid',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => currenciesFormat('idr', item.total_paid),
     },
     {
       header: 'AMOUNT HUTANG',
       accessorKey: 'remaining_payment',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="font-medium text-red-600">{currenciesFormat('idr', item.remaining_payment)}</span>,
     },
     {
       header: 'STATUS',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const isPaid = item.is_paid ?? item.remaining_payment <= 0;
         return (
@@ -114,7 +114,7 @@ export default function DataHutangTable({ data, meta, loading, error, search, pe
     },
     {
       header: 'ACTION',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

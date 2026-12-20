@@ -135,7 +135,7 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
         header: 'STATUS BAYAR',
         accessorKey: 'is_paid',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge
             variant="outline"
@@ -164,7 +164,7 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
         : []),
       {
         header: 'AKSI',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => {
           const detailHref = getDetailHref(item);

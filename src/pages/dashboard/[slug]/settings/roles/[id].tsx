@@ -69,7 +69,7 @@ export default function RoleDetailPage() {
     if (role?.name?.toLowerCase() !== 'admin') {
       cols.push({
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (user) => (
           <div className="flex justify-center">

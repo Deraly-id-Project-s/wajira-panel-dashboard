@@ -91,7 +91,7 @@ export function LegacyCustomerTable({ customers, onEdit, onDelete, onAdd, onImpo
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (customer) => (
           <div className="flex justify-center">

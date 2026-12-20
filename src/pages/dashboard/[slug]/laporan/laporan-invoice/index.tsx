@@ -131,25 +131,25 @@ export default function LaporanInvoicePage() {
     {
       header: 'NOMINAL INVOICE',
       accessorKey: 'invoice_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="font-semibold text-gray-900 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.invoice_nominal || 0)}</span>,
     },
     {
       header: 'SUDAH DIBAYAR',
       accessorKey: 'paid_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-green-700 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.paid_nominal || 0)}</span>,
     },
     {
       header: 'SISA PEMBAYARAN',
       accessorKey: 'remaining_payment',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-red-600 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.remaining_payment || 0)}</span>,
     },
     {
       header: 'STATUS PEMBAYARAN',
       accessorKey: 'payment_status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const bg = item.is_paid ? 'bg-green-50 text-green-700 border-green-200' : (item.payment_status === 'Sebagian' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-red-50 text-red-700 border-red-200');
         return (
@@ -162,7 +162,7 @@ export default function LaporanInvoicePage() {
     {
       header: 'STATUS PRINT',
       accessorKey: 'print_status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const bg = item.is_already_print ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-50 text-slate-700 border-slate-200';
         return (

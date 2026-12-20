@@ -84,7 +84,7 @@ export default function RolesPage() {
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

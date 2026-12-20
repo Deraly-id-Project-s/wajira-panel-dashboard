@@ -99,7 +99,7 @@ export default function LaporanSuratJalanDetailPage() {
     {
       header: 'NO',
       id: 'no',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="font-medium text-slate-500 text-sm">{item.no}</span>,
     },
     {

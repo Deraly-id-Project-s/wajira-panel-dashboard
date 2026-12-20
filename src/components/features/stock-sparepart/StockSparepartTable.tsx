@@ -59,7 +59,7 @@ export default function StockSparepartTable({ data, slug, isLoading }: StockSpar
       header: 'Kuantitas',
       accessorKey: 'qty',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const qtyInt = Math.round(Number(item.qty || 0));
         return (

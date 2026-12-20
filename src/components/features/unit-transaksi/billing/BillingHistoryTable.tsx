@@ -55,7 +55,7 @@ export function BillingHistoryTable({
     if (isUsd) {
       cols.push({
         header: 'Nominal USD',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-slate-800">
             {currenciesFormat('usd', getHistoryUsdAmount(item))}
@@ -66,12 +66,12 @@ export function BillingHistoryTable({
       cols.push(
         {
           header: 'BCA IDR',
-          alignment: 'right',
+          alignment: 'left',
           cell: (item) => currenciesFormat('idr', getHistoryBcaIdrAmount(item)),
         },
         {
           header: 'Cash IDR',
-          alignment: 'right',
+          alignment: 'left',
           cell: (item) => currenciesFormat('idr', getHistoryCashIdrAmount(item)),
         },
       );
@@ -93,7 +93,7 @@ export function BillingHistoryTable({
       },
       {
         header: 'Bukti Bayar',
-        alignment: 'center',
+        alignment: 'left',
         className: 'w-[110px]',
         cell: (item) =>
           item.payment_proof ? (
@@ -120,7 +120,7 @@ export function BillingHistoryTable({
     if (onDeleteHistory) {
       cols.push({
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         className: 'w-[60px]',
         cell: (item) => (

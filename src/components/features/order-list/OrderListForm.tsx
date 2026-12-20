@@ -507,15 +507,19 @@ export function OrderListForm({
   const watchedUjDriver = useWatch({ control, name: 'ujDriver' });
   const selectedTarifIds = React.useMemo(() => {
     const ids = new Set<string>();
-    (initialData?.tarifs ?? []).forEach((item) => {
-      const id = item.tarifId || item.tarif?.id;
-      if (id) ids.add(String(id));
-    });
     (watchedItems ?? []).forEach((item) => {
       if (item?.tarifId) ids.add(String(item.tarifId));
     });
     return Array.from(ids);
-  }, [initialData?.tarifs, watchedItems]);
+  }, [watchedItems]);
+
+  const selectedDriverIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    (watchedItems ?? []).forEach((item) => {
+      if (item?.driverId) ids.add(String(item.driverId));
+    });
+    return Array.from(ids);
+  }, [watchedItems]);
 
   const appendCargoItem = React.useCallback(
     (itemIndex: number) => {
@@ -564,6 +568,14 @@ export function OrderListForm({
 
   const handleTarifChange = React.useCallback(
     (index: number, tarifId: string, tarifOverride?: Tarif) => {
+      const isDuplicate = (getValues('items') ?? []).some(
+        (item, idx) => idx !== index && String(item?.tarifId ?? '') === String(tarifId),
+      );
+      if (tarifId && isDuplicate) {
+        toast.error('Tarif ini sudah ditambahkan pada rute lain');
+        return;
+      }
+
       setValue(`items.${index}.tarifId`, tarifId, { shouldValidate: true, shouldDirty: true });
       const matchedTarif = tarifOverride ?? getTarifById(tarifId);
       if (!matchedTarif) return;
@@ -576,7 +588,7 @@ export function OrderListForm({
       setValue(`items.${index}.driverFee`, fee.driverFee, { shouldDirty: true });
       setValue(`items.${index}.expeditionInvoice`, fee.invoice, { shouldDirty: true });
     },
-    [getTarifById, setValue, watchedItems],
+    [getTarifById, getValues, setValue, watchedItems],
   );
 
   const handleVehicleTypeChange = React.useCallback(
@@ -796,7 +808,7 @@ export function OrderListForm({
                                   searchPlaceholder="Cari tarif..."
                                   loading={tarifLoading}
                                   onSearchChange={onTarifSearch}
-                                  disabledValues={selectedTarifIds.filter((value) => value !== controllerField.value)}
+                                  disabledValues={selectedTarifIds.filter((value) => value !== String(controllerField.value ?? ''))}
                                   className="bg-transparent"
                                 />
                               </SelectAdd>
@@ -932,6 +944,7 @@ export function OrderListForm({
                                   searchPlaceholder="Cari driver..."
                                   loading={driverLoading}
                                   onSearchChange={onDriverSearch}
+                                  disabledValues={selectedDriverIds.filter((value) => value !== controllerField.value)}
                                 />
                               </SelectAdd>
                             </FormControl>

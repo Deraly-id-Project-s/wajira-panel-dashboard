@@ -230,7 +230,7 @@ export default function DoInvoiceDetailPage() {
       {
         header: 'Kas',
         accessorKey: 'cashPaymentAmount',
-        alignment: 'right',
+        alignment: 'left',
         sortable: true,
         cell: (item) => (
           <span className="font-medium text-slate-900">
@@ -241,7 +241,7 @@ export default function DoInvoiceDetailPage() {
       {
         header: 'BCA IDR',
         accessorKey: 'bcaPaymentAmount',
-        alignment: 'right',
+        alignment: 'left',
         sortable: true,
         cell: (item) => (
           <span className="font-medium text-slate-900">
@@ -252,7 +252,7 @@ export default function DoInvoiceDetailPage() {
       {
         header: 'BCA USD',
         accessorKey: 'bcaPaymentUsdAmount',
-        alignment: 'right',
+        alignment: 'left',
         sortable: true,
         cell: (item) => (
           <span className="font-medium text-slate-900">
@@ -275,7 +275,7 @@ export default function DoInvoiceDetailPage() {
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

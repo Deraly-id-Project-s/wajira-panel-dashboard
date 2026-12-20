@@ -16,7 +16,7 @@ export default function PenerimaanPiutangPaymentTable({
     const columns: ColumnDef<LiabilityPaymentHistory>[] = [
         {
             header: 'No',
-            alignment: 'center',
+            alignment: 'left',
             cell: (_, index) => {
                 const startIndex = (currentPage - 1) * itemsPerPage;
                 return <span className="text-slate-500">{startIndex + index + 1}</span>;
@@ -33,7 +33,7 @@ export default function PenerimaanPiutangPaymentTable({
             header: 'TANGGAL',
             accessorKey: 'payment_at',
             sortable: true,
-            alignment: 'center',
+            alignment: 'left',
             cell: (item) => <span className="text-slate-500">{item.payment_at}</span>,
         },
         {
@@ -47,7 +47,7 @@ export default function PenerimaanPiutangPaymentTable({
             header: 'Jumlah Diterima',
             accessorKey: 'total_payment',
             sortable: true,
-            alignment: 'center',
+            alignment: 'left',
             cell: (item) => (
                 <span className="font-medium text-slate-900">
                     {formatCurrency((item.cash_payment_amount + item.bca_payment_amount))}

@@ -126,10 +126,10 @@ export function DOEkspedisiExpenses({ data, onRefresh }: DOEkspedisiExpensesProp
   const columns: ColumnDef<DoEkspedisiExpense>[] = [
     { header: 'Subjek', cell: (item) => item.subject || '-' },
     { header: 'Deskripsi', cell: (item) => <TextTruncate text={item.description || '-'} maxLength={25} /> },
-    { header: 'Nominal', alignment: 'right', cell: (item) => formatCurrency(item.nominal) },
+    { header: 'Nominal', alignment: 'left', cell: (item) => formatCurrency(item.nominal) },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

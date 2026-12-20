@@ -170,7 +170,7 @@ export function DOEkspedisiDriverNotes({ data, onRefresh }: DOEkspedisiDriverNot
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

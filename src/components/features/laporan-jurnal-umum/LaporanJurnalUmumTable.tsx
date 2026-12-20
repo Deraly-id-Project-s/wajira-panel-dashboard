@@ -51,7 +51,7 @@ export function LaporanJurnalUmumTable({
         header: 'Tanggal',
         accessorKey: 'date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.date || item.payment_at || item.created_at || item.general_journal?.date),
       },
       {
@@ -65,7 +65,7 @@ export function LaporanJurnalUmumTable({
         header: 'Status',
         accessorKey: 'is_paid',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const isPaid =
             item.is_paid !== undefined
@@ -171,7 +171,7 @@ export function LaporanJurnalUmumTable({
         header: 'Debit (IDR)',
         accessorKey: 'debit',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold tabular-nums text-emerald-700">
             {Number(item.debit) > 0 ? currenciesFormat('idr', item.debit) : '-'}
@@ -182,7 +182,7 @@ export function LaporanJurnalUmumTable({
         header: 'Kredit (IDR)',
         accessorKey: 'credit',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold tabular-nums text-rose-700">
             {Number(item.credit) > 0 ? currenciesFormat('idr', item.credit) : '-'}

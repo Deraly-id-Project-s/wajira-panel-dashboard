@@ -202,7 +202,7 @@ export function AssignedStockTable({
       {
         header: 'Sub Blok',
         accessorKey: 'warehouse_sub_block',
-        alignment: 'center',
+        alignment: 'left',
         sortable: true,
         tooltip: 'Lokasi sub-blok penyimpanan unit di dalam gudang',
         cell: (item) => {
@@ -222,7 +222,7 @@ export function AssignedStockTable({
         header: 'Status Stok',
         accessorKey: 'in_stock',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         tooltip: 'Status ketersediaan unit fisik di gudang',
         cell: (item) =>
           item.unit_transaction_item_detail?.in_stock ? (
@@ -245,7 +245,7 @@ export function AssignedStockTable({
         header: 'Kondisi Stok',
         accessorKey: 'status',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         tooltip: 'Kondisi fisik unit saat ini',
         cell: (item) => {
           const status = item.unit_transaction_item_detail?.status ?? 'normal';
@@ -264,7 +264,7 @@ export function AssignedStockTable({
         header: 'Posisi Stok',
         accessorKey: 'stock_state',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         tooltip: 'Posisi alur stok unit',
         cell: (item) => {
           const stateVal = item.unit_transaction_item_detail?.stock_state ?? 'receipt';

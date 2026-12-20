@@ -119,7 +119,7 @@ export default function LPJumlahDaftarPage() {
     {
       header: 'NO',
       id: 'no',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, idx) => <span className="font-medium text-slate-500">{idx + 1 + (page - 1) * perPage}</span>,
     },
     {
@@ -186,14 +186,14 @@ export default function LPJumlahDaftarPage() {
       header: 'TGL DAFTAR',
       accessorKey: 'registration_date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-600 whitespace-nowrap">{formatDateString(item.registration_date)}</span>,
     },
     {
       header: `FISIK ${activeTab.toUpperCase()}`,
       accessorKey: `${activeTab}_physical_status`,
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => renderPhysicalStatus(item[`${activeTab}_physical_status`]),
     }
   ];

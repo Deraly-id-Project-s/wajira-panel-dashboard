@@ -37,12 +37,12 @@ export default function PembayaranHutangListTable({ data }: Props) {
         },
         {
             header: 'Cash Payment',
-            alignment: 'right',
+            alignment: 'left',
             cell: (item) => <span className="font-medium text-gray-900">{formatCurrency(item.cash_payment_amount)}</span>,
         },
         {
             header: 'BCA Payment',
-            alignment: 'right',
+            alignment: 'left',
             cell: (item) => (
                 <div className="space-y-1">
                     <div className="font-medium text-gray-900">{formatCurrency(item.bca_payment_amount)}</div>
@@ -52,7 +52,7 @@ export default function PembayaranHutangListTable({ data }: Props) {
         },
         {
             header: 'Total',
-            alignment: 'right',
+            alignment: 'left',
             cell: (item) => {
                 const totalPayment = item.cash_payment_amount + item.bca_payment_amount + item.bca_payment_usd_amount;
                 return <span className="font-semibold text-emerald-600">{formatCurrency(totalPayment)}</span>;

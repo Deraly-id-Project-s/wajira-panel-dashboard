@@ -4,7 +4,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '@/components/ui/button';
 import { MoreVertical } from 'lucide-react';
 import type { RouteModel } from '@/@types/route.types';
-import { TextTruncate } from '@/components/ui/text-truncate';
 import { ReferenceLink } from '@/components/ui/reference-link';
 
 interface RouteTableProps {
@@ -32,7 +31,7 @@ export function RouteTable({
         header: 'NAMA RUTE',
         accessorKey: 'name',
         sortable: true,
-        className: 'font-medium text-gray-900 truncate max-w-[200px]',
+        className: 'font-medium text-gray-900 max-w-[200px]',
         cell: (item) => item.name || '-',
       },
       {
@@ -40,9 +39,7 @@ export function RouteTable({
         accessorKey: 'address',
         sortable: true,
         className: 'max-w-[260px]',
-        cell: (item) => (
-          <TextTruncate text={item.address || '-'} maxLength={50} className="block max-w-[260px] truncate" />
-        ),
+        cell: (item) => item.address || '-',
       },
       {
         header: 'INFORMASI LAINNYA',
@@ -75,7 +72,7 @@ export function RouteTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu
@@ -125,6 +122,8 @@ export function RouteTable({
       columns={columns}
       loading={isLoading}
       defaultSort={{ key: 'name', direction: 'asc' }}
+      textTruncate
+      textTruncateMaxLength={50}
     />
   );
 }

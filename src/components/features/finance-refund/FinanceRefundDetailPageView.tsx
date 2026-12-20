@@ -204,7 +204,7 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
         header: 'NOMINAL',
         accessorKey: 'amount',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-slate-900">
             {currenciesFormat('idr', item.amount)}
@@ -220,7 +220,7 @@ export default function FinanceRefundDetailPageView({ id, transactionType }: Fin
       },
       {
         header: 'AKSI',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <Button

@@ -237,33 +237,42 @@ export function SearchableSelect({
             )}
             <CommandEmpty>{loading ? 'Memuat...' : emptyText}</CommandEmpty>
             <CommandGroup>
-              {filteredOptions.map((option) => (
-                <CommandItem
-                  key={option.value}
-                  value={option.value}
-                  disabled={disabledValues.includes(option.value)}
-                  onSelect={() => !disabledValues.includes(option.value) && selectOption(option)}
-                  className="flex items-start gap-2 cursor-pointer py-1.5 px-2.5 text-sm"
-                >
-                  <Check
+              {filteredOptions.map((option) => {
+                const isOptionDisabled = disabledValues.includes(String(option.value));
+                return (
+                  <CommandItem
+                    key={option.value}
+                    value={option.value}
+                    disabled={isOptionDisabled}
+                    onSelect={() => {
+                      if (isOptionDisabled) return;
+                      selectOption(option);
+                    }}
                     className={cn(
-                      'mt-0.5 h-4 w-4 shrink-0',
-                      stringValue === option.value ? 'opacity-100' : 'opacity-0'
+                      'flex items-start gap-2 py-1.5 px-2.5 text-sm',
+                      isOptionDisabled ? 'cursor-not-allowed opacity-50 pointer-events-none' : 'cursor-pointer',
                     )}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{option.label}</div>
-                    {option.subtitle ? (
-                      <div className="text-xs text-muted-foreground truncate">{option.subtitle}</div>
+                  >
+                    <Check
+                      className={cn(
+                        'mt-0.5 h-4 w-4 shrink-0',
+                        stringValue === option.value ? 'opacity-100' : 'opacity-0'
+                      )}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{option.label}</div>
+                      {option.subtitle ? (
+                        <div className="text-xs text-muted-foreground truncate">{option.subtitle}</div>
+                      ) : null}
+                    </div>
+                    {isOptionDisabled ? (
+                      <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                        {disabledLabel}
+                      </span>
                     ) : null}
-                  </div>
-                  {disabledValues.includes(option.value) ? (
-                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                      {disabledLabel}
-                    </span>
-                  ) : null}
-                </CommandItem>
-              ))}
+                  </CommandItem>
+                );
+              })}
             </CommandGroup>
             {loading && hasMore && <LoadingState variant="page" />}
           </CommandList>

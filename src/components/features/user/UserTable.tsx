@@ -156,7 +156,7 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
       },
       {
         header: 'Status',
-        alignment: 'center',
+        alignment: 'left',
         className: 'w-[160px]',
         cell: (item) => {
           const isActive = item.isActive === true || item.isActive === 1;
@@ -204,7 +204,7 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         className: 'w-[80px]',
         cell: (item) => {

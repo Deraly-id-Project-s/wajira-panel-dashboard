@@ -40,7 +40,7 @@ export default function PenerimaanPiutangTable({ data, meta, loading, error, sea
     const columns: ColumnDef<PenerimaanPiutang>[] = [
         {
             header: 'No',
-            alignment: 'center',
+            alignment: 'left',
             cell: (_, index) => <span className="text-slate-500">{startIndex + index}</span>,
         },
         {
@@ -54,7 +54,7 @@ export default function PenerimaanPiutangTable({ data, meta, loading, error, sea
             header: 'Tanggal',
             accessorKey: 'date',
             sortable: true,
-            alignment: 'center',
+            alignment: 'left',
             cell: (item) => <span className="text-slate-500">{formatDate(item.date)}</span>,
         },
         {
@@ -68,26 +68,26 @@ export default function PenerimaanPiutangTable({ data, meta, loading, error, sea
             header: 'Total Piutang',
             accessorKey: 'grand_total',
             sortable: true,
-            alignment: 'center',
+            alignment: 'left',
             cell: (item) => <span className="font-medium text-slate-900">{currenciesFormat('idr', item.grand_total)}</span>,
         },
         {
             header: 'Total Diterima',
             accessorKey: 'total_paid',
             sortable: true,
-            alignment: 'center',
+            alignment: 'left',
             cell: (item) => <span className="font-medium text-emerald-600">{currenciesFormat('idr', item.total_paid)}</span>,
         },
         {
             header: 'Sisa Piutang',
             accessorKey: 'remaining_payment',
             sortable: true,
-            alignment: 'center',
+            alignment: 'left',
             cell: (item) => <span className="font-medium text-orange-600">{currenciesFormat('idr', item.remaining_payment)}</span>,
         },
         {
             header: 'Status',
-            alignment: 'center',
+            alignment: 'left',
             cell: (item) => {
                 const percentage = Math.max(0, Math.min(100, item.paid_percentage));
                 return (
@@ -108,7 +108,7 @@ export default function PenerimaanPiutangTable({ data, meta, loading, error, sea
     if (showActions) {
         columns.push({
             header: 'Aksi',
-            alignment: 'center',
+            alignment: 'left',
             sticky: 'right',
             cell: (item) => (
                 <DropdownMenu>

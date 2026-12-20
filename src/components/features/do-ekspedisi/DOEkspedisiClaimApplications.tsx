@@ -221,12 +221,12 @@ export function DOEkspedisiClaimApplications({ data, onRefresh }: DOEkspedisiCla
     { header: 'Metode', cell: (item) => <Badge variant="outline" className="capitalize">{item.type}</Badge> },
     {
       header: 'Potongan UJ',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="font-semibold text-rose-700">-{formatCurrency(item.nominal)}</span>,
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

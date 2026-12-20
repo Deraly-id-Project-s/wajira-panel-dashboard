@@ -76,7 +76,7 @@ export function FinanceAssetTable({
             {
                 header: 'BULAN PEROLEHAN',
                 accessorKey: 'purchase_date',
-                alignment: 'center',
+                alignment: 'left',
                 cell: (item) => {
                     if (!item.purchase_date) return '-';
                     const dateObj = new Date(item.purchase_date);
@@ -87,14 +87,14 @@ export function FinanceAssetTable({
             {
                 header: 'HARGA PEROLEHAN',
                 accessorKey: 'price',
-                alignment: 'right',
+                alignment: 'left',
                 className: 'font-medium text-slate-900',
                 cell: (item) => currenciesFormat('idr', item.price || 0),
             },
             {
                 header: 'UMUR EKONOMIS (TH)',
                 accessorKey: 'economic_age',
-                alignment: 'center',
+                alignment: 'left',
                 cell: (item) =>
                     item.economic_age !== undefined && item.economic_age !== null
                         ? `${item.economic_age} Thn`
@@ -103,7 +103,7 @@ export function FinanceAssetTable({
             {
                 header: 'UMUR (BLN)',
                 accessorKey: 'age',
-                alignment: 'center',
+                alignment: 'left',
                 cell: (item) => {
                     const age = item.age ?? (item.economic_age ? item.economic_age * 12 : undefined);
                     return age !== undefined && age !== null ? `${age} Bln` : '-';
@@ -112,7 +112,7 @@ export function FinanceAssetTable({
             {
                 header: 'PENYUSUTAN PERBULAN',
                 accessorKey: 'monthly_depreciation',
-                alignment: 'right',
+                alignment: 'left',
                 className: 'font-medium text-slate-900',
                 cell: (item) =>
                     currenciesFormat(
@@ -123,7 +123,7 @@ export function FinanceAssetTable({
             {
                 header: 'BULAN TERPAKAI',
                 accessorKey: 'months_used',
-                alignment: 'center',
+                alignment: 'left',
                 cell: (item) =>
                     item.months_used !== undefined && item.months_used !== null
                         ? `${item.months_used} Bln`
@@ -132,21 +132,21 @@ export function FinanceAssetTable({
             {
                 header: 'AKM PENYUSUTAN',
                 accessorKey: 'accumulated_depreciation',
-                alignment: 'right',
+                alignment: 'left',
                 className: 'font-medium text-slate-900',
                 cell: (item) => currenciesFormat('idr', item.accumulated_depreciation ?? 0),
             },
             {
                 header: 'NILAI BUKU',
                 accessorKey: 'book_value',
-                alignment: 'right',
+                alignment: 'left',
                 className: 'font-medium text-slate-900',
                 cell: (item) => currenciesFormat('idr', item.book_value ?? item.final_value ?? 0),
             },
             {
                 header: 'STATUS',
                 accessorKey: 'status',
-                alignment: 'center',
+                alignment: 'left',
                 cell: (item) => {
                     const status = item.status || 'AKTIF';
                     const isAktif = status.toUpperCase() === 'AKTIF';
@@ -166,7 +166,7 @@ export function FinanceAssetTable({
             },
             {
                 header: 'Aksi',
-                alignment: 'center',
+                alignment: 'left',
                 sticky: 'right',
                 className: 'w-[80px]',
                 cell: (item) => (

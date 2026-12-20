@@ -180,7 +180,7 @@ export default function VehicleEquipmentTransactionDetailPage({ type }: VehicleE
     {
       header: 'Nominal Dibayar',
       accessorKey: 'grand_total',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => currenciesFormat('idr', item.grand_total || item.cash_payment_amount || item.bca_payment_amount || 0),
     },
     {
@@ -191,7 +191,7 @@ export default function VehicleEquipmentTransactionDetailPage({ type }: VehicleE
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <div className="flex justify-center">

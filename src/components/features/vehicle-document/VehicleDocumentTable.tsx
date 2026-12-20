@@ -44,20 +44,20 @@ export function VehicleDocumentTable({
       {
         header: 'Tanggal Terima',
         accessorKey: 'receiptDate',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.receiptDate),
       },
       {
         header: 'Processed',
         accessorKey: 'processedCount',
-        alignment: 'center',
+        alignment: 'left',
         className: 'font-semibold text-emerald-600',
         cell: (item) => item.processedCount,
       },
       {
         header: 'Unprocessed',
         accessorKey: 'unprocessedCount',
-        alignment: 'center',
+        alignment: 'left',
         className: 'font-semibold text-amber-600',
         cell: (item) => item.unprocessedCount,
       },
@@ -71,12 +71,12 @@ export function VehicleDocumentTable({
       {
         header: 'Tanggal Dibuat',
         accessorKey: 'createdAt',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.createdAt),
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

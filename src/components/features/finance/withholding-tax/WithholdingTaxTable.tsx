@@ -61,7 +61,7 @@ export default function WithholdingTaxTable({
       header: 'TGL INVOICE',
       accessorKey: 'do_invoice.date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-500 whitespace-nowrap">{formatDate(item.do_invoice?.date)}</span>,
     },
     {
@@ -82,14 +82,14 @@ export default function WithholdingTaxTable({
       header: 'MASA BUKPOT',
       accessorKey: 'withholding_age',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-700">{item.withholding_age || '-'}</span>,
     },
     {
       header: 'NOMINAL INVOICE',
       accessorKey: 'do_invoice.total_amount',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const nominalInvoice = item.do_invoice?.total_amount ?? item.do_invoice?.invoice_amount ?? item.do_invoice?.bill_invoice ?? 0;
         return <span className="font-medium text-slate-900">{formatCurrency(nominalInvoice)}</span>;
@@ -99,7 +99,7 @@ export default function WithholdingTaxTable({
       header: 'PPH',
       accessorKey: 'pph_amount',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="font-medium text-slate-900">{formatCurrency(item.pph_amount || 0)}</span>,
     },
     {
@@ -113,19 +113,19 @@ export default function WithholdingTaxTable({
       header: 'JUMLAH PEMBAYARAN',
       accessorKey: 'payment_amount',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="font-medium text-emerald-600">{formatCurrency(item.payment_amount || 0)}</span>,
     },
     {
       header: 'TGL DIBAYAR',
       accessorKey: 'payment_date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-500 whitespace-nowrap">{formatDate(item.payment_date)}</span>,
     },
     {
       header: 'ACTION',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       headerClassName: 'w-24',
       cell: (item) => (

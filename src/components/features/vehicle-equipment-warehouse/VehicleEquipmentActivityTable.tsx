@@ -60,7 +60,7 @@ export default function VehicleEquipmentActivityTable({ data, type, isLoading }:
     {
       header: 'Tipe Aktivitas',
       accessorKey: 'activity_type',
-      alignment: 'center',
+      alignment: 'left',
       sortable: true,
       cell: (item) => getActivityTypeBadge(item.activity_type),
     },
@@ -83,7 +83,7 @@ export default function VehicleEquipmentActivityTable({ data, type, isLoading }:
     {
       header: 'Status',
       accessorKey: 'state',
-      alignment: 'center',
+      alignment: 'left',
       sortable: true,
       cell: (item) => {
         const config = getStateConfig(item.state);
@@ -98,7 +98,7 @@ export default function VehicleEquipmentActivityTable({ data, type, isLoading }:
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => {
         const isSystemSync = Boolean(item.is_system_sync);

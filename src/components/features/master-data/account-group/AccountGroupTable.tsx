@@ -66,7 +66,7 @@ export const AccountGroupTable = ({ data, isLoading = false, onEdit, onDelete, c
         header: 'STATUS',
         accessorKey: 'isActive',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge variant={item.isActive ? 'default' : 'secondary'} className={item.isActive ? '' : 'bg-gray-200 text-gray-700'}>
             {item.isActive ? 'Aktif' : 'Nonaktif'}
@@ -75,7 +75,7 @@ export const AccountGroupTable = ({ data, isLoading = false, onEdit, onDelete, c
       },
       {
         header: 'aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

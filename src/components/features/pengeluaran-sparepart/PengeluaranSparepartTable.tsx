@@ -171,7 +171,7 @@ export default function PengeluaranSparepartTable({
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

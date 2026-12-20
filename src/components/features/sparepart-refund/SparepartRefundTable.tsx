@@ -24,11 +24,11 @@ export default function SparepartRefundTable({ data, loading, onDelete }: Props)
     { header: 'Jenis', accessorKey: 'type', sortable: true, cell: (item) => <Badge variant="outline">{item.type === 'purchase' ? 'Pembelian' : item.type === 'sales' ? 'Penjualan' : '-'}</Badge> },
     { header: 'Kode Transaksi', accessorKey: 'transaction.code', sortable: true, cell: (item) => <CopyBox text={item.transaction?.code || '-'} /> },
     { header: 'Tanggal', accessorKey: 'payment_date', sortable: true, cell: (item) => formatDate(item.payment_date || item.refund_date || '') || '-' },
-    { header: 'Nominal Refund', accessorKey: 'amount', sortable: true, alignment: 'right', cell: (item) => currenciesFormat('idr', item.amount) },
-    { header: 'Sudah Dibayar', alignment: 'right', cell: (item) => currenciesFormat('idr', item.total_paid ?? (item.payments || []).reduce((sum, payment) => sum + Number(payment.amount), 0)) },
-    { header: 'Sisa', alignment: 'right', cell: (item) => <span className="font-medium text-amber-700">{currenciesFormat('idr', item.remaining_payment ?? Math.max(0, item.amount - (item.total_paid ?? (item.payments || []).reduce((sum, payment) => sum + Number(payment.amount), 0))))}</span> },
+    { header: 'Nominal Refund', accessorKey: 'amount', sortable: true, alignment: 'left', cell: (item) => currenciesFormat('idr', item.amount) },
+    { header: 'Sudah Dibayar', alignment: 'left', cell: (item) => currenciesFormat('idr', item.total_paid ?? (item.payments || []).reduce((sum, payment) => sum + Number(payment.amount), 0)) },
+    { header: 'Sisa', alignment: 'left', cell: (item) => <span className="font-medium text-amber-700">{currenciesFormat('idr', item.remaining_payment ?? Math.max(0, item.amount - (item.total_paid ?? (item.payments || []).reduce((sum, payment) => sum + Number(payment.amount), 0))))}</span> },
     {
-      header: 'Aksi', alignment: 'center', sticky: 'right', cell: (item) => (
+      header: 'Aksi', alignment: 'left', sticky: 'right', cell: (item) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">

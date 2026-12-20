@@ -62,7 +62,7 @@ export const OrderListTable = React.memo(function OrderListTable({
       {
         header: 'STATUS',
         accessorKey: 'status',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -106,9 +106,12 @@ export const OrderListTable = React.memo(function OrderListTable({
       },
       {
         header: 'TUJUAN KIRIM',
-        accessorKey: 'destination',
+        accessorKey: 'deliveryDestination',
         cell: (item) => {
           const primaryTarif = getPrimaryTarifItem(item);
+          if (item.deliveryDestination) {
+            return <span className="text-sm text-gray-700">{item.deliveryDestination}</span>;
+          }
           return (
             <span className="text-sm text-gray-700">
               {item.tarifs.length > 1 ? (
@@ -129,24 +132,24 @@ export const OrderListTable = React.memo(function OrderListTable({
       {
         header: 'UJ DRIVER',
         accessorKey: 'ujDriver',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => <span className="text-sm text-gray-700">{currenciesFormat('idr', item.ujDriver)}</span>,
       },
       {
         header: 'INV EKSPEDISI',
         accessorKey: 'billInvoice',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => <span className="text-sm text-gray-700">{currenciesFormat('idr', item.billInvoice)}</span>,
       },
       {
         header: 'PPN',
         accessorKey: 'ppn',
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => <span className="text-sm text-gray-700">{currenciesFormat('idr', item.ppn)}</span>,
       },
       {
-        header: 'ACTION',
-        alignment: 'center',
+        header: 'AKSI',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

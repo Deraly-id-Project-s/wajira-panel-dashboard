@@ -171,7 +171,7 @@ export default function PenerimaanSparepartTable({
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

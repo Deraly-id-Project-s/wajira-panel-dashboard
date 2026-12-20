@@ -40,7 +40,7 @@ export function BBNBillTable({
       {
         header: 'TGL TAGIHAN',
         accessorKey: 'billDate',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatShortDate(item.billDate),
       },
       {
@@ -51,24 +51,24 @@ export function BBNBillTable({
       {
         header: 'TGL BAYAR',
         accessorKey: 'paidDate',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatShortDate(item.paidDate),
       },
       {
         header: 'TOTAL TAGIHAN',
         accessorKey: 'bruttoAmount',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatCurrency(item.bruttoAmount),
       },
       {
         header: 'TERBAYAR',
         accessorKey: 'paidAmount',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatCurrency(item.paidAmount),
       },
       {
         header: 'KURANG BAYAR',
-        alignment: 'center',
+        alignment: 'left',
         className: 'font-semibold text-slate-700',
         cell: (item) =>
           formatCurrency(
@@ -79,7 +79,7 @@ export function BBNBillTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

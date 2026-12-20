@@ -69,14 +69,14 @@ export default function RefundBeliTable({
         header: 'Total Pembelian',
         accessorKey: 'totalPembelian',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.totalPembelian),
       },
       {
         header: 'Total Refund',
         accessorKey: 'totalRefund',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-medium text-red-600">
             {currenciesFormat('idr', item.totalRefund)}
@@ -101,7 +101,7 @@ export default function RefundBeliTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>

@@ -166,37 +166,37 @@ export default function ExpeditionClaimReportsPage() {
     {
       header: 'NOMINAL KLAIM',
       accessorKey: 'claim_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="font-semibold text-orange-600 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.claim_nominal || 0)}</span>,
     },
     {
       header: 'SISA KLAIM',
       accessorKey: 'claim_remaining_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-red-600 font-semibold whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.claim_remaining_nominal || 0)}</span>,
     },
     {
       header: 'NOMINAL DIAAPLIKASIKAN',
       accessorKey: 'applied_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-blue-600 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.applied_nominal || 0)}</span>,
     },
     {
       header: 'UJ SEBELUM KLAIM',
       accessorKey: 'uj_nominal_before_claim',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-slate-500 whitespace-nowrap tabular-nums text-sm line-through">{currenciesFormat('idr', item.uj_nominal_before_claim || 0)}</span>,
     },
     {
       header: 'UJ SETELAH KLAIM',
       accessorKey: 'uj_nominal_after_claim',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="font-semibold text-green-700 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.uj_nominal_after_claim || 0)}</span>,
     },
     {
       header: 'STATUS KLAIM',
       accessorKey: 'claim_status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const bg = item.claim_status === 'Sudah Diklaim' || item.claim_remaining_nominal === 0 ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-50 text-slate-700 border-slate-200';
         return (
@@ -209,7 +209,7 @@ export default function ExpeditionClaimReportsPage() {
     {
       header: 'PEMBAYARAN UJ',
       accessorKey: 'uj_payment_status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const bg = item.is_paid ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200';
         return (

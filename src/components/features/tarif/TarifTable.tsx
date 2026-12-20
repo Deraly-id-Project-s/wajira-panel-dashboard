@@ -111,7 +111,7 @@ export function TarifTable({
             },
             {
                 header: 'Aksi',
-                alignment: 'center',
+                alignment: 'left',
                 sticky: 'left',
                 cell: (item) => (
                     <div className="flex justify-center">

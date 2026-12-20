@@ -215,12 +215,12 @@ export function DOEkspedisiCashAdvanceClaims({ data, onRefresh }: DOEkspedisiCas
     { header: 'Metode', cell: (x) => <Badge variant="outline" className="capitalize">{x.type}</Badge> },
     {
       header: 'Potongan UJ',
-      alignment: 'right',
+      alignment: 'left',
       cell: (x) => <span className="font-semibold text-rose-700">-{formatCurrency(x.nominal)}</span>,
     },
     {
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

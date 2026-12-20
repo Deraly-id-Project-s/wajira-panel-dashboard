@@ -138,14 +138,14 @@ export default function FinanceRefundTable({ data, isLoading = false, transactio
         header: 'TANGGAL',
         accessorKey: 'refundDate',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => <span className="text-slate-800 font-normal">{formatDate(item.refundDate)}</span>,
       },
       {
         header: transactionType === 'sales' ? 'TOTAL PENJUALAN' : 'TOTAL PEMBELIAN',
         accessorKey: 'totalTransaction',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <span className="text-slate-800 font-normal">
             {currenciesFormat('idr', item.totalTransaction ?? 0)}
@@ -156,7 +156,7 @@ export default function FinanceRefundTable({ data, isLoading = false, transactio
         header: 'TOTAL REFUND',
         accessorKey: 'refundAmount',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => <span className="text-slate-800 font-normal">{currenciesFormat('idr', item.refundAmount)}</span>,
       },
       {
@@ -181,12 +181,12 @@ export default function FinanceRefundTable({ data, isLoading = false, transactio
         header: 'STATUS',
         accessorKey: 'status',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => <RefundStatusBadge status={item.status} />,
       },
       {
         header: 'AKSI',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         className: 'w-[140px] min-w-[140px] max-w-[140px]',
         headerClassName: 'w-[140px] min-w-[140px] max-w-[140px]',

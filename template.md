@@ -937,7 +937,7 @@ const columns: ColumnDef<any>[] = [
   {
     header: 'NO',
     id: 'no',
-    alignment: 'center',
+    alignment: 'left',
     cell: (_, idx) => <span className="font-medium text-slate-500">{idx + 1 + (page - 1) * perPage}</span>,
   },
   {

@@ -33,14 +33,14 @@ export function DoInvoiceTable({ data, isLoading, detailHref, onDetail }: DoInvo
         (item) => item.orderList?.customer ? <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${item.orderList?.customer?.name}`}>{item.orderList?.customer?.name}</ReferenceLink> : '-'
     },
     { header: 'TANGGAL', accessorKey: 'date', cell: (item) => formatDate(item.date) },
-    { header: 'NOMINAL', accessorKey: 'nominal', alignment: 'right', cell: (item) => currenciesFormat('idr', item.nominal) },
-    { header: 'SISA TAGIHAN', accessorKey: 'billingRemainingNominal', alignment: 'right', cell: (item) => currenciesFormat('idr', item.billing?.remainingPayment ?? item.billingRemainingNominal) },
+    { header: 'NOMINAL', accessorKey: 'nominal', alignment: 'left', cell: (item) => currenciesFormat('idr', item.nominal) },
+    { header: 'SISA TAGIHAN', accessorKey: 'billingRemainingNominal', alignment: 'left', cell: (item) => currenciesFormat('idr', item.billing?.remainingPayment ?? item.billingRemainingNominal) },
     {
-      header: 'STATUS', accessorKey: 'isPaid', alignment: 'center',
+      header: 'STATUS', accessorKey: 'isPaid', alignment: 'left',
       cell: (item) => <Badge variant="outline" className={item.isPaid ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}>{item.isPaid ? 'Lunas' : 'Belum Lunas'}</Badge>,
     },
     {
-      header: 'ACTION', alignment: 'center', sticky: 'right',
+      header: 'ACTION', alignment: 'left', sticky: 'right',
       cell: (item) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={`Aksi ${item.code}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>

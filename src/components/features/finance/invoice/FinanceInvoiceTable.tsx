@@ -59,7 +59,7 @@ export default function FinanceInvoiceTable({
   const columns: ColumnDef<DoInvoice>[] = [
     {
       header: 'NO',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, index) => {
         const page = meta?.currentPage ?? 1;
         const perPage = meta?.perPage ?? 10;
@@ -78,7 +78,7 @@ export default function FinanceInvoiceTable({
       header: 'TANGGAL',
       accessorKey: 'date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => formatDate(item.date),
     },
     {
@@ -170,7 +170,7 @@ export default function FinanceInvoiceTable({
       header: 'INVOICE EKSPEDISI',
       accessorKey: 'invoice_amount',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => (
         <OrderListDetailCell
           item={item}
@@ -186,7 +186,7 @@ export default function FinanceInvoiceTable({
       header: 'BIAYA TAMBAHAN',
       accessorKey: 'additional_fee',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const additionalFee = (item.additionalFee ?? 0) + (item.otherFee ?? 0);
         return <span className="font-medium text-slate-900">{formatCurrency(additionalFee)}</span>;
@@ -196,7 +196,7 @@ export default function FinanceInvoiceTable({
       header: 'KAS MASUK',
       accessorKey: 'amount',
       sortable: true,
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => {
         const kasMasuk = getKasMasukAmount(item);
         return kasMasuk != null ? (
@@ -208,7 +208,7 @@ export default function FinanceInvoiceTable({
     },
     {
       header: 'ACTION',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => {
         const kasMasuk = getKasMasukAmount(item);

@@ -61,7 +61,7 @@ export function LaporanBukuBesarTable({
         header: 'Tanggal',
         accessorKey: 'payment_at',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.payment_at),
       },
       {
@@ -119,7 +119,7 @@ export function LaporanBukuBesarTable({
         header: 'Debit (IDR)',
         accessorKey: 'debit',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-emerald-700">
             {Number(item.debit) > 0 ? currenciesFormat('idr', item.debit) : '-'}
@@ -130,7 +130,7 @@ export function LaporanBukuBesarTable({
         header: 'Kredit (IDR)',
         accessorKey: 'credit',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-rose-700">
             {Number(item.credit) > 0 ? currenciesFormat('idr', item.credit) : '-'}

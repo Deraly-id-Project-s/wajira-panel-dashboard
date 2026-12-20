@@ -42,7 +42,7 @@ export function BBNTable({
       {
         header: 'KODE TNBK',
         accessorKey: 'tnbkCode',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.tnbkCode || '-',
       },
       {
@@ -54,7 +54,7 @@ export function BBNTable({
       {
         header: 'JENIS',
         accessorKey: 'vehicleType',
-        alignment: 'center',
+        alignment: 'left',
         className: 'uppercase font-medium text-gray-600',
         cell: (item) => item.vehicleType || '-',
       },
@@ -84,7 +84,7 @@ export function BBNTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

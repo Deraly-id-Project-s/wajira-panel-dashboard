@@ -48,7 +48,7 @@ export default function DataPiutangTable({ data, meta, loading, error, search, p
       header: 'TANGGAL',
       accessorKey: 'date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => formatDate(item.date),
     },
     {
@@ -62,26 +62,26 @@ export default function DataPiutangTable({ data, meta, loading, error, search, p
       header: 'TOTAL JUAL',
       accessorKey: 'grand_total',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => currenciesFormat('idr', item.grand_total),
     },
     {
       header: 'TOTAL BAYAR',
       accessorKey: 'total_paid',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => currenciesFormat('idr', item.total_paid),
     },
     {
       header: 'AMOUNT PIUTANG',
       accessorKey: 'remaining_payment',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="font-medium text-orange-600">{currenciesFormat('idr', item.remaining_payment)}</span>,
     },
     {
       header: 'STATUS',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const isPaid = item.is_paid ?? item.remaining_payment <= 0;
         return (
@@ -114,7 +114,7 @@ export default function DataPiutangTable({ data, meta, loading, error, search, p
     },
     {
       header: 'ACTION',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

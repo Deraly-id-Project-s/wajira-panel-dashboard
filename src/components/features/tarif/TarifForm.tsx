@@ -72,7 +72,7 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
         },
     });
 
-    const { fields, append, remove, move } = useFieldArray({
+    const { fields, append, insert, remove, move } = useFieldArray({
         control,
         name: 'routes',
     });
@@ -92,10 +92,17 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
 
     const handleAddRoute = () => {
         const currentRoutes = getValues('routes') || [];
-        const alreadyHasLoadingOut = currentRoutes.some((r) => r?.stateAt === 'loading_out');
+        const loadingOutIndex = currentRoutes.findIndex((r) => r?.stateAt === 'loading_out');
+        if (loadingOutIndex >= 0) {
+            insert(loadingOutIndex, {
+                routeId: '',
+                stateAt: 'loading_in',
+            });
+            return;
+        }
         append({
             routeId: '',
-            stateAt: alreadyHasLoadingOut ? 'loading_in' : 'loading_out',
+            stateAt: 'loading_out',
         });
     };
 
@@ -116,10 +123,15 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
             let initialRoutes: RouteItemRow[] = [];
 
             if (initialData.routes && initialData.routes.length > 0) {
-                initialRoutes = initialData.routes.map((r) => ({
-                    routeId: String(r.id),
-                    stateAt: (r.pivot?.state_at as 'loading_in' | 'loading_out') || 'loading_in',
-                }));
+                initialRoutes = initialData.routes
+                    .map((r) => ({
+                        routeId: String(r.id),
+                        stateAt: (r.pivot?.state_at as 'loading_in' | 'loading_out') || 'loading_in',
+                    }))
+                    .sort((a, b) => {
+                        if (a.stateAt === b.stateAt) return 0;
+                        return a.stateAt === 'loading_out' ? 1 : -1;
+                    });
             } else {
                 initialRoutes = [
                     { routeId: '', stateAt: 'loading_in' },
@@ -142,7 +154,12 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
     }, [initialData, reset]);
 
     const handleFormSubmit = (data: TarifFormData) => {
-        const validRoutes: TarifRouteInput[] = (data.routes || [])
+        const orderedRoutes = [...(data.routes || [])].sort((a, b) => {
+            if (a.stateAt === b.stateAt) return 0;
+            return a.stateAt === 'loading_out' ? 1 : -1;
+        });
+
+        const validRoutes: TarifRouteInput[] = orderedRoutes
             .map((r, index) => ({
                 route_id: Number(r.routeId),
                 order: index + 1,
@@ -329,7 +346,13 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
                                                     render={({ field: stateField }) => (
                                                         <Select
                                                             value={stateField.value}
-                                                            onValueChange={stateField.onChange}
+                                                            onValueChange={(nextValue: 'loading_in' | 'loading_out') => {
+                                                                stateField.onChange(nextValue);
+                                                                const lastIndex = fields.length - 1;
+                                                                if (nextValue === 'loading_out' && index !== lastIndex) {
+                                                                    move(index, lastIndex);
+                                                                }
+                                                            }}
                                                         >
                                                             <SelectTrigger className="bg-white w-full">
                                                                 <SelectValue placeholder="Pilih Jenis Titik" />
@@ -368,7 +391,7 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
                                                 variant="ghost"
                                                 size="icon"
                                                 onClick={() => move(index, index - 1)}
-                                                disabled={index === 0}
+                                                disabled={index === 0 || watchedRoutes?.[index]?.stateAt === 'loading_out'}
                                                 className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 disabled:opacity-30 disabled:cursor-not-allowed"
                                                 title="Pindah ke Atas"
                                             >
@@ -379,7 +402,11 @@ export function TarifForm({ initialData, onSubmit, isSubmitting, title }: TarifF
                                                 variant="ghost"
                                                 size="icon"
                                                 onClick={() => move(index, index + 1)}
-                                                disabled={index === fields.length - 1}
+                                                disabled={
+                                                    index === fields.length - 1 ||
+                                                    watchedRoutes?.[index]?.stateAt === 'loading_out' ||
+                                                    watchedRoutes?.[index + 1]?.stateAt === 'loading_out'
+                                                }
                                                 className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 disabled:opacity-30 disabled:cursor-not-allowed"
                                                 title="Pindah ke Bawah"
                                             >

@@ -153,7 +153,7 @@ export default function SalesMaterialDetailPage() {
     () => [
       {
         header: 'NO',
-        alignment: 'center',
+        alignment: 'left',
         cell: (_, index) => startData + index,
       },
       {
@@ -165,27 +165,27 @@ export default function SalesMaterialDetailPage() {
       {
         header: 'QTY',
         accessorKey: 'qty',
-        alignment: 'center',
+        alignment: 'left',
         className: 'text-slate-800',
         cell: (item) => item.qty,
       },
       {
         header: 'HARGA SATUAN',
         accessorKey: 'price',
-        alignment: 'center',
+        alignment: 'left',
         className: 'text-slate-800',
         cell: (item) => item.price.toLocaleString('id-ID'),
       },
       {
         header: 'SUB TOTAL',
         accessorKey: 'total',
-        alignment: 'center',
+        alignment: 'left',
         className: 'text-slate-800',
         cell: (item) => item.total.toLocaleString('id-ID'),
       },
       {
         header: 'Aksi',
-        alignment: 'right',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-end">

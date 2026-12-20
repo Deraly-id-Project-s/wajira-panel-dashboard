@@ -246,7 +246,7 @@ export function AssignStockModal({
         header: 'Sub Blok',
         accessorKey: 'warehouse_sub_block',
         sortable: false,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) =>
           item?.warehouse_sub_block?.name ? (
             item?.warehouse_sub_block?.name
@@ -260,7 +260,7 @@ export function AssignStockModal({
         header: 'Kondisi Stok',
         accessorKey: 'status',
         sortable: false,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const cfg = statusConfig[item?.status] ?? {
             label: item?.status ? String(item.status).replace(/_/g, ' ') : '-',
@@ -277,7 +277,7 @@ export function AssignStockModal({
         header: 'Posisi Stok',
         accessorKey: 'stock_state',
         sortable: false,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const stateVal = item?.stock_state ?? 'receipt';
           const cfg = stockStateConfig[stateVal] ?? {
@@ -295,7 +295,7 @@ export function AssignStockModal({
         header: 'Status Reserved',
         accessorKey: 'is_reserved',
         sortable: false,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge
             variant="outline"

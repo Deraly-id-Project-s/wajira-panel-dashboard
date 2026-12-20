@@ -417,7 +417,7 @@ Setiap tabel dengan opsi aksi per baris wajib mengikuti spesifikasi berikut:
 ```tsx
 {
   header: 'Aksi',
-  alignment: 'center',
+  alignment: 'left',
   sticky: 'right',
   cell: (item) => {
     const canModify = item.status === 'draft';

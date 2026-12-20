@@ -28,7 +28,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         id: 'date',
         accessorKey: 'date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (trx) => <span className="whitespace-nowrap text-slate-700">{formatDate(trx.date)}</span>,
       },
       {
@@ -72,7 +72,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         id: 'debitUSD',
         accessorKey: 'debitUSD',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         headerClassName: 'border-l border-slate-200',
         cell: (trx) => (
           <span className={trx.debitUSD ? 'text-green-600 font-medium' : 'text-slate-400'}>
@@ -85,7 +85,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         id: 'creditUSD',
         accessorKey: 'creditUSD',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (trx) => (
           <span className={trx.creditUSD ? 'text-red-600 font-medium' : 'text-slate-400'}>
             {trx.creditUSD ? currenciesFormat('usd', trx.creditUSD) : '0'}
@@ -97,7 +97,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         id: 'debitIDR',
         accessorKey: 'debitIDR',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (trx) => (
           <span className={trx.debitIDR ? 'text-green-600 font-medium' : 'text-slate-400'}>
             {trx.debitIDR ? currenciesFormat('idr', trx.debitIDR) : '0'}
@@ -109,7 +109,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         id: 'creditIDR',
         accessorKey: 'creditIDR',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         headerClassName: 'border-r border-slate-200',
         className: 'border-r border-slate-100',
         cell: (trx) => (
@@ -123,7 +123,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         id: 'debitCash',
         accessorKey: 'debitCash',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (trx) => (
           <span className={trx.debitCash ? 'text-green-600 font-medium' : 'text-slate-400'}>
             {trx.debitCash ? currenciesFormat('idr', trx.debitCash) : '0'}
@@ -135,7 +135,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         id: 'creditCash',
         accessorKey: 'creditCash',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         headerClassName: 'border-r border-slate-200',
         className: 'border-r border-slate-100',
         cell: (trx) => (
@@ -179,7 +179,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
       {
         header: 'ACTION',
         id: 'action',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (trx) => {
           const isLocked = Boolean(trx.is_lock || trx.isLock);

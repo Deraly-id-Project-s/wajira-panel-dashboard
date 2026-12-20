@@ -179,7 +179,7 @@ export default function TransactionForm({
             )} />
             <FormField control={form.control} name="transactionProof" render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Bukti Transaksi (Payment Proof)</FormLabel>
+                <FormLabel>Bukti Transaksi</FormLabel>
                 <FormControl className="flex-1 flex flex-col">
                   <FileInput
                     className="flex-1 flex flex-col"

@@ -95,7 +95,7 @@ export default function PermissionsPage() {
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         className: 'w-[80px]',
         cell: (item) => (
           <div onClick={(e) => e.stopPropagation()}>

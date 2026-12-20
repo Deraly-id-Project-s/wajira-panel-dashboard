@@ -24,40 +24,40 @@ export function LPJTable({
       {
         header: 'KODE LPJ',
         accessorKey: 'kodeLPJ',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => item.kodeLPJ || '-',
       },
       {
         header: 'DRIVER',
         accessorKey: 'driver',
-        alignment: 'center',
+        alignment: 'left',
         className: 'whitespace-nowrap',
         cell: (item) => item.driver || '-',
       },
       {
         header: 'NO POLISI',
         accessorKey: 'noPolisi',
-        alignment: 'center',
+        alignment: 'left',
         className: 'whitespace-nowrap',
         cell: (item) => item.noPolisi || '-',
       },
       {
         header: 'TGL BERANGKAT',
         accessorKey: 'tglBerangkat',
-        alignment: 'center',
+        alignment: 'left',
         className: 'whitespace-nowrap',
         cell: (item) => (item.tglBerangkat ? format(new Date(item.tglBerangkat), 'dd/MM/yyyy') : '-'),
       },
       {
         header: 'TGL KEMBALI',
         accessorKey: 'tglKembali',
-        alignment: 'center',
+        alignment: 'left',
         className: 'whitespace-nowrap',
         cell: (item) => (item.tglKembali ? format(new Date(item.tglKembali), 'dd/MM/yyyy') : '-'),
       },
       {
         header: 'RUTE',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <span className="inline-flex flex-col items-center gap-1">
             <span>{item.ruteAsal}</span>
@@ -68,20 +68,20 @@ export function LPJTable({
       {
         header: 'MUATAN',
         accessorKey: 'muatan',
-        alignment: 'center',
+        alignment: 'left',
         className: 'whitespace-nowrap',
         cell: (item) => item.muatan || '-',
       },
       {
         header: 'TOTAL KM',
         accessorKey: 'totalKM',
-        alignment: 'center',
+        alignment: 'left',
         className: 'whitespace-nowrap',
         cell: (item) => `${item.totalKM} km`,
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

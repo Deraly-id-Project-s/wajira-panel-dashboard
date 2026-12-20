@@ -28,7 +28,7 @@ export default function LaporanPenjualanPerCustomer({ data, pagination, isLoadin
     {
       header: 'NO',
       id: 'no',
-      alignment: 'center',
+      alignment: 'left',
       cell: (_, idx) => <span className="font-medium text-slate-500">{idx + 1 + (pagination.currentPage - 1) * pagination.perPage}</span>,
     },
     {
@@ -42,7 +42,7 @@ export default function LaporanPenjualanPerCustomer({ data, pagination, isLoadin
       header: 'TGL JUAL',
       accessorKey: 'transaction_date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-gray-600">{formatDate(item.transaction_date)}</span>,
     },
     {
@@ -60,42 +60,42 @@ export default function LaporanPenjualanPerCustomer({ data, pagination, isLoadin
       header: 'QTY',
       accessorKey: 'qty',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-gray-600">{item.qty || 0}</span>,
     },
     {
       header: 'HARGA',
       accessorKey: 'price',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-gray-600">{formatCurrency(item.price)}</span>,
     },
     {
       header: 'BIAYA BBN',
       accessorKey: 'bbn',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-gray-600">{formatCurrency(item.bbn)}</span>,
     },
     {
       header: 'BIAYA EKSPEDISI',
       accessorKey: 'expedition_fee',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-gray-600">{formatCurrency(item.expedition_fee)}</span>,
     },
     {
       header: 'BIAYA LAIN',
       accessorKey: 'other_fee',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-gray-600">{formatCurrency(item.other_fee)}</span>,
     },
     {
       header: 'TOTAL JUAL',
       accessorKey: 'total',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="font-semibold text-slate-900">{formatCurrency(item.total)}</span>,
     }
   ], [pagination.currentPage, pagination.perPage, slug]);

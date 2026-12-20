@@ -42,7 +42,7 @@ export default function LaporanPengirimanTable({
       header: 'Tgl Kirim',
       id: 'tgl_kirim',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="text-gray-600">{formatDate(item.receipt_date)}</span>,
     },
     {
@@ -84,7 +84,7 @@ export default function LaporanPengirimanTable({
       header: 'Sub Blok',
       accessorKey: 'warehouse_sub_block',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       tooltip: 'Lokasi sub-blok penyimpanan unit di dalam gudang',
       cell: (item) => item.warehouse_sub_block?.name ? (
         <CopyBox text={item.warehouse_sub_block?.name} />

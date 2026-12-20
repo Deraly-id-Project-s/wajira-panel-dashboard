@@ -221,7 +221,7 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
             onCheckedChange={(checked) => toggleAllItems(Boolean(checked))}
           />
         ),
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Checkbox
             checked={selectedIds.includes(Number(item.id))}

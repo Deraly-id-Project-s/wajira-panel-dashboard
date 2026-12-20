@@ -167,28 +167,28 @@ export default function PurchaseSparepartTable({
       },
       {
         header: 'Qty',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'qty',
         sortable: true,
         cell: (item) => item.qty || 0,
       },
       {
         header: 'Bruto Total',
-        alignment: 'right',
+        alignment: 'left',
         accessorKey: 'transaction_bruto_total',
         sortable: true,
         cell: (item) => currenciesFormat('idr', item.transaction_bruto_total),
       },
       {
         header: 'Diskon',
-        alignment: 'right',
+        alignment: 'left',
         accessorKey: 'discount',
         sortable: true,
         cell: (item) => currenciesFormat('idr', item.discount || 0),
       },
       {
         header: 'Netto Total',
-        alignment: 'right',
+        alignment: 'left',
         className: 'font-semibold',
         accessorKey: 'transaction_netto_total',
         sortable: true,
@@ -196,7 +196,7 @@ export default function PurchaseSparepartTable({
       },
       {
         header: 'Sisa Pembayaran',
-        alignment: 'right',
+        alignment: 'left',
         accessorKey: 'billing_summary.remaining_payment',
         sortable: true,
         cell: (item) => {
@@ -210,7 +210,7 @@ export default function PurchaseSparepartTable({
       },
       {
         header: 'Status Billing',
-        alignment: 'center',
+        alignment: 'left',
         accessorKey: 'billing_summary.is_paid',
         sortable: true,
         cell: (item) => {
@@ -231,7 +231,7 @@ export default function PurchaseSparepartTable({
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <div className="flex justify-center">

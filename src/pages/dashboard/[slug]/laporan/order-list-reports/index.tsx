@@ -116,7 +116,7 @@ export default function OrderListReportsPage() {
     {
       header: 'STATUS',
       accessorKey: 'status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
           {item.status || '-'}
@@ -131,25 +131,25 @@ export default function OrderListReportsPage() {
     {
       header: 'TOTAL TARIF',
       accessorKey: 'total_tarif',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="tabular-nums font-semibold">{item.total_tarif || 0}</span>,
     },
     {
       header: 'TOTAL DO',
       accessorKey: 'total_expedition',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="tabular-nums font-semibold">{item.total_expedition || 0}</span>,
     },
     {
       header: 'DO SELESAI',
       accessorKey: 'total_done_expedition',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="tabular-nums text-green-600 font-medium">{item.total_done_expedition || 0}</span>,
     },
     {
       header: 'DO PROSES',
       accessorKey: 'total_process_expedition',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => <span className="tabular-nums text-amber-600 font-medium">{item.total_process_expedition || 0}</span>,
     },
     {
@@ -165,13 +165,13 @@ export default function OrderListReportsPage() {
     {
       header: 'NOMINAL INVOICE',
       accessorKey: 'invoice_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="font-semibold text-gray-900 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.invoice_nominal || 0)}</span>,
     },
     {
       header: 'SISA INVOICE',
       accessorKey: 'invoice_remaining_nominal',
-      alignment: 'right',
+      alignment: 'left',
       cell: (item) => <span className="text-red-600 whitespace-nowrap tabular-nums text-sm">{currenciesFormat('idr', item.invoice_remaining_nominal || 0)}</span>,
     }
   ], [slugParam]);

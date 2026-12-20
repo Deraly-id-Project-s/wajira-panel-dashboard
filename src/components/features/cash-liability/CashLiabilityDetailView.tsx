@@ -121,7 +121,7 @@ export function CashLiabilityDetailView({ transactionType }: CashLiabilityDetail
         header: 'TANGGAL',
         accessorKey: 'date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => <span className="whitespace-nowrap text-slate-700">{item.date ? formatDate(item.date) : '-'}</span>,
       },
       {
@@ -135,7 +135,7 @@ export function CashLiabilityDetailView({ transactionType }: CashLiabilityDetail
         header: 'NOMINAL',
         accessorKey: 'amount',
         sortable: true,
-        alignment: 'right',
+        alignment: 'left',
         cell: (item) => (
           <span className="font-semibold text-slate-900 whitespace-nowrap">
             {currenciesFormat(item.is_usd_transaction ? 'usd' : 'idr', item.amount)}
@@ -146,7 +146,7 @@ export function CashLiabilityDetailView({ transactionType }: CashLiabilityDetail
         header: 'STATUS BAYAR',
         accessorKey: 'is_paid',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => (
           <Badge
             variant="outline"

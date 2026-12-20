@@ -111,7 +111,7 @@ export function DocumentTemplateTable({ data, loading, canEdit, canDelete, onEdi
     {
       header: 'AKSI',
       id: 'actions',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

@@ -51,7 +51,7 @@ export default function PembayaranHutangTable({ data, meta, loading, error, sear
       header: 'Tanggal',
       accessorKey: 'date',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => formatDate(item.date),
     },
     {
@@ -65,26 +65,26 @@ export default function PembayaranHutangTable({ data, meta, loading, error, sear
       header: 'Total Hutang',
       accessorKey: 'grand_total',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => currenciesFormat('idr', item.grand_total)
     },
     {
       header: 'Total Dibayar',
       accessorKey: 'total_paid',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => currenciesFormat('idr', item.total_paid),
     },
     {
       header: 'Sisa Hutang',
       accessorKey: 'remaining_payment',
       sortable: true,
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => currenciesFormat('idr', item.remaining_payment),
     },
     {
       header: 'Status',
-      alignment: 'center',
+      alignment: 'left',
       cell: (item) => {
         const percentage = Math.max(0, Math.min(100, item.paid_percentage));
         const isPaid = item.is_paid ?? item.remaining_payment <= 0;
@@ -116,7 +116,7 @@ export default function PembayaranHutangTable({ data, meta, loading, error, sear
   if (showActions) {
     columns.push({
       header: 'Aksi',
-      alignment: 'center',
+      alignment: 'left',
       sticky: 'right',
       cell: (item) => (
         <DropdownMenu>

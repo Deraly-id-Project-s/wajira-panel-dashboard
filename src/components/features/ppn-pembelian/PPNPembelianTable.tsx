@@ -151,7 +151,7 @@ export default function PPNPembelianTable({
         header: 'Tanggal Beli',
         accessorKey: 'buy_date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => formatDate(item.buy_date),
       },
       {
@@ -185,7 +185,7 @@ export default function PPNPembelianTable({
         header: 'Tanggal FPM',
         accessorKey: 'fp_date',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const hasFp = Boolean(item.fp_date);
           return (
@@ -204,7 +204,7 @@ export default function PPNPembelianTable({
         header: 'Masa NSFPM',
         accessorKey: 'nsfp_age',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const hasNsfpAge = Boolean(item.nsfp_age);
           return (
@@ -221,7 +221,7 @@ export default function PPNPembelianTable({
       },
       {
         header: 'Nomor NSFP',
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => {
           const hasNsfpNumber = Boolean(item.nsfp_number && item.nsfp_number.trim() !== '');
           return (
@@ -249,40 +249,40 @@ export default function PPNPembelianTable({
         header: 'Harga Unit',
         accessorKey: 'unit_price',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.unit_price),
       },
       {
         header: 'Total Harga',
         accessorKey: 'total_price',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.total_price),
       },
       {
         header: 'DPP',
         accessorKey: 'dpp_amount',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.dpp_amount),
       },
       {
         header: 'PPN 11%',
         accessorKey: 'ppn_11',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.ppn_11),
       },
       {
         header: 'Total Bayar',
         accessorKey: 'payment_amount',
         sortable: true,
-        alignment: 'center',
+        alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.payment_amount),
       },
       {
         header: 'Aksi',
-        alignment: 'center',
+        alignment: 'left',
         sticky: 'right',
         cell: (item) => (
           <DropdownMenu>
