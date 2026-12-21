@@ -27,7 +27,7 @@ const toBoolean = (value: unknown) => {
   return false;
 };
 
-const normalizeCashLiability = (item: any): CashLiabilityItem => {
+export const normalizeCashLiability = (item: any): CashLiabilityItem => {
   const cashFlowId =
     item.cash_flow_id !== undefined && item.cash_flow_id !== null && Number(item.cash_flow_id) > 0
       ? toNumber(item.cash_flow_id)
@@ -42,9 +42,39 @@ const normalizeCashLiability = (item: any): CashLiabilityItem => {
         : item.cash_flow?.company_id
           ? toNumber(item.cash_flow.company_id)
           : null,
+    user_id:
+      item.user_id !== undefined && item.user_id !== null
+        ? toNumber(item.user_id)
+        : item.user?.id
+          ? toNumber(item.user.id)
+          : null,
+    user: item.user
+      ? {
+          id: toNumber(item.user.id),
+          name: item.user.name ? String(item.user.name) : null,
+          email: item.user.email ? String(item.user.email) : null,
+        }
+      : null,
+    person: item.person
+      ? {
+          id: toNumber(item.person.id),
+          uuid: item.person.uuid ? String(item.person.uuid) : undefined,
+          code: item.person.code ? String(item.person.code) : null,
+          name: item.person.name ? String(item.person.name) : null,
+          type: item.person.type ? String(item.person.type) : null,
+          phone: item.person.phone ? String(item.person.phone) : null,
+        }
+      : null,
+    person_name: item.person_name
+      ? String(item.person_name)
+      : item.person?.name
+        ? String(item.person.name)
+        : null,
     code: String(item.code ?? '-'),
     source_by: item.source_by ? String(item.source_by) : cashFlowId ? 'system' : 'manual',
     liability_type: String(item.liability_type ?? item.transaction_type ?? 'payable'),
+    liability_category: item.liability_category ? String(item.liability_category) : 'general',
+    liability_category_label: item.liability_category_label ? String(item.liability_category_label) : null,
     cash_flow_id: cashFlowId,
     last_payment_at: item.last_payment_at ?? null,
     date: item.date ?? item.cash_flow?.date ?? null,
@@ -52,6 +82,7 @@ const normalizeCashLiability = (item: any): CashLiabilityItem => {
     amount: toNumber(item.amount ?? item.principal_amount),
     due_date: item.due_date ?? null,
     is_paid: toBoolean(item.is_paid),
+    is_overdue: item.is_overdue !== undefined ? toBoolean(item.is_overdue) : undefined,
     created_at: item.created_at ?? '',
     updated_at: item.updated_at ?? '',
     transaction_type: String(item.transaction_type ?? item.liability_type ?? 'payable'),
@@ -65,10 +96,14 @@ const normalizeCashLiability = (item: any): CashLiabilityItem => {
           uuid: item.cash_flow.uuid ? String(item.cash_flow.uuid) : undefined,
           company_id: toNumber(item.cash_flow.company_id),
           code: String(item.cash_flow.code ?? '-'),
+          flow_type: item.cash_flow.flow_type ? String(item.cash_flow.flow_type) : null,
+          transaction_of: item.cash_flow.transaction_of ? String(item.cash_flow.transaction_of) : null,
           transaction_type: item.cash_flow.transaction_type ? String(item.cash_flow.transaction_type) : undefined,
           date: String(item.cash_flow.date ?? ''),
           note: String(item.cash_flow.note ?? '-'),
           is_paid: toBoolean(item.cash_flow.is_paid),
+          is_valid: item.cash_flow.is_valid !== undefined ? toBoolean(item.cash_flow.is_valid) : undefined,
+          is_posted: item.cash_flow.is_posted !== undefined ? toBoolean(item.cash_flow.is_posted) : undefined,
           remaining_payment: toNumber(item.cash_flow.remaining_payment),
           cash_position: item.cash_flow.cash_position
             ? {
@@ -81,6 +116,38 @@ const normalizeCashLiability = (item: any): CashLiabilityItem => {
           last_payment_at: item.cash_flow.last_payment_at ?? null,
           is_ballanced: item.cash_flow.is_ballanced !== undefined ? toBoolean(item.cash_flow.is_ballanced) : undefined,
           is_usd_transaction: toBoolean(item.cash_flow.is_usd_transaction),
+          source_transaction: item.cash_flow.unit_transaction_billing?.unit_transaction
+            ? {
+                id: toNumber(item.cash_flow.unit_transaction_billing.unit_transaction.id),
+                code: String(item.cash_flow.unit_transaction_billing.unit_transaction.code ?? '-'),
+                type: item.cash_flow.unit_transaction_billing.unit_transaction.type
+                  ? String(item.cash_flow.unit_transaction_billing.unit_transaction.type)
+                  : null,
+                label:
+                  item.cash_flow.unit_transaction_billing.unit_transaction.type === 'sales'
+                    ? 'Penjualan Unit'
+                    : 'Pembelian Unit',
+              }
+            : item.cash_flow.sparepart_transaction_billing?.sparepart_transaction
+              ? {
+                  id: toNumber(item.cash_flow.sparepart_transaction_billing.sparepart_transaction.id),
+                  code: String(item.cash_flow.sparepart_transaction_billing.sparepart_transaction.code ?? '-'),
+                  type: item.cash_flow.sparepart_transaction_billing.sparepart_transaction.type
+                    ? String(item.cash_flow.sparepart_transaction_billing.sparepart_transaction.type)
+                    : null,
+                  label:
+                    item.cash_flow.sparepart_transaction_billing.sparepart_transaction.type === 'sales'
+                      ? 'Penjualan Sparepart'
+                      : 'Pembelian Sparepart',
+                }
+              : item.cash_flow.do_invoice_billing?.do_invoice
+                ? {
+                    id: toNumber(item.cash_flow.do_invoice_billing.do_invoice.id),
+                    code: String(item.cash_flow.do_invoice_billing.do_invoice.code ?? '-'),
+                    type: 'do_invoice',
+                    label: 'DO Invoice',
+                  }
+                : null,
         }
       : null,
   };
@@ -97,6 +164,7 @@ export async function fetchCashLiabilities(
       search: params.search || undefined,
       liability_type: params.liability_type || undefined,
       transaction_type: params.transaction_type || undefined,
+      liability_category: params.liability_category || undefined,
       source_by: params.source_by || undefined,
       is_paid: params.is_paid !== undefined ? params.is_paid : undefined,
       start_date: params.start_date || undefined,

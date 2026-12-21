@@ -3,19 +3,22 @@ import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import type { CashLiabilityItem, CashLiabilityTransactionType } from '@/@types/cash-liability.types';
+import type { CashLiabilityCategory, CashLiabilityItem, CashLiabilityTransactionType } from '@/@types/cash-liability.types';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { Input } from '@/components/ui/input';
 import { InputDate } from '@/components/ui/input-date';
 import { Label } from '@/components/ui/label';
 import { MoneyInput } from '@/components/ui/money-input';
 import RequiredMark from '@/components/ui/required-mark';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateCashLiability, useUpdateCashLiability } from '@/hooks/useCashLiability';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { LIABILITY_CATEGORY_OPTIONS } from './liability-category.utils';
 
 const cashLiabilityFormSchema = z.object({
   code: z.string().optional(),
+  liability_category: z.enum(['general', 'director', 'transaction', 'bank', 'lasing', 'employee']),
   date: z.string().min(1, 'Tanggal wajib diisi'),
   due_date: z.string().optional(),
   amount: z.number().min(1, 'Nominal harus lebih dari 0'),
@@ -58,6 +61,7 @@ export function CashLiabilityFormDialog({
     resolver: zodResolver(cashLiabilityFormSchema),
     defaultValues: {
       code: '',
+      liability_category: 'general',
       date: new Date().toISOString().slice(0, 10),
       due_date: '',
       amount: 0,
@@ -70,6 +74,7 @@ export function CashLiabilityFormDialog({
     if (editingItem) {
       form.reset({
         code: editingItem.code && editingItem.code !== '-' ? editingItem.code : '',
+        liability_category: (editingItem.liability_category || 'general') as CashLiabilityCategory,
         date: toDateInputValue(editingItem.date || editingItem.cash_flow?.date) || new Date().toISOString().slice(0, 10),
         due_date: toDateInputValue(editingItem.due_date),
         amount: Number(editingItem.amount || editingItem.principal_amount || 0),
@@ -78,6 +83,7 @@ export function CashLiabilityFormDialog({
     } else {
       form.reset({
         code: '',
+        liability_category: 'general',
         date: new Date().toISOString().slice(0, 10),
         due_date: '',
         amount: 0,
@@ -89,6 +95,7 @@ export function CashLiabilityFormDialog({
   const handleSubmit = async (values: CashLiabilityFormValues) => {
     const payload = {
       ...(values.code?.trim() ? { code: values.code.trim() } : {}),
+      liability_category: values.liability_category || 'general',
       date: values.date,
       due_date: values.due_date?.trim() ? values.due_date : null,
       amount: Number(values.amount),
@@ -134,15 +141,37 @@ export function CashLiabilityFormDialog({
       isSubmitting={isSubmitting}
     >
       <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="liability-code">Kode (opsional)</Label>
-          <Input
-            id="liability-code"
-            disabled={isSubmitting}
-            value={form.watch('code') || ''}
-            onChange={(e) => form.setValue('code', e.target.value, { shouldValidate: true })}
-            placeholder="Kosongkan untuk generate kode otomatis"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="liability-code">Kode (opsional)</Label>
+            <Input
+              id="liability-code"
+              disabled={isSubmitting}
+              value={form.watch('code') || ''}
+              onChange={(e) => form.setValue('code', e.target.value, { shouldValidate: true })}
+              placeholder="Kosongkan untuk generate kode otomatis"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="liability-category">Kategori {entityLabel}</Label>
+            <Select
+              value={form.watch('liability_category') || 'general'}
+              onValueChange={(val) => form.setValue('liability_category', val as CashLiabilityCategory, { shouldValidate: true })}
+              disabled={isSubmitting}
+            >
+              <SelectTrigger id="liability-category" className="w-full bg-white">
+                <SelectValue placeholder="Pilih kategori" />
+              </SelectTrigger>
+              <SelectContent>
+                {LIABILITY_CATEGORY_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

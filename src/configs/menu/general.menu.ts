@@ -290,6 +290,14 @@ export const getGeneralMenus = (slug: string): MenuItem[] => {
           href: base('/laporan/ballance-report'),
         },
         {
+          label: 'Laporan Hutang',
+          href: base('/laporan/laporan-hutang'),
+        },
+        {
+          label: 'Laporan Piutang',
+          href: base('/laporan/laporan-piutang'),
+        },
+        {
           label: 'Laporan Pembelian',
           href: base('/laporan/laporan-pembelian'),
         },

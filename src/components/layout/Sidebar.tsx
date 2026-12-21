@@ -115,6 +115,8 @@ const ensureReportFallbackSidebarMenus = (menus: MenuItem[], slug: string): Menu
     const balanceColumnHref = slug ? `/dashboard/${slug}/laporan/laporan-neraca-lajur` : '/laporan/laporan-neraca-lajur';
     const profitLossHref = slug ? `/dashboard/${slug}/laporan/laporan-laba-rugi` : '/laporan/laporan-laba-rugi';
     const balanceReportHref = slug ? `/dashboard/${slug}/laporan/ballance-report` : '/laporan/ballance-report';
+    const payableReportHref = slug ? `/dashboard/${slug}/laporan/laporan-hutang` : '/laporan/laporan-hutang';
+    const receivableReportHref = slug ? `/dashboard/${slug}/laporan/laporan-piutang` : '/laporan/laporan-piutang';
     const children = [...menu.children];
     const hasJournal = menu.children.some((child) => child.href === journalHref || child.label === 'Laporan Jurnal');
     const hasGeneralJournal = menu.children.some((child) => child.href === generalJournalHref || child.label === 'Laporan Jurnal Umum');
@@ -122,6 +124,8 @@ const ensureReportFallbackSidebarMenus = (menus: MenuItem[], slug: string): Menu
     const hasBalanceColumn = menu.children.some((child) => child.href === balanceColumnHref || child.label === 'Laporan Neraca Lajur');
     const hasProfitLoss = menu.children.some((child) => child.href === profitLossHref || child.label === 'Laporan Laba Rugi');
     const hasBalanceReport = menu.children.some((child) => child.href === balanceReportHref || child.label === 'Laporan Neraca');
+    const hasPayableReport = menu.children.some((child) => child.href === payableReportHref || child.label === 'Laporan Hutang');
+    const hasReceivableReport = menu.children.some((child) => child.href === receivableReportHref || child.label === 'Laporan Piutang');
 
     if (!hasJournal) {
       const purchaseIndex = children.findIndex((child) => child.label === 'Laporan Pembelian');
@@ -196,6 +200,36 @@ const ensureReportFallbackSidebarMenus = (menus: MenuItem[], slug: string): Menu
       children.splice(insertIndex, 0, {
         label: 'Laporan Neraca',
         href: balanceReportHref,
+      });
+    }
+
+    if (!hasPayableReport) {
+      const balanceIndex = children.findIndex((child) => child.label === 'Laporan Neraca');
+      const purchaseIndex = children.findIndex((child) => child.label === 'Laporan Pembelian');
+      const insertIndex = balanceIndex >= 0
+        ? balanceIndex + 1
+        : purchaseIndex >= 0
+          ? purchaseIndex
+          : children.length;
+
+      children.splice(insertIndex, 0, {
+        label: 'Laporan Hutang',
+        href: payableReportHref,
+      });
+    }
+
+    if (!hasReceivableReport) {
+      const payableIndex = children.findIndex((child) => child.label === 'Laporan Hutang');
+      const purchaseIndex = children.findIndex((child) => child.label === 'Laporan Pembelian');
+      const insertIndex = payableIndex >= 0
+        ? payableIndex + 1
+        : purchaseIndex >= 0
+          ? purchaseIndex
+          : children.length;
+
+      children.splice(insertIndex, 0, {
+        label: 'Laporan Piutang',
+        href: receivableReportHref,
       });
     }
 

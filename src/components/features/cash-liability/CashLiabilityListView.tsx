@@ -3,9 +3,10 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
-import { CheckCircle2, Clock, MoreVertical, Plus, ReceiptText, Wallet } from 'lucide-react';
+import { CheckCircle2, Clock, Download, MoreVertical, Plus, Printer, ReceiptText, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
+  CashLiabilityCategory,
   CashLiabilityItem,
   CashLiabilitySourceBy,
   CashLiabilityTransactionType,
@@ -27,10 +28,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CopyBox } from '@/components/ui/copy-box';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
+import { CustomAndArchiveDocument } from '@/components/ui/CustomAndArchiveDocument';
 import { DatePickerWithRange } from '@/components/ui/date-range-picker';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatDate } from '@/components/ui/format-date';
 import { Progress } from '@/components/ui/progress';
+import { ReportTemplatePrintDialog } from '@/components/ui/report-template-print-dialog';
 import { SearchPagination } from '@/components/ui/search-pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TextTruncate } from '@/components/ui/text-truncate';
@@ -38,9 +41,21 @@ import BaseTable, { type ColumnDef } from '@/components/ui/base-table';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useCashLiabilities, useDeleteCashLiability } from '@/hooks/useCashLiability';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
+import { useReportTemplatePrint } from '@/hooks/useReportTemplatePrint';
+import { getCompanyName, getLetterheadByCompanyId, resolveCompanyId } from '@/lib/print-letterhead';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import { cn } from '@/lib/utils';
 import { CashLiabilityFormDialog } from './CashLiabilityFormDialog';
+import { LIABILITY_CATEGORY_OPTIONS, LiabilityCategoryBadge } from './liability-category.utils';
+import {
+  buildLiabilityArchiveRows,
+  buildLiabilityArchiveTotals,
+  exportLiabilitiesToCsv,
+  getLiabilityArchiveColumns,
+  getLiabilityPersonDisplay,
+  getLiabilityUserColumnLabel,
+} from './liability-report.utils';
+import { LaporanHutangPiutangPrintDocument } from '@/components/features/laporan-hutang-piutang/LaporanHutangPiutangPrintDocument';
 
 interface CashLiabilityListViewProps {
   transactionType: CashLiabilityTransactionType;
@@ -80,6 +95,9 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
   const { companyId, isLoading: isCompanyLoading } = useCompany();
   const companyNumber = Number(companyId || 0);
+  const resolvedCompanyId = resolveCompanyId(router.query.slug, companyId) || companyNumber;
+  const selectedPrintBackground = getLetterheadByCompanyId(resolvedCompanyId);
+  const templatePrint = useReportTemplatePrint(selectedPrintBackground);
   const config = VIEW_CONFIG[transactionType];
 
   const { hasPermission } = usePermissionGuard();
@@ -93,6 +111,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
   const [perPage, setPerPage] = useState(25);
   const [paidFilter, setPaidFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
   const [sourceFilter, setSourceFilter] = useState<'all' | CashLiabilitySourceBy>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | CashLiabilityCategory>('all');
   const [date, setDate] = useState<DateRange | undefined>();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -120,6 +139,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
       company_id: companyNumber || undefined,
       liability_type: transactionType,
       transaction_type: transactionType,
+      liability_category: categoryFilter === 'all' ? undefined : categoryFilter,
       source_by: sourceFilter === 'all' ? undefined : sourceFilter,
       search: searchValue || undefined,
       is_paid: paidFilter === 'all' ? undefined : paidFilter === 'paid',
@@ -233,6 +253,38 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         ),
       },
       {
+        header: 'KODE KAS HARIAN',
+        accessorKey: 'cash_flow.code',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) =>
+          item.cash_flow?.code ? (
+            <CopyBox
+              text={item.cash_flow.code}
+              href={item.cash_flow_id ? `/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}` : undefined}
+            />
+          ) : (
+            <span className="text-slate-400">-</span>
+          ),
+      },
+      {
+        header: getLiabilityUserColumnLabel(transactionType).toUpperCase(),
+        accessorKey: 'person_name',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => {
+          const { name, subtitle } = getLiabilityPersonDisplay(item);
+          return (
+            <div className="min-w-[140px]">
+              <div className="font-medium text-slate-800">{name}</div>
+              {subtitle ? (
+                <div className="text-xs text-slate-500">{subtitle}</div>
+              ) : null}
+            </div>
+          );
+        },
+      },
+      {
         header: 'SUMBER',
         accessorKey: 'source_by',
         sortable: true,
@@ -254,19 +306,16 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         },
       },
       {
-        header: 'KODE KAS HARIAN',
-        accessorKey: 'cash_flow.code',
+        header: 'KATEGORI',
+        accessorKey: 'liability_category',
         sortable: true,
         alignment: 'left',
-        cell: (item) =>
-          item.cash_flow?.code ? (
-            <CopyBox
-              text={item.cash_flow.code}
-              href={item.cash_flow_id ? `/dashboard/${slug}/finance/transaksi-kas-harian/${item.cash_flow_id}` : undefined}
-            />
-          ) : (
-            <span className="text-slate-400">-</span>
-          ),
+        cell: (item) => (
+          <LiabilityCategoryBadge
+            category={item.liability_category}
+            label={item.liability_category_label}
+          />
+        ),
       },
       {
         header: 'TANGGAL',
@@ -431,8 +480,78 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
         <title>{config.headTitle}</title>
       </Head>
 
-      <div className="space-y-6">
-        <PageHeader title={config.title} subtitle={config.subtitle} />
+      <div className="no-print space-y-6">
+        <PageHeader
+          title={config.title}
+          subtitle={config.subtitle}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  exportLiabilitiesToCsv({
+                    items,
+                    transactionType,
+                    reportTitle: config.title,
+                    companyName: getCompanyName(resolvedCompanyId),
+                    periodLabel:
+                      startDate && endDate
+                        ? `${formatDate(startDate)} - ${formatDate(endDate)}`
+                        : startDate
+                          ? formatDate(startDate)
+                          : 'Semua Periode',
+                  })
+                }
+                disabled={items.length === 0 || query.isFetching}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Export
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={templatePrint.openPrintDialog}
+                disabled={items.length === 0}
+              >
+                <Printer className="mr-2 h-4 w-4" />
+                Print
+              </Button>
+              <CustomAndArchiveDocument
+                reportTitle={config.title}
+                companyName={getCompanyName(resolvedCompanyId)}
+                periodLabel={
+                  startDate && endDate
+                    ? `${formatDate(startDate)} - ${formatDate(endDate)}`
+                    : startDate
+                      ? formatDate(startDate)
+                      : 'Semua Periode'
+                }
+                data={buildLiabilityArchiveRows(items)}
+                columns={getLiabilityArchiveColumns(transactionType)}
+                totals={buildLiabilityArchiveTotals({
+                  principalLabel: config.principalLabel,
+                  remainingLabel: config.remainingLabel,
+                  principalIdr: summary.principalIdr,
+                  paidIdr: summary.paidIdr,
+                  remainingIdr: summary.remainingIdr,
+                })}
+                archiveSourceLabel={config.title}
+                defaultArchiveName={`${config.title} - ${
+                  startDate && endDate
+                    ? `${formatDate(startDate)} - ${formatDate(endDate)}`
+                    : startDate
+                      ? formatDate(startDate)
+                      : 'Semua Periode'
+                }`}
+                size="sm"
+                disabled={items.length === 0}
+              />
+            </div>
+          }
+        />
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {summaryCards.map((card) => (
@@ -495,6 +614,25 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
                   <SelectItem value="all">Semua Sumber</SelectItem>
                   <SelectItem value="manual">Manual</SelectItem>
                   <SelectItem value="system">Sistem</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
+                value={categoryFilter}
+                onValueChange={(val: 'all' | CashLiabilityCategory) => {
+                  setCategoryFilter(val);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-[200px] bg-white h-9 border-slate-300">
+                  <SelectValue placeholder="Kategori" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Kategori</SelectItem>
+                  {LIABILITY_CATEGORY_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value} maxLength={50}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -563,6 +701,35 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <LaporanHutangPiutangPrintDocument
+        reportTitle={config.title}
+        transactionType={transactionType}
+        data={items}
+        template={templatePrint.selectedTemplate}
+        fallbackBackground={selectedPrintBackground}
+        companyName={getCompanyName(resolvedCompanyId)}
+        periodLabel={
+          startDate && endDate
+            ? `${formatDate(startDate)} - ${formatDate(endDate)}`
+            : startDate
+              ? formatDate(startDate)
+              : 'Semua Periode'
+        }
+        reportPage={page}
+        reportTotal={meta.total}
+        printedAt={templatePrint.printedAt}
+      />
+
+      <ReportTemplatePrintDialog
+        open={templatePrint.isDialogOpen}
+        onOpenChange={templatePrint.setIsDialogOpen}
+        selectedTemplateId={templatePrint.selectedTemplateId}
+        onTemplateChange={templatePrint.setSelectedTemplateId}
+        onPrint={templatePrint.printWithSelectedTemplate}
+        isPreparingPrint={templatePrint.isPreparingPrint}
+        reportName={config.title.toLowerCase()}
+      />
     </DashboardLayout>
   );
 }

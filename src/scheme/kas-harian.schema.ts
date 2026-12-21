@@ -42,6 +42,7 @@ export const kasHarianSchema = z
     note: z.string().trim().min(3, 'Keterangan minimal 3 karakter'),
     has_liability: z.boolean().default(false),
     due_date: optionalDateField,
+    liability_category: z.enum(['general', 'director', 'transaction', 'bank', 'lasing', 'employee']).default('general'),
     is_liability_payment: z.boolean().default(false),
     flow_type: z.enum(['normal', 'liability_payment']).default('normal'),
     cash_liability_id: z.number().nullable().optional(),

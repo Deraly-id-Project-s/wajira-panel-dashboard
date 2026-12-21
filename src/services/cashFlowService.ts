@@ -137,6 +137,7 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
   flow_type: payload.flow_type ? String(payload.flow_type) : 'normal',
   has_liability: payload.has_liability !== undefined ? toBoolean(payload.has_liability) : false,
   due_date: payload.due_date ?? payload.cash_liability?.due_date ?? null,
+  liability_category: payload.liability_category ?? payload.cash_liability?.liability_category ?? null,
   cash_liability_id: payload.cash_liability_id !== undefined && payload.cash_liability_id !== null ? toNumber(payload.cash_liability_id) : null,
   cash_liability: payload.cash_liability
     ? {
@@ -144,6 +145,8 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
         uuid: payload.cash_liability.uuid,
         code: String(payload.cash_liability.code ?? '-'),
         cash_flow_id: toNumber(payload.cash_liability.cash_flow_id),
+        liability_category: payload.cash_liability.liability_category ?? null,
+        liability_category_label: payload.cash_liability.liability_category_label ?? null,
         last_payment_at: payload.cash_liability.last_payment_at ?? null,
         due_date: payload.cash_liability.due_date ?? null,
         is_paid: toBoolean(payload.cash_liability.is_paid),
@@ -536,8 +539,11 @@ const buildCashFlowFormData = (payload: CashFlowPayload) => {
   if (payload.has_liability !== undefined) {
     formData.append('has_liability', payload.has_liability ? 'true' : 'false');
   }
-  if (payload.due_date) {
+  if (payload.has_liability && payload.due_date) {
     formData.append('due_date', payload.due_date);
+  }
+  if (payload.has_liability && payload.liability_category && payload.flow_type !== 'liability_payment') {
+    formData.append('liability_category', payload.liability_category);
   }
   if (payload.flow_type) {
     formData.append('flow_type', payload.flow_type);

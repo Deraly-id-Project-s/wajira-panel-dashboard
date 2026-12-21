@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { useKas } from '@/hooks/useKas';
 import { useCashLiabilities } from '@/hooks/useCashLiability';
+import { LIABILITY_CATEGORY_OPTIONS } from '@/components/features/cash-liability/liability-category.utils';
 import { Badge } from '@/components/ui/badge';
 import RequiredMark from '@/components/ui/required-mark';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
@@ -367,6 +368,37 @@ export default function KasHarianForm({
                           className="h-10 w-full bg-white"
                         />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="liability_category"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel className="text-sm font-medium">
+                        {activeType === 'credit' ? 'Kategori Piutang' : 'Kategori Hutang'}
+                      </FormLabel>
+                      <Select
+                        value={field.value || 'general'}
+                        onValueChange={field.onChange}
+                        disabled={isBusy}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="h-10 w-full bg-white">
+                            <SelectValue placeholder="Pilih kategori" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {LIABILITY_CATEGORY_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value} maxLength={50}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}

@@ -249,6 +249,8 @@ export interface CashLiabilitySummary {
   uuid?: string;
   code: string;
   cash_flow_id: number;
+  liability_category?: string | null;
+  liability_category_label?: string | null;
   last_payment_at?: string | null;
   due_date?: string | null;
   is_paid: boolean;
@@ -263,6 +265,7 @@ export interface KasHarian {
   flow_type?: 'normal' | 'liability_payment' | string;
   has_liability?: boolean;
   due_date?: string | null;
+  liability_category?: string | null;
   cash_liability_id?: number | null;
   cash_liability?: CashLiabilitySummary | null;
   liability_reference?: CashLiabilitySummary | null;
@@ -357,6 +360,7 @@ export interface CashFlowPayload {
   is_approve_update?: boolean;
   has_liability?: boolean;
   due_date?: string | null;
+  liability_category?: string | null;
   flow_type?: 'normal' | 'liability_payment' | string;
   cash_liability_id?: number | null;
 }
