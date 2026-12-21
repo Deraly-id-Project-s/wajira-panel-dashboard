@@ -54,7 +54,7 @@ import { ReportArchiveAction } from '@/components/features/report-archive/Report
 import type { ReportArchiveColumn } from '@/lib/report-archive';
 import { resolveCompanyId, getLetterheadByCompanyId, getCompanyName } from '@/lib/print-letterhead';
 import PurchasePrintDocument from '@/components/features/unit-transaksi/purchase/PurchasePrintDocument';
-import { isUnitUsdTransaction } from '@/utils/payment-helpers';
+import { getUnitTransactionRemainingAmount, isUnitUsdTransaction } from '@/utils/payment-helpers';
 
 const readApiError = (error: any): string => {
   const details = error?.details ?? error?.response?.data?.errors;
@@ -620,7 +620,13 @@ export default function PurchaseDetailPage() {
                 size="sm"
                 type="button"
                 variant="success"
-                disabled={!canEdit || isPaid || updateBillingIsPaid.isPending || purchase?.unit_transaction_billing == null}
+                disabled={
+                  !canEdit
+                  || isPaid
+                  || getUnitTransactionRemainingAmount(purchase, unitItems, resolvedBillingHistories) !== 0
+                  || updateBillingIsPaid.isPending
+                  || purchase?.unit_transaction_billing == null
+                }
                 onClick={() => setIsMarkAsPaidDialogOpen(true)}
               >
                 <CheckCircle2 className="mr-2 h-4 w-4" />

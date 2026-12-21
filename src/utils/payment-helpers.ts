@@ -503,6 +503,21 @@ export function getUnitTransactionRemainingPayment(item: any): number {
   return Number(item.remainingPayment || 0);
 }
 
+/**
+ * Compute remaining unpaid amount (IDR or USD) consistently with detail summary cards.
+ */
+export function getUnitTransactionRemainingAmount(
+  data: any,
+  items: any[] = [],
+  billingHistories: any[] = [],
+): number {
+  if (!data) return 0;
+  if (isUnitUsdTransaction(data)) {
+    return getUsdTransactionSummary(data, items, billingHistories).remainingPaymentUsd;
+  }
+  return getIdrTransactionSummary(data, items, billingHistories).remainingPaymentIdr;
+}
+
 export function isKasDisabledForTransaction(
   kasCurrencyType?: string | null,
   isUsdTransaction?: boolean,

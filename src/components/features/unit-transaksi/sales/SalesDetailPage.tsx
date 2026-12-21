@@ -54,7 +54,7 @@ import type { DocumentArchive } from '@/@types/document-archive.types';
 import { resolveCompanyId, getLetterheadByCompanyId, getCompanyName } from '@/lib/print-letterhead';
 import { useUnitTransactionTypeDetails, useUpdateUnitTransactionDocumentArchive } from '@/hooks/useUnitTransaction';
 import SalesPrintDocument from '@/components/features/unit-transaksi/sales/SalesPrintDocument';
-import { isUnitUsdTransaction } from '@/utils/payment-helpers';
+import { getUnitTransactionRemainingAmount, isUnitUsdTransaction } from '@/utils/payment-helpers';
 
 export default function SalesDetailPage() {
   const router = useRouter();
@@ -652,7 +652,17 @@ export default function SalesDetailPage() {
                 size="sm"
                 type="button"
                 variant="success"
-                disabled={isPaid || updateBillingIsPaid.isPending || sales?.unit_transaction_billing == null || (!canCreate && !canEdit)}
+                disabled={
+                  isPaid
+                  || getUnitTransactionRemainingAmount(
+                    salesData ?? sales,
+                    salesData?.lineItems ?? sales?.unit_transaction_items ?? [],
+                    resolvedBillingHistories,
+                  ) !== 0
+                  || updateBillingIsPaid.isPending
+                  || sales?.unit_transaction_billing == null
+                  || (!canCreate && !canEdit)
+                }
                 onClick={() => setIsMarkAsPaidDialogOpen(true)}
               >
                 <CheckCircle2 className="mr-2 h-4 w-4" />
