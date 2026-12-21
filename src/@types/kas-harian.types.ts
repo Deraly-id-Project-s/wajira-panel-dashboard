@@ -448,5 +448,8 @@ export interface KasHarianListItem {
   is_balanced?: boolean;
   is_update_request?: boolean;
   is_update_approve?: boolean;
+  flow_type?: 'normal' | 'liability_payment' | string;
+  has_liability?: boolean;
+  cash_liability?: CashLiabilitySummary | null;
   transaction_flows?: KasHarianLinkedTransactionFlow[];
 }

@@ -15,13 +15,8 @@ export const LIABILITY_CATEGORY_OPTIONS: Array<{
   },
   {
     value: 'director',
-    label: 'direksi',
+    label: 'Direksi',
     badgeClassName: 'border-purple-200 bg-purple-50 text-purple-700',
-  },
-  {
-    value: 'transaction',
-    label: 'Transaksi jual/beli',
-    badgeClassName: 'border-blue-200 bg-blue-50 text-blue-700',
   },
   {
     value: 'bank',

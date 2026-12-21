@@ -253,7 +253,7 @@ export default function BBNBillDetailPage() {
       {
         header: 'Aksi',
         alignment: 'left',
-        sticky: 'right',
+        sticky: 'left',
         cell: (item) => (
           <div className="flex items-center justify-center gap-3">
             <Link

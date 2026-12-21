@@ -378,20 +378,24 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
           );
         },
       },
-      {
-        header: 'SISA',
-        accessorKey: 'remaining_amount',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => {
-          const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
-          return (
-            <span className={cn('font-semibold whitespace-nowrap', item.remaining_amount > 0 ? 'text-rose-700' : 'text-slate-500')}>
-              {currenciesFormat(currency, item.remaining_amount)}
-            </span>
-          );
-        },
-      },
+      ...(transactionType === 'payable'
+        ? [
+            {
+              header: 'SISA',
+              accessorKey: 'remaining_amount',
+              sortable: true,
+              alignment: 'left',
+              cell: (item: CashLiabilityItem) => {
+                const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
+                return (
+                  <span className={cn('font-semibold whitespace-nowrap', item.remaining_amount > 0 ? 'text-rose-700' : 'text-slate-500')}>
+                    {currenciesFormat(currency, item.remaining_amount)}
+                  </span>
+                );
+              },
+            } satisfies ColumnDef<CashLiabilityItem>,
+          ]
+        : []),
       {
         header: 'STATUS',
         accessorKey: 'is_paid',
@@ -532,6 +536,7 @@ export function CashLiabilityListView({ transactionType }: CashLiabilityListView
                 data={buildLiabilityArchiveRows(items)}
                 columns={getLiabilityArchiveColumns(transactionType)}
                 totals={buildLiabilityArchiveTotals({
+                  transactionType,
                   principalLabel: config.principalLabel,
                   remainingLabel: config.remainingLabel,
                   principalIdr: summary.principalIdr,

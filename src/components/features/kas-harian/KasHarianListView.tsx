@@ -63,6 +63,9 @@ export const mapManualCashFlow = (item: KasHarian): KasHarianListItem => ({
     : undefined,
   is_update_request: Boolean(item.is_update_request),
   is_update_approve: Boolean(item.is_update_approve ?? item.is_approve_update),
+  flow_type: item.flow_type,
+  has_liability: item.has_liability,
+  cash_liability: item.cash_liability ?? item.liability_reference ?? null,
   transaction_flows: item.transaction_flows ?? [],
 });
 

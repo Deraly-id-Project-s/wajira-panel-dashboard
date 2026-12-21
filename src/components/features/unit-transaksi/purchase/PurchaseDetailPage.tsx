@@ -254,6 +254,7 @@ export default function PurchaseDetailPage() {
         value: totalTagihan,
         format: (isUsdTransaction ? 'number' : 'currency') as 'currency' | 'number',
         label: 'Total',
+        alignment: 'left',
       },
     ],
     [totalTagihan, isUsdTransaction]
@@ -294,7 +295,7 @@ export default function PurchaseDetailPage() {
         ? [
           {
             header: 'Nominal Pembayaran BCA USD',
-            alignment: 'right' as const,
+            alignment: 'left' as const,
             cell: (history: any) => {
               const usdPayment = Number(history.bca_payment_usd_amount ?? 0);
               return usdPayment > 0 ? `$ ${usdPayment.toLocaleString('id-ID')}` : '-';
@@ -304,7 +305,7 @@ export default function PurchaseDetailPage() {
         : [
           {
             header: 'Nominal Pembayaran BCA IDR',
-            alignment: 'right' as const,
+            alignment: 'left' as const,
             cell: (history: any) => {
               const bcaPayment = Number(history.bca_payment_amount ?? 0);
               return bcaPayment > 0 ? `Rp ${bcaPayment.toLocaleString('id-ID')}` : '-';
@@ -312,7 +313,7 @@ export default function PurchaseDetailPage() {
           },
           {
             header: 'Nominal Pembayaran CASH IDR',
-            alignment: 'right' as const,
+            alignment: 'left' as const,
             cell: (history: any) => {
               const cashPayment = Number(history.cash_payment_amount ?? 0);
               return cashPayment > 0 ? `Rp ${cashPayment.toLocaleString('id-ID')}` : '-';

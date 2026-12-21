@@ -48,6 +48,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useApproveCashFlowUpdate, useKasHarianDetail, useUpdateKasHarian } from '@/hooks/useKasHarian';
 import { useKas } from '@/hooks/useKas';
+import { isKasHarianMarkPaidBlocked } from '@/services/cashFlowService';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 
@@ -655,10 +656,7 @@ export default function KasHarianDetailPage() {
     );
   }
 
-  const isLiabilityMarkPaidBlocked =
-    cashFlowDetail.flow_type === 'liability_payment' &&
-    Boolean(cashFlowDetail.has_liability) &&
-    cashFlowDetail.cash_liability?.is_paid === false;
+  const isLiabilityMarkPaidBlocked = isKasHarianMarkPaidBlocked(cashFlowDetail);
 
   return (
     <DashboardLayout>

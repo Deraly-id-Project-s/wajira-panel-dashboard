@@ -17,6 +17,7 @@ import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import {
   KAS_HARIAN_MONTHS,
   filterKasHarianByMonth,
+  isKasHarianMarkPaidBlocked,
   sortKasHarianByMonthDescDayAsc,
 } from '@/services/cashFlowService';
 
@@ -387,12 +388,19 @@ export default function KasHarianTable({
               ) : null}
               {item.cashFlowId && onToggleStatus ? (
                 <>
-                  {item.isValid && !item.is_paid ? (
-                    <DropdownMenuItem onClick={() => onToggleStatus(item)} className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer font-medium" disabled={!item.isValid}>
+                  {!item.is_paid ? (
+                    <DropdownMenuItem
+                      onClick={() => onToggleStatus(item)}
+                      className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer font-medium disabled:cursor-not-allowed"
+                      disabled={isKasHarianMarkPaidBlocked(item)}
+                    >
                       Tandai Lunas
                     </DropdownMenuItem>
                   ) : (
-                    <DropdownMenuItem onClick={() => onToggleStatus(item)} className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer font-medium" disabled={!item.is_paid}>
+                    <DropdownMenuItem
+                      onClick={() => onToggleStatus(item)}
+                      className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer font-medium"
+                    >
                       Tandai Belum Lunas
                     </DropdownMenuItem>
                   )}

@@ -173,7 +173,7 @@ export function LaporanHutangPiutangPrintDocument({
                         'Catatan',
                         'Pokok',
                         'Terbayar',
-                        'Sisa / Status',
+                        transactionType === 'payable' ? 'Sisa / Status' : 'Status',
                       ].map((label, idx) => (
                         <th
                           key={label}
@@ -222,8 +222,12 @@ export function LaporanHutangPiutangPrintDocument({
                               {currenciesFormat(currency, item.total_paid)}
                             </td>
                             <td className="border border-slate-300 px-1.5 py-1.5 text-right tabular-nums">
-                              <div>{currenciesFormat(currency, item.remaining_amount)}</div>
-                              <div className="text-[5.5pt] text-slate-600">{statusLabel}</div>
+                              {transactionType === 'payable' ? (
+                                <div>{currenciesFormat(currency, item.remaining_amount)}</div>
+                              ) : null}
+                              <div className={transactionType === 'payable' ? 'text-[5.5pt] text-slate-600' : 'font-medium text-slate-700'}>
+                                {statusLabel}
+                              </div>
                             </td>
                           </tr>
                         );
@@ -241,7 +245,7 @@ export function LaporanHutangPiutangPrintDocument({
                           {currenciesFormat('idr', totals.paidIdr)}
                         </td>
                         <td className="border border-slate-400 px-1.5 py-2 text-right tabular-nums">
-                          {currenciesFormat('idr', totals.remainingIdr)}
+                          {transactionType === 'payable' ? currenciesFormat('idr', totals.remainingIdr) : '-'}
                         </td>
                       </tr>
                     )}

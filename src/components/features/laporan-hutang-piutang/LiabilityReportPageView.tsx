@@ -404,16 +404,20 @@ export function LiabilityReportPageView({ transactionType }: LiabilityReportPage
           return <span className="font-medium text-emerald-700">{currenciesFormat(currency, item.total_paid)}</span>;
         },
       },
-      {
-        header: 'SISA',
-        accessorKey: 'remaining_amount',
-        sortable: true,
-        alignment: 'right',
-        cell: (item) => {
-          const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
-          return <span className="font-semibold text-amber-700">{currenciesFormat(currency, item.remaining_amount)}</span>;
-        },
-      },
+      ...(transactionType === 'payable'
+        ? [
+            {
+              header: 'SISA',
+              accessorKey: 'remaining_amount',
+              sortable: true,
+              alignment: 'right',
+              cell: (item: CashLiabilityItem) => {
+                const currency = item.cash_flow?.is_usd_transaction ? 'usd' : 'idr';
+                return <span className="font-semibold text-amber-700">{currenciesFormat(currency, item.remaining_amount)}</span>;
+              },
+            } satisfies ColumnDef<CashLiabilityItem>,
+          ]
+        : []),
       {
         header: 'PROGRES',
         accessorKey: 'paid_percentage',
@@ -485,13 +489,14 @@ export function LiabilityReportPageView({ transactionType }: LiabilityReportPage
   const archiveTotals = useMemo(
     () =>
       buildLiabilityArchiveTotals({
+        transactionType,
         principalLabel: config.principalLabel,
         remainingLabel: config.remainingLabel,
         principalIdr: summary.principalIdr,
         paidIdr: summary.paidIdr,
         remainingIdr: summary.remainingIdr,
       }),
-    [config.principalLabel, config.remainingLabel, summary.paidIdr, summary.principalIdr, summary.remainingIdr],
+    [config.principalLabel, config.remainingLabel, summary.paidIdr, summary.principalIdr, summary.remainingIdr, transactionType],
   );
 
   const periodLabel = useMemo(() => {

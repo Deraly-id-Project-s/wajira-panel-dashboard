@@ -25,6 +25,20 @@ const toBoolean = (value: unknown): boolean => {
   return false;
 };
 
+/**
+ * Check whether marking a cash flow as paid is blocked due to an unpaid linked liability.
+ */
+export const isKasHarianMarkPaidBlocked = (
+  item?: {
+    flow_type?: string | null;
+    has_liability?: boolean;
+    cash_liability?: { is_paid?: boolean } | null;
+  } | null,
+): boolean =>
+  item?.flow_type === 'liability_payment' &&
+  Boolean(item?.has_liability) &&
+  item?.cash_liability?.is_paid === false;
+
 export const getKasHarianPaymentDate = (item: {
   date: string;
   last_payment_at?: string | null;

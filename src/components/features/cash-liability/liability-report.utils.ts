@@ -16,7 +16,7 @@ export function getLiabilityPersonDisplay(item: CashLiabilityItem) {
 }
 
 export function getLiabilityArchiveColumns(transactionType: CashLiabilityTransactionType): ReportArchiveColumn[] {
-  return [
+  const columns: ReportArchiveColumn[] = [
     { key: 'code', label: 'Kode Transaksi' },
     { key: 'cash_flow_code', label: 'Kode Kas Harian' },
     { key: 'user', label: getLiabilityUserColumnLabel(transactionType) },
@@ -27,9 +27,14 @@ export function getLiabilityArchiveColumns(transactionType: CashLiabilityTransac
     { key: 'description', label: 'Catatan' },
     { key: 'principal_amount', label: 'Pokok', align: 'right' },
     { key: 'total_paid', label: 'Terbayar', align: 'right' },
-    { key: 'remaining_amount', label: 'Sisa', align: 'right' },
-    { key: 'status', label: 'Status', align: 'center' },
   ];
+
+  if (transactionType === 'payable') {
+    columns.push({ key: 'remaining_amount', label: 'Sisa', align: 'right' });
+  }
+
+  columns.push({ key: 'status', label: 'Status', align: 'center' });
+  return columns;
 }
 
 export function buildLiabilityArchiveRows(items: CashLiabilityItem[]) {
@@ -53,23 +58,30 @@ export function buildLiabilityArchiveRows(items: CashLiabilityItem[]) {
 }
 
 export function buildLiabilityArchiveTotals({
+  transactionType = 'payable',
   principalLabel,
   remainingLabel,
   principalIdr,
   paidIdr,
   remainingIdr,
 }: {
+  transactionType?: CashLiabilityTransactionType;
   principalLabel: string;
   remainingLabel: string;
   principalIdr: number;
   paidIdr: number;
   remainingIdr: number;
 }): ReportArchiveTotal[] {
-  return [
+  const totals: ReportArchiveTotal[] = [
     { key: 'principal_amount', label: principalLabel, value: principalIdr, format: 'currency' },
     { key: 'total_paid', label: 'Total Terbayar', value: paidIdr, format: 'currency' },
-    { key: 'remaining_amount', label: remainingLabel, value: remainingIdr, format: 'currency' },
   ];
+
+  if (transactionType === 'payable') {
+    totals.push({ key: 'remaining_amount', label: remainingLabel, value: remainingIdr, format: 'currency' });
+  }
+
+  return totals;
 }
 
 export function exportLiabilitiesToCsv({
@@ -91,6 +103,7 @@ export function exportLiabilitiesToCsv({
   }
 
   const escapeCell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const includeRemaining = transactionType === 'payable';
   const headers = [
     'NO',
     'KODE TRANSAKSI',
@@ -104,7 +117,7 @@ export function exportLiabilitiesToCsv({
     'MATA UANG',
     'POKOK',
     'TERBAYAR',
-    'SISA',
+    ...(includeRemaining ? ['SISA'] : []),
     'PROGRES (%)',
     'STATUS',
   ];
@@ -133,7 +146,7 @@ export function exportLiabilitiesToCsv({
         escapeCell(currency),
         item.principal_amount,
         item.total_paid,
-        item.remaining_amount,
+        ...(includeRemaining ? [item.remaining_amount] : []),
         Number(item.paid_percentage || 0).toFixed(1),
         escapeCell(status),
       ].join(',');
