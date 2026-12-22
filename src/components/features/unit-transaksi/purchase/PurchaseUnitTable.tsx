@@ -288,7 +288,7 @@ export default function PurchaseUnitTable({
           const usdDiscount = Number(item.price_usd_discount ?? (item as any).price_discount_usd ?? (item as any).usd_discount ?? 0);
 
           return (
-            <div className="text-center">
+            <div className="text-left">
               <FilteredCurrency idr={unitIdrPrice} usd={unitUsdPrice} />
               {idrDiscount > 0 && (
                 <span className="block text-[11px] text-emerald-600 font-medium">

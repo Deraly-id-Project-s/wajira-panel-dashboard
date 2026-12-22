@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { terimaPiutangSchema, TerimaPiutangFormValues } from '@/scheme/piutang.schema';
 import { toast } from 'sonner';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Button } from '@/components/ui/button';
@@ -36,7 +37,11 @@ export default function TerimaPiutangDialog({ open, onClose, onSubmit }: Props) 
       form.reset();
       onClose();
     } catch (error: any) {
-      toast.error(error?.message ?? 'Gagal menerima pembayaran');
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Gagal menerima pembayaran',
+      );
     }
   };
 

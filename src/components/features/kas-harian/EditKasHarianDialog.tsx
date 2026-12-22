@@ -9,6 +9,7 @@ import { fetchUserCompanies } from '@/services/company.service';
 import { useUpdateKasHarian } from '@/hooks/useKasHarian';
 import { kasHarianSchema, type KasHarianFormInput, type KasHarianFormValues } from '@/scheme/kas-harian.schema';
 import type { KasHarian } from '@/@types/kas-harian.types';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import KasHarianForm from './KasHarianForm';
 
 interface Props {
@@ -76,9 +77,11 @@ export default function EditKasHarianDialog({ open, onOpenChange, data }: Props)
       onOpenChange(false);
       form.reset();
     } catch (error) {
-      const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Gagal memperbarui transaksi kas harian';
-      toast.error(message);
-      onOpenChange(false);
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Gagal memperbarui transaksi kas harian',
+      );
     }
   };
 

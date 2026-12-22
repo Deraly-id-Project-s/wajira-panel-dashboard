@@ -19,6 +19,7 @@ import RequiredMark from '@/components/ui/required-mark';
 import { useQuery } from '@tanstack/react-query';
 import { fetchUserCompanies } from '@/services/company.service';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 interface Props {
   open: boolean;
@@ -149,7 +150,11 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
       }
       onOpenChange(false);
     } catch (error: any) {
-      toast.error(error?.message || 'Terjadi kesalahan');
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Terjadi kesalahan',
+      );
     }
   };
 

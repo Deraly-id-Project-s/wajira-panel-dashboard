@@ -16,6 +16,7 @@ import type { CreateLiabilityPaymentPayload } from '@/types/pembayaran-hutang.ty
 import { useCompany } from '@/contexts/CompanyContext';
 import { useKas } from '@/hooks/useKas';
 import { LoadingState } from '@/components/ui/loading-state';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 const resolveCashId = (
   cashes: any[] | undefined,
@@ -192,7 +193,11 @@ export default function PembayaranHutangPaymentDialog({ open, onOpenChange, bill
       onOpenChange(false);
       form.reset();
     } catch (error: any) {
-      toast.error(error?.message ?? 'Gagal menyimpan pembayaran');
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Gagal menyimpan pembayaran',
+      );
     }
   };
 

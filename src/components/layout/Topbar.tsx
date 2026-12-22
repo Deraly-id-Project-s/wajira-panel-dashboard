@@ -261,7 +261,7 @@ export function Topbar() {
 
             {/* Keyboard shortcut hint badge */}
             <div className={cn("absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center gap-0.5 bg-gray-200/50 border border-gray-300/40 rounded px-1.5 py-0.5 text-[10px] font-mono text-gray-500 transition-opacity", (open || query) && "opacity-0")}>
-              <span className="text-[9px]">⌘</span>K
+              Ctrl + K
             </div>
 
             {open && (

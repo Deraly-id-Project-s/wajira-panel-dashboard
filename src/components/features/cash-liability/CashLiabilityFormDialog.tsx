@@ -13,7 +13,7 @@ import RequiredMark from '@/components/ui/required-mark';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateCashLiability, useUpdateCashLiability } from '@/hooks/useCashLiability';
-import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import { LIABILITY_CATEGORY_OPTIONS } from './liability-category.utils';
 
 const cashLiabilityFormSchema = z.object({
@@ -122,7 +122,11 @@ export function CashLiabilityFormDialog({
       }
       onOpenChange(false);
     } catch (error) {
-      toast.error(getApiErrorMessage(error) || `Gagal menyimpan data ${entityLabel.toLowerCase()}`);
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || `Gagal menyimpan data ${entityLabel.toLowerCase()}`,
+      );
     }
   };
 

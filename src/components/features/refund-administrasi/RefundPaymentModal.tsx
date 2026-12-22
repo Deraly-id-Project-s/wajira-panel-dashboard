@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useKas } from '@/hooks/useKas';
 import { LoadingState } from '@/components/ui/loading-state';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 interface RefundPaymentModalProps {
   open: boolean;
@@ -32,6 +33,8 @@ export default function RefundPaymentModal({ open, onClose, refund }: RefundPaym
     register,
     handleSubmit,
     reset,
+    setError,
+    getValues,
     formState: { errors },
   } = useForm<CreateRefundPaymentFormValues>({
     resolver: zodResolver(createRefundPaymentSchema),
@@ -74,7 +77,11 @@ export default function RefundPaymentModal({ open, onClose, refund }: RefundPaym
       toast.success('Pembayaran refund berhasil ditambahkan');
       onClose();
     } catch (error: any) {
-      toast.error(error?.message || 'Gagal menambahkan pembayaran refund');
+      toast.error(
+        applyApiFormErrors(error, setError, {
+          knownFields: Object.keys(getValues()),
+        }) || 'Gagal menambahkan pembayaran refund',
+      );
     }
   };
 

@@ -270,7 +270,7 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
           const idrDiscount = Number(item.price_discount ?? item.discount ?? 0);
 
           return (
-            <div className="text-center">
+            <div className="text-left">
               <span>{currenciesFormat('idr', unitIdrPrice)}</span>
               {idrDiscount > 0 && (
                 <span className="block text-[11px] text-emerald-600 font-medium">

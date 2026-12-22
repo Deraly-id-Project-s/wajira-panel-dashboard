@@ -21,6 +21,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import { useRouter } from 'next/router';
 import { useCompany } from '@/contexts/CompanyContext';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 interface FinanceRefundApprovalModalProps {
   open: boolean;
@@ -59,6 +60,8 @@ export default function FinanceRefundApprovalModal({ open, onClose, refund, tran
     control,
     handleSubmit,
     reset,
+    setError,
+    getValues,
     watch,
     formState: { errors },
   } = useForm<FinanceApprovalRefundFormValues>({
@@ -93,7 +96,11 @@ export default function FinanceRefundApprovalModal({ open, onClose, refund, tran
       toast.success(`Refund ${refundStatusLabel[values.status]!.toLowerCase()} dengan sukses`);
       onClose();
     } catch (error: any) {
-      toast.error(error?.message || 'Gagal memperbarui approval refund');
+      toast.error(
+        applyApiFormErrors(error, setError, {
+          knownFields: Object.keys(getValues()),
+        }) || 'Gagal memperbarui approval refund',
+      );
     }
   };
 

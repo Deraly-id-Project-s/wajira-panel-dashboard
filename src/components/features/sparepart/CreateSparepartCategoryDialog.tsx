@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { useCreateSparepartCategory } from '@/hooks/useSparepart';
 import { toast } from 'sonner';
 import RequiredMark from '@/components/ui/required-mark';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 const categorySchema = z.object({
   code: z.string().min(1, 'Kode wajib diisi'),
@@ -33,6 +34,8 @@ export function CreateSparepartCategoryDialog({ open, onOpenChange, onCreated }:
     handleSubmit,
     reset,
     control,
+    setError,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<SparepartCategoryFormValues>({
     resolver: zodResolver(categorySchema),
@@ -53,8 +56,11 @@ export function CreateSparepartCategoryDialog({ open, onOpenChange, onCreated }:
       reset();
       if (category?.id && onCreated) onCreated(category.id);
     } catch (error) {
-      console.error(error);
-      toast.error('Gagal membuat grup');
+      toast.error(
+        applyApiFormErrors(error, setError, {
+          knownFields: Object.keys(getValues()),
+        }) || 'Gagal membuat grup',
+      );
     }
   };
 

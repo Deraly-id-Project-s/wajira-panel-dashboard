@@ -1,3 +1,4 @@
+import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { ApiValidationError } from '@/lib/api/response';
 import { handleBackendError } from './errorLibrary';
 
@@ -196,4 +197,114 @@ export const getApiErrorMessage = (error: unknown): string => {
   }
 
   return "Terjadi kesalahan. Silakan coba lagi.";
+};
+
+const snakeToCamel = (value: string) =>
+  value.replace(/_([a-z0-9])/g, (_, char: string) => char.toUpperCase());
+
+/**
+ * Extract raw backend validation field errors (`errors` dictionary) from various error shapes.
+ */
+export function extractApiFieldErrors(error: unknown): Record<string, string[]> {
+  if (!error) return {};
+
+  if (error instanceof ApiValidationError && error.fieldErrors) {
+    return error.fieldErrors;
+  }
+
+  const err = error as {
+    fieldErrors?: Record<string, string[] | string>;
+    details?: Record<string, string[] | string> | string;
+    data?: { errors?: Record<string, string[] | string> | null };
+    response?: { data?: BackendErrorResponse };
+  };
+
+  const candidates = [
+    err?.fieldErrors,
+    err?.response?.data?.errors,
+    err?.data?.errors,
+    typeof err?.details === 'object' && err?.details !== null ? err.details : undefined,
+  ];
+
+  const normalized: Record<string, string[]> = {};
+  for (const candidate of candidates) {
+    if (!candidate || Array.isArray(candidate) || typeof candidate !== 'object') continue;
+    Object.entries(candidate).forEach(([field, messages]) => {
+      const list = Array.isArray(messages)
+        ? messages.map((msg) => String(msg)).filter(Boolean)
+        : messages
+          ? [String(messages)]
+          : [];
+      if (list.length > 0) {
+        normalized[field] = list;
+      }
+    });
+    if (Object.keys(normalized).length > 0) {
+      return normalized;
+    }
+  }
+
+  return normalized;
+};
+
+/**
+ * Map backend validation field errors onto react-hook-form inputs via `setError`
+ * and return a user-friendly summary message for toast display.
+ */
+export function applyApiFormErrors<TFieldValues extends FieldValues>(
+  error: unknown,
+  setError: UseFormSetError<TFieldValues>,
+  options?: {
+    fieldMap?: Record<string, Path<TFieldValues>>;
+    knownFields?: readonly string[];
+    focusFirstError?: boolean;
+  },
+): string {
+  const fieldErrors = extractApiFieldErrors(error);
+  const known = options?.knownFields;
+  let focused = false;
+
+  Object.entries(fieldErrors).forEach(([rawField, messages]) => {
+    const firstMsg = messages[0];
+    if (!firstMsg) return;
+
+    const camelField = snakeToCamel(rawField);
+    let targetField: Path<TFieldValues> | undefined = options?.fieldMap?.[rawField];
+
+    if (!targetField) {
+      if (known && known.length > 0) {
+        if (known.includes(rawField)) {
+          targetField = rawField as Path<TFieldValues>;
+        } else if (known.includes(camelField)) {
+          targetField = camelField as Path<TFieldValues>;
+        } else {
+          targetField = rawField as Path<TFieldValues>;
+        }
+      } else {
+        targetField = rawField as Path<TFieldValues>;
+      }
+    }
+
+    const shouldFocus = (options?.focusFirstError ?? true) && !focused;
+    setError(
+      targetField,
+      {
+        type: 'server',
+        message: firstMsg,
+      },
+      { shouldFocus },
+    );
+    focused = true;
+  });
+
+  const originalMessages = Object.values(fieldErrors).flat().filter(Boolean);
+  if (originalMessages.length > 0) {
+    return originalMessages.join(', ');
+  }
+
+  const err = error as {
+    response?: { data?: BackendErrorResponse };
+    message?: string;
+  };
+  return err?.response?.data?.message || err?.message || getApiErrorMessage(error);
 };

@@ -44,7 +44,7 @@ import type { DriverPayload } from '@/@types/driver.types';
 import type { ArmadaPayload } from '@/@types/armada.types';
 import { useAuthMe } from '@/features/auth/hooks/use-auth-me';
 import { useCompany } from '@/contexts/CompanyContext';
-import { ApiValidationError } from '@/lib/api/response';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 export interface OrderListFormItemValue {
   localId: string;
@@ -268,14 +268,11 @@ export function OrderListForm({
         map_link: '',
       });
     } catch (error: any) {
-      if (error instanceof ApiValidationError) {
-        Object.entries(error.fieldErrors).forEach(([field, messages]) => {
-          customerForm.setError(field as keyof CustomerFormValues, {
-            message: messages?.[0] || 'Validasi gagal',
-          });
-        });
-      }
-      toast.error(error.message || 'Gagal menambahkan customer baru');
+      toast.error(
+        applyApiFormErrors(error, customerForm.setError, {
+          knownFields: Object.keys(customerForm.getValues()),
+        }) || 'Gagal menambahkan customer baru',
+      );
     }
   };
 
@@ -291,11 +288,7 @@ export function OrderListForm({
       }
       setIsCreateTarifOpen(false);
     } catch (error: any) {
-      if (error instanceof ApiValidationError) {
-        toast.error(error.message || 'Validasi tarif gagal');
-        return;
-      }
-      toast.error(error.message || 'Gagal menambahkan data tarif');
+      toast.error(applyApiFormErrors(error, form.setError, { knownFields: Object.keys(form.getValues()) }) || 'Gagal menambahkan data tarif');
     }
   };
 
@@ -321,11 +314,7 @@ export function OrderListForm({
       }
       setIsCreateDriverOpen(false);
     } catch (error: any) {
-      if (error instanceof ApiValidationError) {
-        toast.error(error.message || 'Validasi driver gagal');
-        return;
-      }
-      toast.error(error.message || 'Gagal menambahkan data driver');
+      toast.error(applyApiFormErrors(error, form.setError, { knownFields: Object.keys(form.getValues()) }) || 'Gagal menambahkan data driver');
     }
   };
 
@@ -341,11 +330,7 @@ export function OrderListForm({
       }
       setIsCreateArmadaOpen(false);
     } catch (error: any) {
-      if (error instanceof ApiValidationError) {
-        toast.error(error.message || 'Validasi armada gagal');
-        return;
-      }
-      toast.error(error.message || 'Gagal menambahkan data armada');
+      toast.error(applyApiFormErrors(error, form.setError, { knownFields: Object.keys(form.getValues()) }) || 'Gagal menambahkan data armada');
     }
   };
 

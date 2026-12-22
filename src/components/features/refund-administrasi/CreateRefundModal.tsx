@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatCurrency } from '@/lib/utils/currency';
 import { toast } from 'sonner';
 import { LoadingState } from '@/components/ui/loading-state';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 const parseCurrencyInput = (value: string) => {
   const numericValue = value.replace(/[^\d]/g, '');
@@ -36,6 +37,8 @@ export default function CreateRefundModal({ open, onClose, transactionId }: Crea
     control,
     reset,
     setValue,
+    setError,
+    getValues,
     watch,
     formState: { errors },
   } = useForm<CreateRefundFormValues>({
@@ -101,7 +104,11 @@ export default function CreateRefundModal({ open, onClose, transactionId }: Crea
       toast.success('Refund berhasil dibuat');
       onClose();
     } catch (error: any) {
-      toast.error(error?.message || 'Gagal membuat refund');
+      toast.error(
+        applyApiFormErrors(error, setError, {
+          knownFields: Object.keys(getValues()),
+        }) || 'Gagal membuat refund',
+      );
     }
   };
 

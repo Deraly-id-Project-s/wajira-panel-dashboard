@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell, TableFooter } from '@/components/ui/table';
+import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -1231,5 +1232,70 @@ export default function BaseTable<T>({
         </div>
       )}
     </div>
+  );
+}
+
+export interface TableSummaryCell {
+  key: string;
+  currency: 'idr' | 'usd';
+  value: number;
+  colorClass?: string;
+  className?: string;
+}
+
+export interface TableSummaryFooterRowProps {
+  label?: React.ReactNode;
+  labelColSpan: number;
+  cells: TableSummaryCell[];
+  trailingColSpan?: number;
+  hasStickyRightAction?: boolean;
+  alignment?: 'left' | 'center' | 'right';
+}
+
+/**
+ * Reusable aligned summary footer row for financial BaseTable instances.
+ */
+export function TableSummaryFooterRow({
+  label = 'Total',
+  labelColSpan,
+  cells,
+  trailingColSpan = 0,
+  hasStickyRightAction = true,
+  alignment = 'left',
+}: TableSummaryFooterRowProps) {
+  const alignClass =
+    alignment === 'right' ? 'text-right' : alignment === 'center' ? 'text-center' : 'text-left';
+
+  return (
+    <TableFooter className="bg-slate-50/70 border-t border-slate-200">
+      <TableRow className="group border-t border-slate-200 bg-slate-50/70 hover:bg-slate-50/70">
+        <TableCell
+          colSpan={labelColSpan}
+          className={cn(
+            'px-2.5 py-2.5 text-xs font-semibold text-slate-900 sm:px-4 sm:py-3.5 sm:text-sm',
+            alignClass,
+          )}
+        >
+          {label}
+        </TableCell>
+        {cells.map((cell) => (
+          <TableCell
+            key={cell.key}
+            className={cn(
+              'px-2.5 py-2.5 text-xs font-bold whitespace-nowrap sm:px-4 sm:py-3.5 sm:text-sm',
+              alignClass,
+              cell.value ? (cell.colorClass ?? 'text-slate-900') : 'text-slate-400',
+              cell.className,
+            )}
+          >
+            {cell.value ? currenciesFormat(cell.currency, cell.value) : currenciesFormat(cell.currency, 0)}
+          </TableCell>
+        ))}
+        {trailingColSpan > 0 ? <TableCell colSpan={trailingColSpan} className="bg-slate-50/70" /> : null}
+        {hasStickyRightAction ? (
+          <TableCell className="bg-slate-50/70 sticky right-0 z-10 border-l border-slate-200 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.05)]" />
+        ) : null}
+      </TableRow>
+    </TableFooter>
   );
 }

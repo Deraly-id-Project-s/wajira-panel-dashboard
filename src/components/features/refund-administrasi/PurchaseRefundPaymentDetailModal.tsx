@@ -19,6 +19,7 @@ import { useKas } from '@/hooks/useKas';
 import { LoadingState } from '@/components/ui/loading-state';
 import { isKasDisabledForTransaction } from '@/utils/payment-helpers';
 import { cn } from '@/lib/utils';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 interface PurchaseRefundPaymentDetailModalProps {
   open: boolean;
@@ -148,7 +149,11 @@ export default function PurchaseRefundPaymentDetailModal({
       }
       onClose();
     } catch (error: any) {
-      toast.error(error?.message || `Gagal menyimpan detail refund ${entityLabel.toLowerCase()}`);
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || `Gagal menyimpan detail refund ${entityLabel.toLowerCase()}`,
+      );
     }
   });
 

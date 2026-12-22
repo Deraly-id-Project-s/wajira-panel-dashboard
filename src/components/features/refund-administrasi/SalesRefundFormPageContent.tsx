@@ -23,6 +23,7 @@ import { createRefundSchema, type CreateRefundFormValues } from '@/schemas/refun
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { LoadingState } from '@/components/ui/loading-state';
 import RequiredMark from '@/components/ui/required-mark';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 interface SalesRefundFormPageContentProps {
   transactionId: string;
@@ -208,7 +209,11 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
       }
       router.push(`/dashboard/${slug}/transaksi/penjualan-unit/${transactionId}/refund/${newRefundId}`);
     } catch (error: any) {
-      toast.error(error?.message || 'Gagal menyimpan data refund');
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Gagal menyimpan data refund',
+      );
     }
   };
 

@@ -28,6 +28,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import { LoadingState } from '@/components/ui/loading-state';
 import RequiredMark from '@/components/ui/required-mark';
 import { isKasDisabledForTransaction } from '@/utils/payment-helpers';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import { cn } from '@/lib/utils';
 
 const refundFormSchema = z.object({
@@ -241,7 +242,11 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
 
       router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${values.unit_transaction_id}/refund/${newRefundId}`);
     } catch (error: any) {
-      toast.error(error?.message || 'Gagal menyimpan data refund');
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Gagal menyimpan data refund',
+      );
     }
   };
 

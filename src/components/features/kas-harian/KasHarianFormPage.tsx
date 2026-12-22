@@ -13,7 +13,7 @@ import { useCompany } from '@/contexts/CompanyContext';
 import { useCreateKasHarian, useKasHarianDetail, useUpdateKasHarian } from '@/hooks/useKasHarian';
 import { kasHarianSchema, type KasHarianFormInput, type KasHarianFormValues } from '@/scheme/kas-harian.schema';
 import { fetchUserCompanies } from '@/services/company.service';
-import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import KasHarianForm from './KasHarianForm';
 
 interface Props {
@@ -179,7 +179,11 @@ export default function KasHarianFormPage({ mode }: Props) {
 
       await router.push(detailPath);
     } catch (error) {
-      toast.error(getApiErrorMessage(error) || `Gagal ${mode === 'edit' ? 'memperbarui' : 'menambahkan'} transaksi kas harian`);
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || `Gagal ${mode === 'edit' ? 'memperbarui' : 'menambahkan'} transaksi kas harian`,
+      );
     }
   };
 

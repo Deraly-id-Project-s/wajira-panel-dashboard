@@ -148,37 +148,37 @@ export function UnitTransactionSummaryFooter({
               <TableCell className="px-2.5 py-3 text-center sm:px-4 sm:py-3.5" />
             </>
           )}
-          <TableCell className="w-[100px] px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="w-[100px] px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {totalQty} Unit
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalPriceUsd)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalFreightUsd)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalBoxPackingUsd)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalAdminUsd)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalCkdUsd)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalBlSwitchUsd)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalCustomsUsd)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalOtherUsd)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalAllUsdCost)}
           </TableCell>
-          <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+          <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
             {currenciesFormat('usd', totalSubTotalUsd)}
           </TableCell>
           {hasActions && (
@@ -266,28 +266,28 @@ export function UnitTransactionSummaryFooter({
             <TableCell className="px-2.5 py-3 text-center sm:px-4 sm:py-3.5" />
           </>
         )}
-        <TableCell className="w-[100px] px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+        <TableCell className="w-[100px] px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
           {totalQty} Unit
         </TableCell>
-        <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+        <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
           <FilteredCurrency idr={totalPriceIdr} usd={totalPriceUsd} />
         </TableCell>
-        <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+        <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
           {currenciesFormat('idr', totalBbn)}
         </TableCell>
-        <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+        <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
           {currenciesFormat('idr', totalExpedition)}
         </TableCell>
-        <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+        <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
           {currenciesFormat('idr', totalOther)}
         </TableCell>
-        <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+        <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
           {currenciesFormat('idr', totalDpp)}
         </TableCell>
-        <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+        <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
           {currenciesFormat('idr', totalPpn)}
         </TableCell>
-        <TableCell className="px-2.5 py-3 text-center font-bold text-slate-900 sm:px-4 sm:py-3.5">
+        <TableCell className="px-2.5 py-3 text-left font-bold text-slate-900 sm:px-4 sm:py-3.5">
           <FilteredCurrency idr={totalSubTotalIdr} usd={totalSubTotalUsd} />
         </TableCell>
         {hasActions && (

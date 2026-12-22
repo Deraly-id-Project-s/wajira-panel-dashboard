@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useCreateTypeUnit } from '@/hooks/useTypeUnit';
 import { typeUnitSchema, type TypeUnitFormValues } from '@/scheme/type-unit.schema';
 import { TypeUnitForm } from '@/components/features/type-unit/TypeUnitForm';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import { ChevronRight } from 'lucide-react';
 
 export default function CreateTypeUnitPage() {
@@ -51,7 +52,11 @@ export default function CreateTypeUnitPage() {
       toast.success('Data berhasil ditambahkan');
       router.push(`/dashboard/${slug}/master/type-unit`);
     } catch (error) {
-      toast.error('Gagal menambahkan data tipe unit');
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Gagal menambahkan data tipe unit',
+      );
     }
   };
 

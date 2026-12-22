@@ -22,7 +22,7 @@ import {
 } from '@/scheme/general-journal.schema';
 import { fetchUserCompanies } from '@/services/company.service';
 import { toggleGeneralJournalPaidStatus } from '@/services/generalJournal.service';
-import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import GeneralJournalForm from './GeneralJournalForm';
 import type { GeneralJournalPayload } from '@/@types/general-journal.types';
 
@@ -173,7 +173,11 @@ export default function GeneralJournalFormPage({ mode }: Props) {
 
       await router.push(detailPath);
     } catch (error) {
-      toast.error(getApiErrorMessage(error) || `Gagal ${mode === 'edit' ? 'memperbarui' : 'menambahkan'} jurnal umum`);
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || `Gagal ${mode === 'edit' ? 'memperbarui' : 'menambahkan'} jurnal umum`,
+      );
     }
   };
 

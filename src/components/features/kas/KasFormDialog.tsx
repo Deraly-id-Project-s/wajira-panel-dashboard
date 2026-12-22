@@ -13,6 +13,7 @@ import { useCreateKas, useUpdateKas } from '@/hooks/useKas';
 import { toast } from 'sonner';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import RequiredMark from '@/components/ui/required-mark';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 interface Props {
   open: boolean;
@@ -83,7 +84,11 @@ export function KasFormDialog({ open, onOpenChange, kas, companyId, title, descr
       onOpenChange(false);
       form.reset();
     } catch (error: any) {
-      toast.error(error?.message || 'Terjadi kesalahan');
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Terjadi kesalahan',
+      );
     }
   };
 

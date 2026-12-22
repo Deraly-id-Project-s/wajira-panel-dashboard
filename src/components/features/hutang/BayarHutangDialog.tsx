@@ -12,6 +12,7 @@ import {
 } from "@/scheme/hutang.schema"
 import { useBayarHutang } from "@/hooks/useHutang"
 import { toast } from "sonner"
+import { applyApiFormErrors } from "@/utils/apiErrorHandler"
 import { Input } from "@/components/ui/input"
 import { MoneyInput } from "@/components/ui/money-input"
 import { Button } from "@/components/ui/button"
@@ -74,8 +75,12 @@ export default function BayarHutangDialog({
                     form.reset()
                     onClose()
                 },
-                onError: () => {
-                    toast.error("Gagal melakukan pembayaran")
+                onError: (error) => {
+                    toast.error(
+                        applyApiFormErrors(error, form.setError, {
+                            knownFields: Object.keys(form.getValues()),
+                        }) || "Gagal melakukan pembayaran"
+                    )
                 }
             }
         )

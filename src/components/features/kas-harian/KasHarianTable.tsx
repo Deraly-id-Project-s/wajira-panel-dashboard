@@ -13,7 +13,7 @@ import { CopyBox } from '@/components/ui/copy-box';
 import { TextTruncate } from '@/components/ui/text-truncate';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import BaseTable, { ColumnDef, TableSummaryFooterRow, type TableSummaryCell } from '@/components/ui/base-table';
 import {
   KAS_HARIAN_MONTHS,
   filterKasHarianByMonth,
@@ -280,7 +280,7 @@ export default function KasHarianTable({
         cell: (item) => {
           const debetVal = item.cash_position?.debet_idr_total ?? item.debet;
           return (
-            <div className="flex items-center justify-center gap-1 text-green-600 font-medium">
+            <div className="flex items-center justify-start gap-1 text-green-600 font-medium">
               {item.isValid === true && debetVal > 0 ? (
                 <TooltipProvider>
                   <Tooltip>
@@ -308,7 +308,7 @@ export default function KasHarianTable({
         cell: (item) => {
           const creditVal = item.cash_position?.credit_idr_total ?? item.credit;
           return (
-            <div className="flex items-center justify-center gap-1 text-red-600 font-medium">
+            <div className="flex items-center justify-start gap-1 text-red-600 font-medium">
               {item.isValid === true && creditVal > 0 ? (
                 <TooltipProvider>
                   <Tooltip>
@@ -445,6 +445,31 @@ export default function KasHarianTable({
     [canDelete, canEdit, onPay, onView, onEdit, onToggleStatus, onSyncPpnData, onSyncTransactionFlow, onDelete, slug]
   );
 
+  const totals = useMemo(
+    () =>
+      sortedData.reduce(
+        (acc, item) => ({
+          debetIdr: acc.debetIdr + Number(item.cash_position?.debet_idr_total ?? item.debet ?? 0),
+          creditIdr: acc.creditIdr + Number(item.cash_position?.credit_idr_total ?? item.credit ?? 0),
+          debetUsd: acc.debetUsd + Number(item.cash_position?.debet_usd_total ?? item.debet_usd ?? 0),
+          creditUsd: acc.creditUsd + Number(item.cash_position?.credit_usd_total ?? item.credit_usd ?? 0),
+          remainingIdr: acc.remainingIdr + Number(item.remaining_payment ?? 0),
+          remainingUsd: acc.remainingUsd + Number(item.remaining_payment_usd ?? 0),
+        }),
+        { debetIdr: 0, creditIdr: 0, debetUsd: 0, creditUsd: 0, remainingIdr: 0, remainingUsd: 0 },
+      ),
+    [sortedData],
+  );
+
+  const summaryCells: TableSummaryCell[] = [
+    { key: 'debetIdr', currency: 'idr', value: totals.debetIdr, colorClass: 'text-green-600' },
+    { key: 'creditIdr', currency: 'idr', value: totals.creditIdr, colorClass: 'text-red-600' },
+    { key: 'debetUsd', currency: 'usd', value: totals.debetUsd, colorClass: 'text-green-600' },
+    { key: 'creditUsd', currency: 'usd', value: totals.creditUsd, colorClass: 'text-red-600' },
+    { key: 'remainingIdr', currency: 'idr', value: totals.remainingIdr, colorClass: 'text-amber-700' },
+    { key: 'remainingUsd', currency: 'usd', value: totals.remainingUsd, colorClass: 'text-amber-700' },
+  ];
+
   return (
     <div className="space-y-4">
       {isError ? (
@@ -462,6 +487,16 @@ export default function KasHarianTable({
         data={sortedData}
         columns={columns}
         loading={isLoading}
+        footer={
+          sortedData.length > 0 ? (
+            <TableSummaryFooterRow
+              label="Total"
+              labelColSpan={4}
+              cells={summaryCells}
+              alignment="left"
+            />
+          ) : undefined
+        }
         headerActions={
           showMonthFilter ? (
             <div className="flex items-center gap-2">

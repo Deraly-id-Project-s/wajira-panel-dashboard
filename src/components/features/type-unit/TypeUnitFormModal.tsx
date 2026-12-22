@@ -7,6 +7,7 @@ import { useCreateTypeUnit } from '@/hooks/useTypeUnit';
 import { typeUnitSchema, type TypeUnitFormValues } from '@/scheme/type-unit.schema';
 import { Form } from '@/components/ui/form';
 import { FormDialog } from '@/components/ui/form-dialog';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import { TypeUnitFormFields } from './TypeUnitFormFields';
 
 interface TypeUnitFormModalProps {
@@ -50,7 +51,11 @@ export function TypeUnitFormModal({ open, onOpenChange, onCreated }: TypeUnitFor
       onOpenChange(false);
       toast.success('Tipe unit berhasil ditambahkan');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal menambahkan tipe unit');
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }),
+      );
     }
   };
 

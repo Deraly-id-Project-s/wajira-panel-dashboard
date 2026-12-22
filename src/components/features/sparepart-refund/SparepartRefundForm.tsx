@@ -11,6 +11,7 @@ import { useSparepartTransactions } from '@/hooks/useSparepartTransaction';
 import { useCreateSparepartRefund, useUpdateSparepartRefund } from '@/hooks/useSparepartRefund';
 import type { SparepartTransactionRefund } from '@/@types/sparepart-refund.types';
 import { toast } from 'sonner';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 interface Values { sparepart_transaction_id: string; amount: number; payment_date: string; note: string; }
 export default function SparepartRefundForm({ existing }: { existing?: SparepartTransactionRefund }) {
@@ -34,11 +35,11 @@ export default function SparepartRefundForm({ existing }: { existing?: Sparepart
       else await createMutation.mutateAsync(values);
       toast.success(existing ? 'Refund berhasil diperbarui' : 'Refund berhasil dibuat');
       router.push(`/dashboard/${slug}/transaksi/refund-sparepart`);
-    } catch (error: any) { toast.error(error?.message || 'Gagal menyimpan refund'); }
+    } catch (error: any) { toast.error(applyApiFormErrors(error, form.setError, { knownFields: Object.keys(form.getValues()) }) || 'Gagal menyimpan refund'); }
   };
   const pending = createMutation.isPending || updateMutation.isPending;
   return <form onSubmit={form.handleSubmit(submit)} className="max-w-2xl space-y-5 rounded-md border bg-white p-6 shadow-sm">
-    <div><Label>Transaksi Sparepart</Label><Select value={form.watch('sparepart_transaction_id')} onValueChange={(value) => form.setValue('sparepart_transaction_id', value)} disabled={Boolean(existing)}><SelectTrigger className="mt-2"><SelectValue placeholder="Pilih transaksi" /></SelectTrigger><SelectContent>{available.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.code} — {item.type === 'purchase' ? 'Pembelian' : 'Penjualan'} — {item.sparepart?.name || `Sparepart #${item.sparepart_id}`}</SelectItem>)}</SelectContent></Select>{form.formState.errors.sparepart_transaction_id && <p className="mt-1 text-xs text-red-600">Transaksi wajib dipilih</p>}</div>
+    <div><Label>Transaksi Sparepart</Label><Select value={form.watch('sparepart_transaction_id')} onValueChange={(value) => form.setValue('sparepart_transaction_id', value)} disabled={Boolean(existing)}><SelectTrigger className="mt-2"><SelectValue placeholder="Pilih transaksi" /></SelectTrigger><SelectContent>{available.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.code} — {item.type === 'purchase' ? 'Pembelian' : 'Penjualan'} — {item.sparepart?.name || `Sparepart #${item.sparepart_id}`}</SelectItem>)}</SelectContent></Select>{form.formState.errors.sparepart_transaction_id && <p className="mt-1 text-xs text-red-600">{form.formState.errors.sparepart_transaction_id.message || 'Transaksi wajib dipilih'}</p>}</div>
     <div><Label htmlFor="amount">Nominal Refund</Label><Input id="amount" type="number" min="1" className="mt-2" {...form.register('amount', { valueAsNumber: true, min: { value: 1, message: 'Nominal harus lebih dari 0' } })} />{form.formState.errors.amount && <p className="mt-1 text-xs text-red-600">{form.formState.errors.amount.message}</p>}</div>
     <div><Label htmlFor="payment_date">Tanggal Refund</Label><Controller control={form.control} name="payment_date" render={({ field }) => <InputDate id="payment_date" className="mt-2" {...field} />} /></div>
     <div><Label htmlFor="note">Catatan</Label><Input id="note" className="mt-2" {...form.register('note')} /></div>

@@ -23,6 +23,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { useRouter } from 'next/router';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 import BaseTable, { type ColumnDef } from '@/components/ui/base-table';
 import { OrderListDetailPrintDocument } from './OrderListDetailPrintDocument';
 import { ReportTemplatePrintDialog } from '@/components/ui/report-template-print-dialog';
@@ -639,7 +640,11 @@ export function OrderListDetailView({
       }
       setIsRouteOpen(false);
     } catch (error: any) {
-      toast.error(error.message || 'Gagal menyimpan rute');
+      toast.error(
+        applyApiFormErrors(error, routeForm.setError, {
+          knownFields: Object.keys(routeForm.getValues()),
+        }) || 'Gagal menyimpan rute',
+      );
     }
   };
 
@@ -666,7 +671,11 @@ export function OrderListDetailView({
       }
       setIsCargoOpen(false);
     } catch (error: any) {
-      toast.error(error.message || 'Gagal menyimpan muatan');
+      toast.error(
+        applyApiFormErrors(error, cargoForm.setError, {
+          knownFields: Object.keys(cargoForm.getValues()),
+        }) || 'Gagal menyimpan muatan',
+      );
     }
   };
 

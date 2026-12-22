@@ -11,6 +11,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useCreateBrand } from '@/hooks/useBrand';
 import { toast } from 'sonner';
 import RequiredMark from '@/components/ui/required-mark';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 const brandSchema = z.object({
   name: z.string().min(1, 'Nama merk wajib diisi'),
@@ -33,6 +34,7 @@ export function CreateBrandDialog({ open, onOpenChange, onCreated }: Props) {
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<BrandFormValues>({
     resolver: zodResolver(brandSchema),
@@ -56,8 +58,7 @@ export function CreateBrandDialog({ open, onOpenChange, onCreated }: Props) {
       reset();
       if (brand?.id && onCreated) onCreated(Number(brand.id));
     } catch (error: any) {
-      const msg = error?.response?.data?.message || error?.message || 'Gagal membuat merk';
-      toast.error(msg);
+      toast.error(applyApiFormErrors(error, setError) || 'Gagal membuat merk');
     }
   };
 
