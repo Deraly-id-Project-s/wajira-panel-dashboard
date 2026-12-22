@@ -37,7 +37,7 @@ const tooltipFormatter = (value: number) => new Intl.NumberFormat('id-ID').forma
  */
 function resolveSeriesValues(
   item: FinanceSeriesPoint,
-  mode: ChartMode,
+  mode: 'income' | 'expense',
   transactionType: TransactionType,
 ): FinanceSeriesValues {
   const modeData = item[mode];
@@ -87,7 +87,10 @@ export function FinanceChart({ data, isLoading, startDate, endDate }: FinanceCha
     refetchOnWindowFocus: false,
   });
 
-  const activeSeriesData = transactionType === 'all' ? data : (filteredStatsQuery.data ?? []);
+  const activeSeriesData = useMemo(
+    () => (transactionType === 'all' ? data : (filteredStatsQuery.data ?? [])),
+    [data, filteredStatsQuery.data, transactionType],
+  );
   const chartLoading = isLoading || (transactionType !== 'all' && filteredStatsQuery.isLoading);
 
   const seriesMetaList = useMemo(() => {
