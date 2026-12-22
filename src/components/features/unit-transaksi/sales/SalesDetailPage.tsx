@@ -761,7 +761,27 @@ export default function SalesDetailPage() {
           </Alert>
         ) : null}
 
-        <SalesDetailCards data={salesData} billingHistories={resolvedBillingHistories} />
+        <SalesDetailCards
+          data={salesData}
+          billingHistories={resolvedBillingHistories}
+          billingLock={{
+            billingId: billingId || sales?.unit_transaction_billing?.id,
+            isTotalLocked: Boolean(
+              currentBilling?.is_total_locked ??
+              sales?.billing_summary?.is_total_locked ??
+              sales?.unit_transaction_billing?.is_total_locked,
+            ),
+            lockedAt:
+              currentBilling?.locked_at ??
+              sales?.billing_summary?.locked_at ??
+              sales?.unit_transaction_billing?.locked_at,
+            lockedByName: currentBilling?.locked_by_user?.name ?? null,
+            canEdit,
+            onSuccess: async () => {
+              await refetchSales();
+            },
+          }}
+        />
 
         <SalesUnitTable
           lineItems={salesData.lineItems}

@@ -23,11 +23,22 @@ type UnitTransactionApiModel = {
   document_archive?: any;
   unit_transaction_bruto_total?: string | number;
   transaction_bruto_total?: string | number;
+  bruto_total?: string | number;
+  grand_total?: string | number;
+  total_dpp?: string | number;
   transaction_dpp_total?: string | number;
+  total_ppn?: string | number;
   transaction_ppn_total?: string | number;
+  total_hpp?: string | number;
+  transaction_hpp_total?: string | number;
+  total_bbn?: string | number;
   transaction_bbn_total?: string | number;
+  total_other_fee?: string | number;
   transaction_other_fee?: string | number;
   expedition_fee_total?: string | number;
+  total_discount?: string | number;
+  transaction_discount_total?: string | number;
+  price_discount_total?: string | number;
   has_returned_data?: boolean | string;
   type?: string;
   person?: {
@@ -62,6 +73,9 @@ type UnitTransactionApiModel = {
     total_paid?: number | string;
     remaining_payment?: number | string;
     is_paid?: boolean;
+    is_total_locked?: boolean | number | string;
+    locked_at?: string | null;
+    locked_by?: number | string | null;
     payment_at?: string | null;
     unit_transaction_billing_histories?: Array<{
       id?: number | string;
@@ -78,6 +92,12 @@ type UnitTransactionApiModel = {
   } | null;
   billing_summary?: {
     grand_total?: number | string;
+    bruto_total?: number | string;
+    hpp_total_price?: number | string;
+    dpp_total_price?: number | string;
+    ppn_total_price?: number | string;
+    expedition_fee?: number | string;
+    other_fee?: number | string;
     total_usd_payment?: number | string;
     total_cash_payment?: number | string;
     total_bca_payment?: number | string;
@@ -87,6 +107,9 @@ type UnitTransactionApiModel = {
     remaining_payment?: number | string;
     remaining_payment_usd?: number | string;
     is_paid?: boolean;
+    is_total_locked?: boolean | number | string;
+    locked_at?: string | null;
+    locked_by?: number | string | null;
   } | null;
   has_refund_transaction?: boolean;
   is_refunded?: boolean | number | string | null;
@@ -679,18 +702,32 @@ const mapUnitTransactionDetail = (item: UnitTransactionApiModel): UnitTransactio
     type: item?.type ?? '-',
     pivot: { unit_transaction_item_detail_id: 0 },
     unit_transaction_bruto_total: mainBruto,
+    bruto_total: toNumber(item.bruto_total ?? item.unit_transaction_bruto_total ?? item.transaction_bruto_total ?? mainBruto),
     transaction_bruto_total: toNumber(item.transaction_bruto_total ?? item.unit_transaction_bruto_total ?? mainBruto),
-    unit_transaction_item_total_hpp: itemHpp,
-    unit_transaction_item_total_dpp: itemDpp || toNumber(item.unit_transaction_item_total_dpp ?? item.transaction_dpp_total),
-    unit_transaction_item_total_ppn: itemPpn || toNumber(item.unit_transaction_item_total_ppn ?? item.transaction_ppn_total),
+    total_discount: toNumber(item.total_discount ?? item.transaction_discount_total ?? item.price_discount_total),
+    transaction_discount_total: toNumber(item.transaction_discount_total ?? item.total_discount),
+    price_discount_total: toNumber(item.price_discount_total ?? item.total_discount),
+    total_dpp: toNumber(item.billing_summary?.dpp_total_price ?? item.total_dpp ?? item.transaction_dpp_total ?? item.unit_transaction_item_total_dpp ?? itemDpp),
+    total_ppn: toNumber(item.billing_summary?.ppn_total_price ?? item.total_ppn ?? item.transaction_ppn_total ?? item.unit_transaction_item_total_ppn ?? itemPpn),
+    total_hpp: toNumber(item.billing_summary?.hpp_total_price ?? item.total_hpp ?? item.transaction_hpp_total ?? itemHpp),
+    grand_total: toNumber(item.grand_total ?? item.billing_summary?.grand_total ?? mainBruto),
+    unit_transaction_item_total_hpp: toNumber(item.billing_summary?.hpp_total_price ?? item.total_hpp ?? item.transaction_hpp_total) || itemHpp,
+    unit_transaction_item_total_dpp: toNumber(item.billing_summary?.dpp_total_price ?? item.total_dpp ?? item.transaction_dpp_total ?? item.unit_transaction_item_total_dpp) || itemDpp,
+    unit_transaction_item_total_ppn: toNumber(item.billing_summary?.ppn_total_price ?? item.total_ppn ?? item.transaction_ppn_total ?? item.unit_transaction_item_total_ppn) || itemPpn,
     unit_transaction_item_bruto_total: itemBruto,
-    transaction_bbn_total: toNumber(item.transaction_bbn_total),
-    transaction_other_fee: toNumber(item.transaction_other_fee),
+    transaction_bbn_total: toNumber(item.transaction_bbn_total ?? item.total_bbn),
+    transaction_other_fee: toNumber(item.transaction_other_fee ?? item.total_other_fee),
     expedition_fee_total: toNumber(item.expedition_fee_total),
     total_operational_fee: toNumber(item.total_operational_fee),
     billing_summary: item.billing_summary
       ? {
         grand_total: toNumber(item.billing_summary.grand_total),
+        bruto_total: toNumber(item.billing_summary.bruto_total),
+        hpp_total_price: toNumber(item.billing_summary.hpp_total_price),
+        dpp_total_price: toNumber(item.billing_summary.dpp_total_price),
+        ppn_total_price: toNumber(item.billing_summary.ppn_total_price),
+        expedition_fee: toNumber(item.billing_summary.expedition_fee),
+        other_fee: toNumber(item.billing_summary.other_fee),
         total_usd_payment: toNumber(item.billing_summary.total_usd_payment),
         total_cash_payment: toNumber(item.billing_summary.total_cash_payment),
         total_bca_payment: toNumber(item.billing_summary.total_bca_payment),
@@ -700,6 +737,9 @@ const mapUnitTransactionDetail = (item: UnitTransactionApiModel): UnitTransactio
         remaining_payment: toNumber(item.billing_summary.remaining_payment),
         remaining_payment_usd: toNumber(item.billing_summary.remaining_payment_usd),
         is_paid: Boolean(item.billing_summary?.is_paid),
+        is_total_locked: toBoolean(item.billing_summary?.is_total_locked),
+        locked_at: item.billing_summary?.locked_at ?? null,
+        locked_by: item.billing_summary?.locked_by ?? null,
       }
       : null,
     unit_transaction_billing: item.unit_transaction_billing
@@ -710,6 +750,9 @@ const mapUnitTransactionDetail = (item: UnitTransactionApiModel): UnitTransactio
         total_paid: toNumber(item.unit_transaction_billing.total_paid),
         remaining_payment: toNumber(item.unit_transaction_billing.remaining_payment),
         is_paid: Boolean(item.unit_transaction_billing?.is_paid),
+        is_total_locked: toBoolean(item.unit_transaction_billing?.is_total_locked),
+        locked_at: item.unit_transaction_billing?.locked_at ?? null,
+        locked_by: item.unit_transaction_billing?.locked_by ?? null,
         payment_at: item.unit_transaction_billing.payment_at ?? null,
         unit_transaction_billing_histories: (item.unit_transaction_billing?.unit_transaction_billing_histories ?? []).map(mapBillingHistoryRow),
       }

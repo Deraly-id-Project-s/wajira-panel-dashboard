@@ -85,6 +85,14 @@ export const translateValidationMessage = (message: string, field?: string): str
     return "Registrasi kendaraan yang dipilih sudah diproses.";
   }
 
+  const lockedBillingMatch = message.match(
+    /Cannot (create|update) unit transaction item\. Item nominal \(([^)]+)\) exceeds locked billing grand total \(([^)]+)\)\.?/i,
+  );
+  if (lockedBillingMatch) {
+    const actionLabel = lockedBillingMatch[1].toLowerCase() === 'create' ? 'menambahkan' : 'memperbarui';
+    return `Tidak dapat ${actionLabel} item transaksi unit. Nominal item (${lockedBillingMatch[2]}) melebihi grand total tagihan yang dikunci (${lockedBillingMatch[3]}).`;
+  }
+
   return message;
 };
 
@@ -105,13 +113,17 @@ export const getApiErrorMessage = (error: unknown): string => {
     };
     request?: unknown;
     message?: string;
-    fieldErrors?: Record<string, string[]>;
+    fieldErrors?: Record<string, string[]> | string;
+    details?: Record<string, string[] | string> | string[] | string | null;
     code?: string;
     statusCode?: number;
   };
 
   // If there's an explicit ApiValidationError instance
   if (error instanceof ApiValidationError && error.fieldErrors) {
+    if (typeof error.fieldErrors === 'string') {
+      return translateValidationMessage(error.fieldErrors);
+    }
     const errorMessages: string[] = [];
     Object.entries(error.fieldErrors).forEach(([field, messages]) => {
       if (Array.isArray(messages)) {
@@ -131,7 +143,7 @@ export const getApiErrorMessage = (error: unknown): string => {
   const statusCode = err?.response?.status || err?.statusCode;
   const responseData = err?.response?.data;
   const backendMessage = responseData?.message || err?.message;
-  const backendErrors = responseData?.errors;
+  const backendErrors = responseData?.errors ?? err?.details;
   const errorCode = err?.code || (responseData as any)?.code || (err as any)?.response?.data?.code;
 
   // Handle Network Error
@@ -143,13 +155,15 @@ export const getApiErrorMessage = (error: unknown): string => {
     return "Terjadi kesalahan pada server. Silakan coba lagi beberapa saat.";
   }
 
+  if (typeof backendErrors === "string" && backendErrors.trim()) {
+    return translateValidationMessage(backendErrors);
+  }
+
   const errorMessages: string[] = [];
 
   // Parse errors structure from backend
   if (backendErrors) {
-    if (typeof backendErrors === "string") {
-      errorMessages.push(translateValidationMessage(backendErrors));
-    } else if (Array.isArray(backendErrors)) {
+    if (Array.isArray(backendErrors)) {
       backendErrors.forEach((item) => {
         errorMessages.push(translateValidationMessage(String(item)));
       });

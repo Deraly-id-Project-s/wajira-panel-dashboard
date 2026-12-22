@@ -26,6 +26,7 @@ import { apiClient } from '@/lib/api/client';
 import { purchaseService } from '@/services/purchase.service';
 import { generateSalesCode } from '@/lib/utils/sales';
 import { isUnitUsdTransaction } from '@/utils/payment-helpers';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import {
   usePurchaseById,
   useUpdateUnitTransactionDocumentTemplate,
@@ -415,14 +416,12 @@ export function UnitTransactionCreatePage({ type, mode }: UnitTransactionCreateP
       router.push(`${transactionPath}/${transactionId}`);
     } catch (error: any) {
       hideLoading();
-      const status = error?.statusCode ?? error?.response?.status;
-      if (status === 422) {
+      const message = getApiErrorMessage(error) || readApiErrorMessage(error, 'Gagal menambahkan unit.');
+      if (message.toLowerCase().includes('no stock available')) {
         toast.error('Stok tidak tersedia di warehouse. Silakan pilih tipe unit lain yang tersedia.');
         return;
       }
 
-      const detail = error?.details;
-      const message = typeof detail === 'string' ? detail : error?.message || 'Gagal menambahkan unit.';
       toast.error(message);
     }
   };

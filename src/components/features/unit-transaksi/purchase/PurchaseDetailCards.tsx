@@ -12,6 +12,7 @@ import { CopyBox } from '@/components/ui/copy-box';
 import { useRouter } from 'next/router';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { cn } from '@/lib/utils';
+import { BillingTotalLockControl, type BillingTotalLockControlProps } from '@/components/features/unit-transaksi/BillingTotalLockControl';
 
 interface Props {
   data: UnitTransactionDetail;
@@ -21,9 +22,10 @@ interface Props {
   unitType?: { code?: string; name?: string; [key: string]: any } | null;
   stockQty?: number;
   hideBilling?: boolean;
+  billingLock?: Omit<BillingTotalLockControlProps, 'compact' | 'isUsdTransaction'>;
 }
 
-export function PurchaseDetailCards({ data, billingHistories = [], unitItems, unitItem, unitType, stockQty, hideBilling = false }: Props) {
+export function PurchaseDetailCards({ data, billingHistories = [], unitItems, unitItem, unitType, stockQty, hideBilling = false, billingLock }: Props) {
   const router = useRouter();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
 
@@ -155,6 +157,13 @@ export function PurchaseDetailCards({ data, billingHistories = [], unitItems, un
                 <span className="font-bold uppercase text-sm">TOTAL PEMBELIAN SETELAH DISKON</span>
                 <span className="text-sm font-bold text-emerald-700">{currenciesFormat('idr', idrSummary.grandTotalIdr)}</span>
               </div>
+              {!hideBilling && billingLock ? (
+                <BillingTotalLockControl
+                  {...billingLock}
+                  compact
+                  isUsdTransaction={false}
+                />
+              ) : null}
             </div>
           </CardContent>
         </Card>
@@ -253,6 +262,13 @@ export function PurchaseDetailCards({ data, billingHistories = [], unitItems, un
                   </div>
                 </>
               )}
+              {!hideBilling && billingLock ? (
+                <BillingTotalLockControl
+                  {...billingLock}
+                  compact
+                  isUsdTransaction={true}
+                />
+              ) : null}
             </div>
           </CardContent>
         </Card>

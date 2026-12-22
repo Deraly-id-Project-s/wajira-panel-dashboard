@@ -397,19 +397,39 @@ export function getIdrTransactionSummary(
   const totalDppFromItems = resolvedItems.reduce((sum, it) => sum + Number(it.dpp ?? it.dpp_total_price ?? 0), 0);
   const totalPpnFromItems = resolvedItems.reduce((sum, it) => sum + Number(it.ppn ?? it.ppn_total_price ?? 0), 0);
 
-  const totalDpp = totalDppFromItems > 0
-    ? totalDppFromItems
-    : Number(data?.unit_transaction_item_total_dpp ?? data?.transaction_dpp_total ?? data?.total_dpp ?? data?.totalDpp ?? 0);
+  const headerDpp = Number(
+    data?.billing_summary?.dpp_total_price ??
+    data?.total_dpp ??
+    data?.transaction_dpp_total ??
+    data?.unit_transaction_item_total_dpp ??
+    data?.totalDpp ??
+    0
+  );
+  const totalDpp = headerDpp > 0 ? headerDpp : totalDppFromItems;
 
-  const totalPpn = totalPpnFromItems > 0
-    ? totalPpnFromItems
-    : Number(data?.unit_transaction_item_total_ppn ?? data?.transaction_ppn_total ?? data?.total_ppn ?? data?.totalPpn ?? 0);
+  const headerPpn = Number(
+    data?.billing_summary?.ppn_total_price ??
+    data?.total_ppn ??
+    data?.transaction_ppn_total ??
+    data?.unit_transaction_item_total_ppn ??
+    data?.totalPpn ??
+    0
+  );
+  const totalPpn = headerPpn > 0 ? headerPpn : totalPpnFromItems;
 
-  const totalHpp = Number(data?.total_hpp ?? data?.totalHpp ?? 0) || (totalDpp + totalPpn);
+  const headerHpp = Number(
+    data?.billing_summary?.hpp_total_price ??
+    data?.total_hpp ??
+    data?.transaction_hpp_total ??
+    data?.unit_transaction_item_total_hpp ??
+    data?.totalHpp ??
+    0
+  );
+  const totalHpp = headerHpp > 0 ? headerHpp : (totalDpp + totalPpn);
 
   const biayaBbn = Number(data?.transaction_bbn_total ?? data?.total_bbn ?? data?.biayaBbn ?? 0);
-  const biayaEkspedisi = Number(data?.expedition_fee_total ?? data?.total_expedition_fee ?? data?.biayaEkspedisi ?? 0);
-  const biayaLainnya = Number(data?.transaction_other_fee ?? data?.total_other_fee ?? data?.biayaLain ?? 0);
+  const biayaEkspedisi = Number(data?.billing_summary?.expedition_fee ?? data?.expedition_fee_total ?? data?.total_expedition_fee ?? data?.biayaEkspedisi ?? 0);
+  const biayaLainnya = Number(data?.billing_summary?.other_fee ?? data?.transaction_other_fee ?? data?.total_other_fee ?? data?.biayaLain ?? 0);
   const totalBiaya = Number(data?.total_operational_fee ?? data?.totalBiaya ?? (biayaBbn + biayaEkspedisi + biayaLainnya));
 
   const totalPembelianKotor = totalHpp + totalBiaya;

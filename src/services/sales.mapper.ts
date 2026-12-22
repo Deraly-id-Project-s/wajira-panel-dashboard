@@ -36,6 +36,9 @@ export type SalesApiModel = {
   unit_transaction_billing?: {
     id?: string | number;
     is_paid?: boolean;
+    is_total_locked?: boolean | number | string;
+    locked_at?: string | null;
+    locked_by?: number | string | null;
     total_paid?: string | number;
     total_payment?: string | number;
     paid_total?: string | number;
@@ -61,6 +64,12 @@ export type SalesApiModel = {
   } | null;
   billing_summary?: {
     grand_total?: string | number;
+    bruto_total?: string | number;
+    hpp_total_price?: string | number;
+    dpp_total_price?: string | number;
+    ppn_total_price?: string | number;
+    expedition_fee?: string | number;
+    other_fee?: string | number;
     total_usd_payment?: string | number;
     total_cash_payment?: string | number;
     total_bca_payment?: string | number;
@@ -70,6 +79,9 @@ export type SalesApiModel = {
     remaining_payment?: string | number;
     remaining_payment_usd?: string | number;
     is_paid?: boolean | number | string;
+    is_total_locked?: boolean | number | string;
+    locked_at?: string | null;
+    locked_by?: number | string | null;
   } | null;
   unit_transaction_item_total_dpp?: string | number;
   unit_transaction_item_total_ppn?: string | number;
@@ -224,21 +236,33 @@ const getBrutoTotal = (item: SalesApiModel): number =>
   );
 
 const getDppTotal = (item: SalesApiModel): number => {
+  const summaryOrHeader = toNumber(
+    item.billing_summary?.dpp_total_price ??
+    (item as any).total_dpp ??
+    item.transaction_dpp_total ??
+    item.unit_transaction_item_total_dpp ??
+    item.unit_transaction_dpp_total,
+  );
+  if (summaryOrHeader > 0) return summaryOrHeader;
+
   const lineDpp = sumLineItems(item.unit_transaction_items, (row) => row.dpp_total_price ?? row.hpp_total_price);
   if (lineDpp > 0) return lineDpp;
-
-  const headerDpp = toNumber(item.unit_transaction_item_total_dpp ?? item.unit_transaction_dpp_total ?? item.transaction_dpp_total);
-  if (headerDpp > 0) return headerDpp;
 
   return 0;
 };
 
 const getPpnTotal = (item: SalesApiModel): number => {
+  const summaryOrHeader = toNumber(
+    item.billing_summary?.ppn_total_price ??
+    (item as any).total_ppn ??
+    item.transaction_ppn_total ??
+    item.unit_transaction_item_total_ppn ??
+    item.unit_transaction_ppn_total,
+  );
+  if (summaryOrHeader > 0) return summaryOrHeader;
+
   const linePpn = sumLineItems(item.unit_transaction_items, (row) => row.ppn_total_price);
   if (linePpn > 0) return linePpn;
-
-  const headerPpn = toNumber(item.unit_transaction_item_total_ppn ?? item.unit_transaction_ppn_total ?? item.transaction_ppn_total);
-  if (headerPpn > 0) return headerPpn;
 
   return 0;
 };
@@ -326,6 +350,11 @@ export const mapSalesToTableItem = (item: SalesApiModel): UnitTransaction => {
       ? {
         grand_total: toNumber(item.billing_summary.grand_total),
         bruto_total: toNumber((item.billing_summary as any).bruto_total),
+        hpp_total_price: toNumber(item.billing_summary.hpp_total_price),
+        dpp_total_price: toNumber(item.billing_summary.dpp_total_price),
+        ppn_total_price: toNumber(item.billing_summary.ppn_total_price),
+        expedition_fee: toNumber(item.billing_summary.expedition_fee),
+        other_fee: toNumber(item.billing_summary.other_fee),
         total_usd_payment: toNumber(item.billing_summary.total_usd_payment),
         total_cash_payment: toNumber(item.billing_summary.total_cash_payment),
         total_bca_payment: toNumber(item.billing_summary.total_bca_payment),
@@ -335,6 +364,9 @@ export const mapSalesToTableItem = (item: SalesApiModel): UnitTransaction => {
         remaining_payment: toNumber(item.billing_summary.remaining_payment),
         remaining_payment_usd: toNumber(item.billing_summary.remaining_payment_usd),
         is_paid: toBool(item.billing_summary?.is_paid),
+        is_total_locked: toBool(item.billing_summary?.is_total_locked),
+        locked_at: item.billing_summary?.locked_at ?? null,
+        locked_by: item.billing_summary?.locked_by ?? null,
       }
       : null,
     documentTemplateId: item.document_template_id != null ? String(item.document_template_id) : item.document_template?.id != null ? String(item.document_template.id) : item.document_template?.uuid ?? null,
@@ -419,7 +451,7 @@ export const mapSalesDetailToUI = (item: SalesApiModel): SalesItem => {
     price_usd_discount: item.unit_transaction_items?.[0]?.price_usd_discount !== undefined ? toNumber(item.unit_transaction_items[0].price_usd_discount) : undefined,
     dppTaxVersionId: item.unit_transaction_items?.[0]?.dpp_tax_id != null ? String(item.unit_transaction_items[0].dpp_tax_id) : '',
     ppnTaxVersionId: item.unit_transaction_items?.[0]?.ppn_tax_id != null ? String(item.unit_transaction_items[0].ppn_tax_id) : '',
-    totalHpp: totalDpp,
+    totalHpp: toNumber(item.billing_summary?.hpp_total_price ?? (item as any).total_hpp ?? (item as any).transaction_hpp_total) || (totalDpp + totalPpn),
     totalDpp,
     totalPpn,
     totalBiaya: toNumber(item.transaction_bbn_total) + toNumber(item.expedition_fee_total) + toNumber(item.transaction_other_fee),
@@ -456,6 +488,11 @@ export const mapSalesDetailToUI = (item: SalesApiModel): SalesItem => {
       ? {
         grand_total: toNumber(item.billing_summary.grand_total),
         bruto_total: toNumber((item.billing_summary as any).bruto_total),
+        hpp_total_price: toNumber(item.billing_summary.hpp_total_price),
+        dpp_total_price: toNumber(item.billing_summary.dpp_total_price),
+        ppn_total_price: toNumber(item.billing_summary.ppn_total_price),
+        expedition_fee: toNumber(item.billing_summary.expedition_fee),
+        other_fee: toNumber(item.billing_summary.other_fee),
         total_usd_payment: toNumber(item.billing_summary.total_usd_payment),
         total_cash_payment: toNumber(item.billing_summary.total_cash_payment),
         total_bca_payment: toNumber(item.billing_summary.total_bca_payment),
@@ -465,6 +502,9 @@ export const mapSalesDetailToUI = (item: SalesApiModel): SalesItem => {
         remaining_payment: toNumber(item.billing_summary.remaining_payment),
         remaining_payment_usd: toNumber(item.billing_summary.remaining_payment_usd),
         is_paid: toBool(item.billing_summary?.is_paid),
+        is_total_locked: toBool(item.billing_summary?.is_total_locked),
+        locked_at: item.billing_summary?.locked_at ?? null,
+        locked_by: item.billing_summary?.locked_by ?? null,
       }
       : null,
   };

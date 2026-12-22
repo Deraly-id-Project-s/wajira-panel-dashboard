@@ -29,6 +29,13 @@ export interface UnitBilling {
   bca_payment_usd_liability?: number;
   payment_date: string;
   is_paid: boolean;
+  is_total_locked?: boolean;
+  locked_at?: string | null;
+  locked_by?: number | string | null;
+  locked_by_user?: {
+    id?: number | string;
+    name?: string;
+  } | null;
   created_at?: string;
   updated_at?: string;
 }

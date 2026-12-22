@@ -45,6 +45,9 @@ export interface UnitTransactionBilling {
   uuid?: string;
   unit_transaction_id?: string;
   is_paid?: boolean;
+  is_total_locked?: boolean;
+  locked_at?: string | null;
+  locked_by?: number | string | null;
   payment_at?: string | null;
   grand_total?: number;
   total_paid?: number;
@@ -55,6 +58,11 @@ export interface UnitTransactionBilling {
 export interface UnitTransactionBillingSummary {
   grand_total?: number;
   bruto_total?: number;
+  hpp_total_price?: number;
+  dpp_total_price?: number;
+  ppn_total_price?: number;
+  expedition_fee?: number;
+  other_fee?: number;
   total_discount?: number;
   total_usd_payment?: number;
   total_cash_payment?: number;
@@ -65,6 +73,9 @@ export interface UnitTransactionBillingSummary {
   remaining_payment?: number;
   remaining_payment_usd?: number;
   is_paid?: boolean;
+  is_total_locked?: boolean;
+  locked_at?: string | null;
+  locked_by?: number | string | null;
 }
 
 export interface UnitTransaction {
@@ -158,6 +169,10 @@ export interface UnitTransactionItemDetail {
   unit_transaction_item_total_dpp: number;
   unit_transaction_item_total_ppn: number;
   unit_transaction_item_bruto_total: number;
+  total_dpp?: number;
+  total_ppn?: number;
+  total_hpp?: number;
+  grand_total?: number;
   transaction_bbn_total: number;
   transaction_other_fee: number;
   warehouse_sub_block: WarehouseSubBlock;
@@ -206,6 +221,10 @@ export interface UnitTransactionDetail {
   unit_transaction_item_total_dpp: number;
   unit_transaction_item_total_ppn: number;
   unit_transaction_item_bruto_total: number;
+  total_dpp?: number;
+  total_ppn?: number;
+  total_hpp?: number;
+  grand_total?: number;
   transaction_bbn_total: number;
   transaction_other_fee: number;
   expedition_fee_total: number;

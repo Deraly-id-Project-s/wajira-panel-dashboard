@@ -176,3 +176,26 @@ export const useUpdateBillingIsPaid = () => {
   });
 };
 
+export const useUpdateBillingLockStatus = () => {
+  const queryClient = useQueryClient();
+  const { companyId } = useCompany();
+  return useMutation({
+    mutationFn: ({ billingId, isTotalLocked }: { billingId: string | number; isTotalLocked: boolean }) =>
+      unitBillingService.updateBillingLockStatus(billingId, isTotalLocked),
+    onSuccess: () => {
+      if (companyId) {
+        queryClient.invalidateQueries({ queryKey: companyQueryKeys.companyScope(companyId) });
+      }
+      queryClient.invalidateQueries({ queryKey: ['unit-billing-current'] });
+      queryClient.invalidateQueries({ queryKey: ['unit-billings'] });
+      queryClient.invalidateQueries({ queryKey: ['unit-billing-history'] });
+      queryClient.invalidateQueries({ queryKey: ['purchase-by-id'] });
+      queryClient.invalidateQueries({ queryKey: ['unit-transaction'] });
+      queryClient.invalidateQueries({ queryKey: ['unit-transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-transaction'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-by-id'] });
+    },
+  });
+};
+

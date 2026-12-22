@@ -727,7 +727,28 @@ export default function PurchaseDetailPage() {
           </Alert>
         ) : null}
 
-        <PurchaseDetailCards data={purchase} billingHistories={resolvedBillingHistories} unitItems={unitItems} />
+        <PurchaseDetailCards
+          data={purchase}
+          billingHistories={resolvedBillingHistories}
+          unitItems={unitItems}
+          billingLock={{
+            billingId: billingId || purchase?.unit_transaction_billing?.id,
+            isTotalLocked: Boolean(
+              currentBilling?.is_total_locked ??
+              purchase?.billing_summary?.is_total_locked ??
+              purchase?.unit_transaction_billing?.is_total_locked,
+            ),
+            lockedAt:
+              currentBilling?.locked_at ??
+              purchase?.billing_summary?.locked_at ??
+              purchase?.unit_transaction_billing?.locked_at,
+            lockedByName: currentBilling?.locked_by_user?.name ?? null,
+            canEdit,
+            onSuccess: async () => {
+              await refetchPurchase();
+            },
+          }}
+        />
 
         <PurchaseUnitTable purchaseId={purchase.id} slug={slug as string} isPaid={isPaid} canEdit={canEdit} canDelete={canDelete} isUsdTransaction={isUsdTransaction} />
 

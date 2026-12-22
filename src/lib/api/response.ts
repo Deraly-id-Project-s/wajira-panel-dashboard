@@ -33,6 +33,9 @@ export const ensureSuccess = <T>(payload: LaravelApiResponse<T>): T => {
   if (payload.status) return payload.data;
 
   if (payload.errors) {
+    if (typeof payload.errors === 'string') {
+      throw new ApiResponseError(payload.errors);
+    }
     throw new ApiValidationError('Data tidak valid atau terjadi kesalahan saat menyimpan data', payload.errors);
   }
 

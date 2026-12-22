@@ -43,6 +43,10 @@ type UnitBillingApiModel = {
   payment_at?: string;
   date?: string;
   is_paid?: boolean | number | string;
+  is_total_locked?: boolean | number | string;
+  locked_at?: string | null;
+  locked_by?: number | string | { id?: number | string; name?: string } | null;
+  locked_by_user?: { id?: number | string; name?: string } | null;
   bca_payment_liability?: string | number;
   cash_payment_liability?: string | number;
   bca_payment_usd_liability?: string | number;
@@ -95,6 +99,9 @@ type UnitTransactionBillingSnapshotApiModel = {
   payment_at?: string | null;
   payment_date?: string;
   is_paid?: boolean | number | string;
+  is_total_locked?: boolean | number | string;
+  locked_at?: string | null;
+  locked_by?: number | string | null;
   unit_transaction_billing_histories?: UnitBillingHistoryApiModel[];
 };
 
@@ -105,6 +112,9 @@ type UnitTransactionDetailBillingApiModel = {
     total_paid?: string | number;
     remaining_payment?: string | number;
     is_paid?: boolean | number | string;
+    is_total_locked?: boolean | number | string;
+    locked_at?: string | null;
+    locked_by?: number | string | null;
   } | null;
   unit_transaction_billing?: UnitTransactionBillingSnapshotApiModel | null;
 };
@@ -178,6 +188,14 @@ const mapBilling = (raw: UnitBillingApiModel): UnitBilling => {
     }
   }
 
+  const lockedByObj =
+    item.locked_by_user ??
+    (typeof item.locked_by === 'object' && item.locked_by !== null ? item.locked_by : null);
+  const lockedById =
+    typeof item.locked_by === 'object' && item.locked_by !== null
+      ? item.locked_by.id ?? null
+      : (item.locked_by ?? null);
+
   return {
     id: String(item.id ?? ''),
     uuid: item.uuid ? String(item.uuid) : undefined,
@@ -208,6 +226,10 @@ const mapBilling = (raw: UnitBillingApiModel): UnitBilling => {
     bca_payment_usd_liability: pickNumber(item.bca_payment_usd_liability),
     payment_date: item.payment_date ?? item.payment_at ?? item.date ?? '',
     is_paid: isPaid,
+    is_total_locked: toBool(item.is_total_locked),
+    locked_at: item.locked_at ?? null,
+    locked_by: lockedById,
+    locked_by_user: lockedByObj ? { id: lockedByObj.id, name: lockedByObj.name } : null,
     created_at: item.created_at,
     updated_at: item.updated_at,
   };
@@ -289,6 +311,9 @@ const mapBillingFromTransactionDetail = (
     bca_payment_usd_liability: 0,
     payment_date: String(billing?.payment_date ?? billing?.payment_at ?? ''),
     is_paid: toBool(billing?.is_paid ?? summary?.is_paid),
+    is_total_locked: toBool(billing?.is_total_locked ?? summary?.is_total_locked),
+    locked_at: billing?.locked_at ?? summary?.locked_at ?? null,
+    locked_by: billing?.locked_by ?? summary?.locked_by ?? null,
     created_at: undefined,
     updated_at: undefined,
   };
@@ -544,6 +569,15 @@ export const unitBillingService = {
     const form = toBillingCreateData(payload.company_id, payload.unit_transaction_id);
     form.append('_method', 'PUT');
     const response = await apiClient.post<LaravelApiResponse<UnitBillingApiModel>>(`${basePath}/${id}`, form);
+    const data = ensureSuccess(response.data);
+    return mapBilling(data as UnitBillingApiModel);
+  },
+
+  async updateBillingLockStatus(id: string | number, isTotalLocked: boolean): Promise<UnitBilling> {
+    const response = await apiClient.put<LaravelApiResponse<UnitBillingApiModel>>(
+      `${basePath}/${id}/lock-status`,
+      { is_total_locked: isTotalLocked },
+    );
     const data = ensureSuccess(response.data);
     return mapBilling(data as UnitBillingApiModel);
   },
