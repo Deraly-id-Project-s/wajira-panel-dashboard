@@ -16,6 +16,25 @@ const emptyProductMetrics = () => ({
 });
 
 export const dashboardService = {
+  async getBillingStats(params: {
+    company_id: string | number;
+    start_date?: string | null;
+    end_date?: string | null;
+    type?: 'sales' | 'purchase';
+  }): Promise<BillingStatsRaw> {
+    const response = await apiClient.get<{ status: boolean; data: BillingStatsRaw }>(
+      '/wapi/stats/billing-stats',
+      {
+        params: {
+          company_id: params.company_id,
+          start_date: params.start_date || undefined,
+          end_date: params.end_date || undefined,
+          type: params.type || undefined,
+        },
+      },
+    );
+    return response.data.data;
+  },
   async getProductTransactionOverview(params: {
     company_id?: string | number | null;
     range?: string;
@@ -176,58 +195,78 @@ export const dashboardService = {
     if (!stats || !stats.opening_balance || !stats.mutation) {
       return [];
     }
-    const { opening_balance, mutation } = stats;
+    const { opening_balance, mutation, closing_balance } = stats;
 
-    const openingBcaUsd = opening_balance.debet.bca_usd || 0;
-    const mutationDebetBcaUsd = mutation.debet.bca_usd || 0;
-    const mutationKreditBcaUsd = mutation.kredit.bca_usd || 0;
+    const getBucketValue = (
+      bucket: { cash?: number; cash_idr?: number; bca_idr?: number; bca_usd?: number } | undefined,
+      key: 'bca_usd' | 'bca_idr' | 'cash_idr',
+    ): number => {
+      if (!bucket) return 0;
+      if (key === 'cash_idr') return Number(bucket.cash_idr ?? bucket.cash ?? 0);
+      return Number(bucket[key] ?? 0);
+    };
 
-    const openingBcaIdr = opening_balance.debet.bca_idr || 0;
-    const mutationDebetBcaIdr = mutation.debet.bca_idr || 0;
-    const mutationKreditBcaIdr = mutation.kredit.bca_idr || 0;
-
-    const openingCash = opening_balance.debet.cash_idr ?? opening_balance.debet.cash ?? 0;
-    const mutationDebetCash = mutation.debet.cash_idr ?? mutation.debet.cash ?? 0;
-    const mutationKreditCash = mutation.kredit.cash_idr ?? mutation.kredit.cash ?? 0;
-
-    return [
+    const configs: Array<{
+      id: string;
+      key: 'bca_usd' | 'bca_idr' | 'cash_idr';
+      name: string;
+      subtitle: string;
+      type: 'bank' | 'cash';
+      currency: 'USD' | 'IDR';
+      accentColor: string;
+    }> = [
       {
         id: 'bca_usd',
+        key: 'bca_usd',
         name: 'BCA USD',
         subtitle: 'Bank BCA Dollar',
         type: 'bank',
         currency: 'USD',
-        openingBalance: openingBcaUsd,
-        debit: mutationDebetBcaUsd,
-        credit: mutationKreditBcaUsd,
-        closingBalance: openingBcaUsd + mutationDebetBcaUsd - mutationKreditBcaUsd,
-        accentColor: '#2563eb'
+        accentColor: '#2563eb',
       },
       {
         id: 'bca_idr',
+        key: 'bca_idr',
         name: 'BCA IDR',
         subtitle: 'Bank BCA Rupiah',
         type: 'bank',
         currency: 'IDR',
-        openingBalance: openingBcaIdr,
-        debit: mutationDebetBcaIdr,
-        credit: mutationKreditBcaIdr,
-        closingBalance: openingBcaIdr + mutationDebetBcaIdr - mutationKreditBcaIdr,
-        accentColor: '#dc2626'
+        accentColor: '#dc2626',
       },
       {
         id: 'cash',
+        key: 'cash_idr',
         name: 'CASH IDR',
         subtitle: 'Saldo Kas Tunai',
         type: 'cash',
         currency: 'IDR',
-        openingBalance: openingCash,
-        debit: mutationDebetCash,
-        credit: mutationKreditCash,
-        closingBalance: openingCash + mutationDebetCash - mutationKreditCash,
-        accentColor: '#16a34a'
+        accentColor: '#16a34a',
       },
     ];
+
+    return configs.map((cfg) => {
+      const openingDebet = getBucketValue(opening_balance.debet, cfg.key);
+      const openingKredit = getBucketValue(opening_balance.kredit, cfg.key);
+      const openingBalance = openingDebet - openingKredit;
+      const debit = getBucketValue(mutation.debet, cfg.key);
+      const credit = getBucketValue(mutation.kredit, cfg.key);
+      const closingBalance = closing_balance
+        ? getBucketValue(closing_balance, cfg.key)
+        : openingBalance + debit - credit;
+
+      return {
+        id: cfg.id,
+        name: cfg.name,
+        subtitle: cfg.subtitle,
+        type: cfg.type,
+        currency: cfg.currency,
+        openingBalance,
+        debit,
+        credit,
+        closingBalance,
+        accentColor: cfg.accentColor,
+      };
+    });
   },
 
   generateChartData(stats: BillingStatsRaw): FinanceSeriesPoint[] {
@@ -327,26 +366,26 @@ export const dashboardService = {
               cash: debetCash,
             },
             purchase: {
-              bcaUsd: 0,
-              bcaIdr: 0,
-              cash: 0,
-            }
+              bcaUsd: debetBcaUsd,
+              bcaIdr: debetBcaIdr,
+              cash: debetCash,
+            },
           },
           expense: {
             bcaUsd: kreditBcaUsd,
             bcaIdr: kreditBcaIdr,
             cash: kreditCash,
             sales: {
-              bcaUsd: 0,
-              bcaIdr: 0,
-              cash: 0,
+              bcaUsd: kreditBcaUsd,
+              bcaIdr: kreditBcaIdr,
+              cash: kreditCash,
             },
             purchase: {
               bcaUsd: kreditBcaUsd,
               bcaIdr: kreditBcaIdr,
               cash: kreditCash,
-            }
-          }
+            },
+          },
         };
       });
     }
@@ -365,52 +404,49 @@ export const dashboardService = {
     const totalBcaIdrCredit = mutation.kredit.bca_idr || 0;
     const totalBcaUsdCredit = mutation.kredit.bca_usd || 0;
 
-    const salesRatio = 0.6;
-    const purchaseRatio = 0.4;
-
     const series: FinanceSeriesPoint[] = [];
 
     for (let i = 0; i < currentMonth; i++) {
       const progress = (i + 1) / currentMonth;
 
-      const cumulativeCashSales = totalCashDebit * salesRatio * progress;
-      const cumulativeBcaIdrSales = totalBcaIdrDebit * salesRatio * progress;
-      const cumulativeBcaUsdSales = totalBcaUsdDebit * salesRatio * progress;
+      const cumulativeCashDebit = totalCashDebit * progress;
+      const cumulativeBcaIdrDebit = totalBcaIdrDebit * progress;
+      const cumulativeBcaUsdDebit = totalBcaUsdDebit * progress;
 
-      const cumulativeCashPurchase = totalCashCredit * purchaseRatio * progress;
-      const cumulativeBcaIdrPurchase = totalBcaIdrCredit * purchaseRatio * progress;
-      const cumulativeBcaUsdPurchase = totalBcaUsdCredit * purchaseRatio * progress;
+      const cumulativeCashCredit = totalCashCredit * progress;
+      const cumulativeBcaIdrCredit = totalBcaIdrCredit * progress;
+      const cumulativeBcaUsdCredit = totalBcaUsdCredit * progress;
 
       series.push({
         month: months[i],
         income: {
-          bcaUsd: cumulativeBcaUsdSales,
-          bcaIdr: cumulativeBcaIdrSales,
-          cash: cumulativeCashSales,
+          bcaUsd: cumulativeBcaUsdDebit,
+          bcaIdr: cumulativeBcaIdrDebit,
+          cash: cumulativeCashDebit,
           sales: {
-            bcaUsd: cumulativeBcaUsdSales,
-            cash: cumulativeCashSales,
-            bcaIdr: cumulativeBcaIdrSales,
+            bcaUsd: cumulativeBcaUsdDebit,
+            cash: cumulativeCashDebit,
+            bcaIdr: cumulativeBcaIdrDebit,
           },
           purchase: {
-            cash: cumulativeCashPurchase,
-            bcaIdr: cumulativeBcaIdrPurchase,
-            bcaUsd: cumulativeBcaUsdPurchase,
+            cash: cumulativeCashDebit,
+            bcaIdr: cumulativeBcaIdrDebit,
+            bcaUsd: cumulativeBcaUsdDebit,
           },
         },
         expense: {
-          bcaUsd: cumulativeBcaUsdSales * 0.8,
-          bcaIdr: cumulativeBcaIdrSales * 0.8,
-          cash: cumulativeCashSales * 0.8,
+          bcaUsd: cumulativeBcaUsdCredit,
+          bcaIdr: cumulativeBcaIdrCredit,
+          cash: cumulativeCashCredit,
           sales: {
-            cash: cumulativeCashSales * 0.8,
-            bcaIdr: cumulativeBcaIdrSales * 0.8,
-            bcaUsd: cumulativeBcaUsdSales * 0.8,
+            cash: cumulativeCashCredit,
+            bcaIdr: cumulativeBcaIdrCredit,
+            bcaUsd: cumulativeBcaUsdCredit,
           },
           purchase: {
-            cash: cumulativeCashPurchase,
-            bcaIdr: cumulativeBcaIdrPurchase,
-            bcaUsd: cumulativeBcaUsdPurchase,
+            cash: cumulativeCashCredit,
+            bcaIdr: cumulativeBcaIdrCredit,
+            bcaUsd: cumulativeBcaUsdCredit,
           },
         },
       });

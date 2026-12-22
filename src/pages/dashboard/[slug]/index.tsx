@@ -367,7 +367,12 @@ export default function DashboardPage() {
         {hasPermission('dashboard:cash-stat-value') && (
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-3">
-              <FinanceChart data={data?.financeSeries || []} isLoading={isLoadingDisplay} />
+              <FinanceChart
+                data={data?.financeSeries || []}
+                isLoading={isLoadingDisplay}
+                startDate={activeDateRange.start}
+                endDate={activeDateRange.end}
+              />
             </div>
           </div>
         )}

@@ -185,6 +185,12 @@ export interface BillingStatsRaw {
     debet: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
     kredit: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
   };
+  closing_balance?: {
+    cash?: number;
+    cash_idr?: number;
+    bca_idr: number;
+    bca_usd: number;
+  };
   percentage?: Array<{
     date: string;
     debet: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };

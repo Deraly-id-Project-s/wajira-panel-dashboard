@@ -1,24 +1,29 @@
 import { useMemo, useState } from 'react';
 import type { ApexOptions } from 'apexcharts';
+import { useQuery } from '@tanstack/react-query';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { ApexChart } from '@/components/ui/apex-chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { FinanceSeriesPoint, FinanceSeriesValues } from '@/@types/dashboard';
+import { useCompany } from '@/contexts/CompanyContext';
+import { dashboardService } from '@/lib/api/dashboard.service';
 import { formatCompactNumber } from '@/lib/utils/format';
 import { TrendingUp } from 'lucide-react';
 
 interface FinanceChartProps {
   data: FinanceSeriesPoint[];
   isLoading?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
-type ChartMode = 'income' | 'expense';
-type TransactionType = 'sales' | 'purchase';
+type ChartMode = 'both' | 'income' | 'expense';
+type TransactionType = 'all' | 'sales' | 'purchase';
 
 const SERIES_META = [
-  { key: 'bcaUsd', label: 'BCA USD', color: '#B0160D' },
-  { key: 'bcaIdr', label: 'BCA IDR', color: '#ECB45B' },
-  { key: 'cash', label: 'CASH IDR', color: '#1C3A58' },
+  { key: 'bcaUsd', label: 'BCA USD', debetColor: '#2563EB', kreditColor: '#B0160D' },
+  { key: 'bcaIdr', label: 'BCA IDR', debetColor: '#16A34A', kreditColor: '#EA580C' },
+  { key: 'cash', label: 'CASH IDR', debetColor: '#0F766E', kreditColor: '#DC2626' },
 ] as const;
 
 const tooltipFormatter = (value: number) => new Intl.NumberFormat('id-ID').format(value);
@@ -36,9 +41,10 @@ function resolveSeriesValues(
   transactionType: TransactionType,
 ): FinanceSeriesValues {
   const modeData = item[mode];
-  const nested = modeData[transactionType];
-  if (nested) return nested;
-  // Fallback: use flat structure (backward compat)
+  if (transactionType !== 'all') {
+    const nested = modeData[transactionType];
+    if (nested) return nested;
+  }
   return {
     bcaUsd: modeData.bcaUsd,
     bcaIdr: modeData.bcaIdr,
@@ -60,40 +66,105 @@ function SkeletonChart({ actions }: { actions?: React.ReactNode }) {
   );
 }
 
-export function FinanceChart({ data, isLoading }: FinanceChartProps) {
-  const [mode, setMode] = useState<ChartMode>('income');
-  const [transactionType, setTransactionType] = useState<TransactionType>('sales');
+export function FinanceChart({ data, isLoading, startDate, endDate }: FinanceChartProps) {
+  const { companyId } = useCompany();
+  const [mode, setMode] = useState<ChartMode>('both');
+  const [transactionType, setTransactionType] = useState<TransactionType>('all');
 
-  const chartData = useMemo(() => {
-    return (data || []).map((item) => {
-      const values = resolveSeriesValues(item, mode, transactionType);
-      return {
-        month: item.month, // Tampilkan label tanggal/hari secara langsung
-        'BCA USD': values.bcaUsd,
-        'BCA IDR': values.bcaIdr,
-        'CASH IDR': values.cash,
-      };
+  const filteredStatsQuery = useQuery({
+    queryKey: ['billing-stats-chart', companyId, transactionType, startDate, endDate],
+    queryFn: async () => {
+      const stats = await dashboardService.getBillingStats({
+        company_id: companyId as string,
+        start_date: startDate,
+        end_date: endDate,
+        type: transactionType === 'all' ? undefined : transactionType,
+      });
+      return dashboardService.generateChartData(stats);
+    },
+    enabled: Boolean(companyId) && transactionType !== 'all',
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const activeSeriesData = transactionType === 'all' ? data : (filteredStatsQuery.data ?? []);
+  const chartLoading = isLoading || (transactionType !== 'all' && filteredStatsQuery.isLoading);
+
+  const seriesMetaList = useMemo(() => {
+    const items: Array<{
+      name: string;
+      key: (typeof SERIES_META)[number]['key'];
+      direction: 'debet' | 'kredit';
+      color: string;
+      dashArray: number;
+    }> = [];
+
+    SERIES_META.forEach((account) => {
+      if (mode === 'both' || mode === 'income') {
+        items.push({
+          name: `${account.label} (Debet)`,
+          key: account.key,
+          direction: 'debet',
+          color: account.debetColor,
+          dashArray: 0,
+        });
+      }
+      if (mode === 'both' || mode === 'expense') {
+        items.push({
+          name: `${account.label} (Kredit)`,
+          key: account.key,
+          direction: 'kredit',
+          color: account.kreditColor,
+          dashArray: mode === 'both' ? 5 : 0,
+        });
+      }
     });
-  }, [data, mode, transactionType]);
+
+    return items;
+  }, [mode]);
+
+  const categories = useMemo(
+    () => (activeSeriesData || []).map((item) => item.month),
+    [activeSeriesData],
+  );
 
   const chartSeries = useMemo(
     () =>
-      SERIES_META.map((series) => ({
-        name: series.label,
-        data: chartData.map((row) => Number(row[series.label]) || 0),
+      seriesMetaList.map((series) => ({
+        name: series.name,
+        data: (activeSeriesData || []).map((item) => {
+          const modeKey = series.direction === 'debet' ? 'income' : 'expense';
+          const values = resolveSeriesValues(item, modeKey, transactionType);
+          const raw = Math.abs(Number(values[series.key]) || 0);
+          return series.direction === 'debet' ? raw : -raw;
+        }),
       })),
-    [chartData],
+    [activeSeriesData, seriesMetaList, transactionType],
   );
 
   const chartOptions = useMemo<ApexOptions>(
     () => ({
-      colors: SERIES_META.map((series) => series.color),
-      stroke: { curve: 'smooth', width: 3 },
-      markers: { size: 0, hover: { size: 5 } },
+      colors: seriesMetaList.map((series) => series.color),
+      stroke: {
+        curve: 'smooth',
+        width: 2.5,
+        dashArray: seriesMetaList.map((series) => series.dashArray),
+      },
+      markers: { size: 4, hover: { size: 6 } },
       dataLabels: { enabled: false },
       grid: { borderColor: '#E5E7EB', strokeDashArray: 3 },
+      annotations: {
+        yaxis: [
+          {
+            y: 0,
+            borderColor: '#64748B',
+            borderWidth: 1.5,
+            strokeDashArray: 4,
+          },
+        ],
+      },
       xaxis: {
-        categories: chartData.map((row) => row.month),
+        categories,
         axisBorder: { show: false },
         axisTicks: { show: false },
         labels: { style: { colors: '#6B7280', fontSize: '12px' } },
@@ -107,25 +178,33 @@ export function FinanceChart({ data, isLoading }: FinanceChartProps) {
       tooltip: {
         shared: true,
         intersect: false,
-        y: { formatter: (value: number) => `Rp ${tooltipFormatter(value)}` },
+        y: {
+          formatter: (value: number, opts?: { seriesIndex?: number }) => {
+            const meta = opts?.seriesIndex !== undefined ? seriesMetaList[opts.seriesIndex] : undefined;
+            const prefix = meta?.key === 'bcaUsd' ? '$ ' : 'Rp ';
+            const sign = value > 0 ? '+' : value < 0 ? '-' : '';
+            return `${sign}${prefix}${tooltipFormatter(Math.abs(value))}`;
+          },
+        },
       },
       legend: { show: false },
     }),
-    [chartData],
+    [categories, seriesMetaList],
   );
 
   const filterActions = (
     <div className="flex flex-wrap items-center gap-3">
-      {/* Filter 1: Mode (Pemasukan / Pengeluaran) */}
+      {/* Filter 1: Mode (2 Arah / Debet / Kredit) */}
       <div className="flex items-center gap-2">
         <span className="text-xs sm:text-sm font-medium text-slate-600">Tampilkan</span>
         <Select value={mode} onValueChange={(val: ChartMode) => setMode(val)}>
-          <SelectTrigger className="w-32 sm:w-40 h-9 text-xs sm:text-sm">
+          <SelectTrigger className="w-40 sm:w-48 h-9 text-xs sm:text-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="income">Pemasukan</SelectItem>
-            <SelectItem value="expense">Pengeluaran</SelectItem>
+            <SelectItem value="both">Debet &amp; Kredit (2 Arah)</SelectItem>
+            <SelectItem value="income">Debet (Penambahan)</SelectItem>
+            <SelectItem value="expense">Kredit (Pengurangan)</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -138,6 +217,7 @@ export function FinanceChart({ data, isLoading }: FinanceChartProps) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="all">Semua</SelectItem>
             <SelectItem value="sales">Penjualan</SelectItem>
             <SelectItem value="purchase">Pembelian</SelectItem>
           </SelectContent>
@@ -146,9 +226,9 @@ export function FinanceChart({ data, isLoading }: FinanceChartProps) {
     </div>
   );
 
-  if (isLoading) return <SkeletonChart actions={filterActions} />;
+  if (chartLoading) return <SkeletonChart actions={filterActions} />;
 
-  if (!data?.length) {
+  if (!activeSeriesData?.length) {
     return (
       <CollapsibleBox
         title="Grafik Arus Kas"
@@ -180,13 +260,24 @@ export function FinanceChart({ data, isLoading }: FinanceChartProps) {
     >
       <ApexChart type="line" series={chartSeries} options={chartOptions} height={384} />
 
-      <div className="mt-4 flex flex-wrap items-center gap-6">
-        {SERIES_META.map((series) => (
-          <div key={series.key} className="flex items-center gap-2 text-sm text-slate-600">
-            <span className="inline-block h-2.5 w-2.5 rounded-md" style={{ backgroundColor: series.color }} />
-            {series.label}
-          </div>
-        ))}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {seriesMetaList.map((series) => (
+            <div key={series.name} className="flex items-center gap-2 text-xs sm:text-sm text-slate-600">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-md"
+                style={{
+                  backgroundColor: series.dashArray ? 'transparent' : series.color,
+                  border: series.dashArray ? `2px dashed ${series.color}` : undefined,
+                }}
+              />
+              {series.name}
+            </div>
+          ))}
+        </div>
+        <span className="text-xs text-slate-500">
+          Atas (+): Debit (Penambahan) • Bawah (-): Kredit (Pengurangan)
+        </span>
       </div>
     </CollapsibleBox>
   );
