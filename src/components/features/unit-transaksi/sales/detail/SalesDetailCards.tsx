@@ -14,6 +14,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import { TypeUnit } from '@/@types/type-unit.types';
 import { cn } from '@/lib/utils';
 import { BillingTotalLockControl, type BillingTotalLockControlProps } from '@/components/features/unit-transaksi/BillingTotalLockControl';
+import { DetailSummaryRow } from '@/components/features/unit-transaksi/DetailSummaryRow';
 
 interface Props {
   data: SalesItem;
@@ -33,6 +34,11 @@ export function SalesDetailCards({ data, billingHistories = [], unitType, stockQ
   const idrSummary = getIdrTransactionSummary(data, items, billingHistories);
 
   const isUsdTransaction = isUnitUsdTransaction(data);
+  const isTotalLocked = Boolean(
+    billingLock?.isTotalLocked ??
+    data?.billing_summary?.is_total_locked ??
+    (data as any)?.unit_transaction_billing?.is_total_locked,
+  );
 
   const activeUnitTypeCode = unitType?.code ?? (data as any)?.unit_type?.code ?? (items.length === 1 ? (items[0] as any)?.unit_type?.code : undefined);
   const activeUnitTypeName = unitType?.name ?? (data as any)?.unit_type?.name ?? (items.length === 1 ? (items[0] as any)?.unit_type?.name : undefined);
@@ -122,38 +128,58 @@ export function SalesDetailCards({ data, billingHistories = [], unitType, stockQ
             </div>
 
             <div className="space-y-3 text-xs text-slate-500">
-              <div className="flex items-center justify-between">
-                <span>Total DPP</span>
-                <span className="text-sm font-semibold text-slate-900">{currenciesFormat('idr', idrSummary.totalDpp)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Total PPN</span>
-                <span className="text-sm font-semibold text-slate-900">{currenciesFormat('idr', idrSummary.totalPpn)}</span>
-              </div>
+              <DetailSummaryRow
+                label="Total DPP"
+                value={currenciesFormat('idr', idrSummary.totalDpp)}
+                tooltip="Berisi nominal total Dasar Pengenaan Pajak (DPP) pada faktur transaksi yang dihitung dari seluruh unit item yang ditambahkan pada transaksi ini."
+              />
+              <DetailSummaryRow
+                label="Total PPN"
+                value={currenciesFormat('idr', idrSummary.totalPpn)}
+                tooltip="Berisi nominal total Pajak Pertambahan Nilai (PPN) pada faktur transaksi yang mengacu pada total DPP."
+              />
               <div className="border-t border-slate-100 my-1"></div>
-              <div className="flex items-center justify-between text-slate-900">
-                <span className="font-bold text-sm">Total HPP</span>
-                <span className="text-sm font-bold">{currenciesFormat('idr', idrSummary.totalHpp)}</span>
-              </div>
-              {idrSummary.totalDiscountIdr > 0 && (
-                <div className="flex items-center justify-between">
-                  <span>Diskon (IDR)</span>
-                  <span className="text-sm font-semibold text-slate-900">{currenciesFormat('idr', idrSummary.totalDiscountIdr)}</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between">
-                <span>Total Biaya</span>
-                <span className="text-sm font-semibold text-slate-900">{currenciesFormat('idr', idrSummary.totalBiaya)}</span>
-              </div>
+              <DetailSummaryRow
+                label="Total HPP"
+                value={currenciesFormat('idr', idrSummary.totalHpp)}
+                labelClassName="font-bold text-sm text-slate-900"
+                valueClassName="font-bold text-slate-900"
+                tooltip="Berisi nominal total Harga Pokok Penjualan (HPP) pada faktur transaksi yang mengacu pada total DPP."
+              />
+              <DetailSummaryRow
+                label="Diskon (IDR)"
+                value={currenciesFormat('idr', idrSummary.totalDiscountIdr)}
+                tooltip="Berisi nominal potongan harga (diskon) pada transaksi yang mengacu pada total DPP."
+              />
+              <DetailSummaryRow
+                label="Total Lainnya"
+                value={currenciesFormat('idr', idrSummary.totalBiaya)}
+                tooltip="Berisi total biaya tambahan yang ditambahkan pada masing-masing unit, seperti biaya BBN, biaya ekspedisi, dan biaya lainnya."
+              />
               <div className="border-t border-slate-100 my-1"></div>
-              <div className="flex items-center justify-between text-slate-900">
-                <span className="font-bold uppercase text-sm">TOTAL PENJUALAN</span>
-                <span className="text-sm font-bold">{currenciesFormat('idr', idrSummary.brutoTotalIdr)}</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-900">
-                <span className="font-bold uppercase text-sm">TOTAL PENJUALAN SETELAH DISKON</span>
-                <span className="text-sm font-bold text-emerald-700">{currenciesFormat('idr', idrSummary.grandTotalIdr)}</span>
-              </div>
+              <DetailSummaryRow
+                label="TOTAL PENJUALAN"
+                value={currenciesFormat('idr', idrSummary.brutoTotalIdr)}
+                labelClassName="font-bold uppercase text-sm text-slate-900"
+                valueClassName="font-bold text-slate-900"
+                tooltip="Berisi informasi total nilai penjualan dari seluruh unit item pada transaksi ini."
+              />
+              <DetailSummaryRow
+                label="TOTAL PENJUALAN SETELAH DISKON"
+                value={currenciesFormat('idr', idrSummary.grandTotalIdr)}
+                labelClassName="font-bold uppercase text-sm text-slate-900"
+                valueClassName="font-bold text-emerald-700"
+                tooltip="Berisi informasi total nilai penjualan dari seluruh unit item yang telah dikurangi diskon."
+              />
+              {isTotalLocked ? (
+                <DetailSummaryRow
+                  label="Sisa Nominal"
+                  value={currenciesFormat('idr', idrSummary.sisaNominalIdr)}
+                  className="text-amber-800 bg-amber-50/50 px-2 py-1 rounded border border-amber-200/60 font-medium"
+                  valueClassName="text-xs font-semibold text-amber-800"
+                  tooltip="Merupakan sisa nominal tagihan yang dikunci (grand total billing dikurangi total pembayaran yang telah tercatat)."
+                />
+              ) : null}
               {billingLock ? (
                 <BillingTotalLockControl
                   {...billingLock}
@@ -244,21 +270,33 @@ export function SalesDetailCards({ data, billingHistories = [], unitType, stockQ
                   </div>
                 </>
               )}
-              {usdSummary.totalDiscountUsd > 0 && (
-                <div className="flex items-center justify-between">
-                  <span>Diskon (USD)</span>
-                  <span className="text-sm font-semibold text-slate-900">{currenciesFormat('usd', usdSummary.totalDiscountUsd)}</span>
-                </div>
-              )}
+              <DetailSummaryRow
+                label="Diskon (USD)"
+                value={currenciesFormat('usd', usdSummary.totalDiscountUsd)}
+                tooltip="Berisi nominal potongan harga (diskon) dalam mata uang USD pada transaksi ini."
+              />
               {usdSummary.grandTotalUsd > 0 && (
                 <>
                   <div className="border-t border-slate-100 my-1"></div>
-                  <div className="flex items-center justify-between text-slate-900 pt-0.5">
-                    <span className="font-bold uppercase text-sm">GRAND TOTAL (USD)</span>
-                    <span className="text-sm font-bold text-emerald-700">{currenciesFormat('usd', usdSummary.grandTotalUsd)}</span>
-                  </div>
+                  <DetailSummaryRow
+                    label="GRAND TOTAL (USD)"
+                    value={currenciesFormat('usd', usdSummary.grandTotalUsd)}
+                    labelClassName="font-bold uppercase text-sm text-slate-900"
+                    valueClassName="font-bold text-emerald-700"
+                    tooltip="Berisi total nilai penjualan dalam mata uang USD setelah dikurangi diskon dan ditambah biaya tambahan."
+                    className="pt-0.5"
+                  />
                 </>
               )}
+              {isTotalLocked ? (
+                <DetailSummaryRow
+                  label="Sisa Nominal (USD)"
+                  value={currenciesFormat('usd', usdSummary.sisaNominalUsd)}
+                  className="text-amber-800 bg-amber-50/50 px-2 py-1 rounded border border-amber-200/60 font-medium"
+                  valueClassName="text-xs font-semibold text-amber-800"
+                  tooltip="Merupakan sisa nominal tagihan USD yang dikunci (grand total billing dikurangi total pembayaran yang telah tercatat)."
+                />
+              ) : null}
               {data.price_per_unit_usd ? (
                 <div className="flex items-center justify-between text-xs text-amber-800 bg-amber-50/50 px-2 py-1 rounded border border-amber-100 mt-1">
                   <span className="font-medium">Harga Satuan (USD)</span>
@@ -290,29 +328,38 @@ export function SalesDetailCards({ data, billingHistories = [], unitType, stockQ
           <div className="space-y-3 text-xs text-slate-500 flex-1 flex flex-col">
             {isUsdTransaction ? (
               <>
-                <div className="flex items-center justify-between">
-                  <span>Debet Bank USD</span>
-                  <span className="text-sm font-semibold text-slate-900">{currenciesFormat('usd', usdSummary.totalPaidUsd)}</span>
-                </div>
-                <div className="flex items-center justify-between text-amber-800 bg-amber-50/50 px-2 py-1 rounded border border-amber-200/60 font-medium">
-                  <span>Kurang Bayar USD</span>
-                  <span className="font-semibold">{currenciesFormat('usd', usdSummary.remainingPaymentUsd)}</span>
-                </div>
+                <DetailSummaryRow
+                  label="Debet Bank USD"
+                  value={currenciesFormat('usd', usdSummary.totalPaidUsd)}
+                  tooltip="Berisi informasi nominal yang telah diterima melalui kas Bank USD."
+                />
+                <DetailSummaryRow
+                  label="Sisa Bayar USD"
+                  value={currenciesFormat('usd', usdSummary.sisaBayarUsd)}
+                  className="text-slate-700 bg-slate-50 px-2 py-1 rounded border border-slate-200/80 font-medium"
+                  valueClassName="text-xs font-semibold text-slate-900"
+                  tooltip="Merupakan nominal selisih antara pembayaran dengan nominal terbaru unit item, dengan perhitungan nominal grand total dikurangi total pembayaran."
+                />
               </>
             ) : (
               <>
-                <div className="flex items-center justify-between">
-                  <span>Debet Bank IDR</span>
-                  <span className="text-sm font-semibold text-slate-900">{currenciesFormat('idr', idrSummary.debetBankIdr)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Debet Cash IDR</span>
-                  <span className="text-sm font-semibold text-slate-900">{currenciesFormat('idr', idrSummary.debetCashIdr)}</span>
-                </div>
-                <div className="flex items-center justify-between text-rose-800 bg-rose-50/50 px-2 py-1 rounded border border-rose-200/60 font-medium">
-                  <span>Kurang Bayar IDR</span>
-                  <span className="font-semibold">{currenciesFormat('idr', idrSummary.remainingPaymentIdr)}</span>
-                </div>
+                <DetailSummaryRow
+                  label="Debet Bank IDR"
+                  value={currenciesFormat('idr', idrSummary.debetBankIdr)}
+                  tooltip="Berisi informasi nominal terbayar melalui kas Bank IDR."
+                />
+                <DetailSummaryRow
+                  label="Debet Cash IDR"
+                  value={currenciesFormat('idr', idrSummary.debetCashIdr)}
+                  tooltip="Berisi informasi nominal terbayar melalui kas tunai (Cash IDR)."
+                />
+                <DetailSummaryRow
+                  label="Sisa Bayar IDR"
+                  value={currenciesFormat('idr', idrSummary.sisaBayarIdr)}
+                  className="text-slate-700 bg-slate-50 px-2 py-1 rounded border border-slate-200/80 font-medium"
+                  valueClassName="text-xs font-semibold text-slate-900"
+                  tooltip="Merupakan nominal selisih antara pembayaran dengan nominal terbaru unit item, dengan perhitungan nominal grand total dikurangi total pembayaran."
+                />
               </>
             )}
           </div>

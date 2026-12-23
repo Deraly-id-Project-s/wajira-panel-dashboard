@@ -64,6 +64,7 @@ export type SalesApiModel = {
   } | null;
   billing_summary?: {
     grand_total?: string | number;
+    latest_grand_total?: string | number;
     bruto_total?: string | number;
     hpp_total_price?: string | number;
     dpp_total_price?: string | number;
@@ -78,6 +79,10 @@ export type SalesApiModel = {
     total_paid_usd?: string | number;
     remaining_payment?: string | number;
     remaining_payment_usd?: string | number;
+    remaining_nominal?: string | number;
+    underpayment?: string | number;
+    locked_remaining_payment?: string | number;
+    latest_remaining_payment?: string | number;
     is_paid?: boolean | number | string;
     is_total_locked?: boolean | number | string;
     locked_at?: string | null;
@@ -349,6 +354,7 @@ export const mapSalesToTableItem = (item: SalesApiModel): UnitTransaction => {
     billing_summary: item.billing_summary
       ? {
         grand_total: toNumber(item.billing_summary.grand_total),
+        latest_grand_total: item.billing_summary.latest_grand_total !== undefined ? toNumber(item.billing_summary.latest_grand_total) : undefined,
         bruto_total: toNumber((item.billing_summary as any).bruto_total),
         hpp_total_price: toNumber(item.billing_summary.hpp_total_price),
         dpp_total_price: toNumber(item.billing_summary.dpp_total_price),
@@ -363,6 +369,10 @@ export const mapSalesToTableItem = (item: SalesApiModel): UnitTransaction => {
         total_paid_usd: toNumber(item.billing_summary.total_paid_usd ?? item.billing_summary.total_usd_payment),
         remaining_payment: toNumber(item.billing_summary.remaining_payment),
         remaining_payment_usd: toNumber(item.billing_summary.remaining_payment_usd),
+        remaining_nominal: item.billing_summary.remaining_nominal !== undefined ? toNumber(item.billing_summary.remaining_nominal) : undefined,
+        underpayment: item.billing_summary.underpayment !== undefined ? toNumber(item.billing_summary.underpayment) : undefined,
+        locked_remaining_payment: item.billing_summary.locked_remaining_payment !== undefined ? toNumber(item.billing_summary.locked_remaining_payment) : undefined,
+        latest_remaining_payment: item.billing_summary.latest_remaining_payment !== undefined ? toNumber(item.billing_summary.latest_remaining_payment) : undefined,
         is_paid: toBool(item.billing_summary?.is_paid),
         is_total_locked: toBool(item.billing_summary?.is_total_locked),
         locked_at: item.billing_summary?.locked_at ?? null,
@@ -487,6 +497,7 @@ export const mapSalesDetailToUI = (item: SalesApiModel): SalesItem => {
     billing_summary: item.billing_summary
       ? {
         grand_total: toNumber(item.billing_summary.grand_total),
+        latest_grand_total: item.billing_summary.latest_grand_total !== undefined ? toNumber(item.billing_summary.latest_grand_total) : undefined,
         bruto_total: toNumber((item.billing_summary as any).bruto_total),
         hpp_total_price: toNumber(item.billing_summary.hpp_total_price),
         dpp_total_price: toNumber(item.billing_summary.dpp_total_price),
@@ -501,6 +512,10 @@ export const mapSalesDetailToUI = (item: SalesApiModel): SalesItem => {
         total_paid_usd: toNumber(item.billing_summary.total_paid_usd ?? item.billing_summary.total_usd_payment),
         remaining_payment: toNumber(item.billing_summary.remaining_payment),
         remaining_payment_usd: toNumber(item.billing_summary.remaining_payment_usd),
+        remaining_nominal: item.billing_summary.remaining_nominal !== undefined ? toNumber(item.billing_summary.remaining_nominal) : undefined,
+        underpayment: item.billing_summary.underpayment !== undefined ? toNumber(item.billing_summary.underpayment) : undefined,
+        locked_remaining_payment: item.billing_summary.locked_remaining_payment !== undefined ? toNumber(item.billing_summary.locked_remaining_payment) : undefined,
+        latest_remaining_payment: item.billing_summary.latest_remaining_payment !== undefined ? toNumber(item.billing_summary.latest_remaining_payment) : undefined,
         is_paid: toBool(item.billing_summary?.is_paid),
         is_total_locked: toBool(item.billing_summary?.is_total_locked),
         locked_at: item.billing_summary?.locked_at ?? null,
