@@ -10,6 +10,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { TransactionUpdateRequestIndicator } from '@/components/features/transaction/TransactionUpdateRequestIndicator';
 import BaseTable, { ColumnDef, TableSummaryFooterRow, type TableSummaryCell } from '@/components/ui/base-table';
 import { TableRow, TableHead } from '@/components/ui/table';
+import { useCompany } from '@/contexts/CompanyContext';
+import { useKas } from '@/hooks/useKas';
 
 interface Props {
   data: Transaction[];
@@ -20,7 +22,170 @@ interface Props {
   canDelete: boolean;
 }
 
+interface KasColumnConfig {
+  key: string;
+  header: string;
+  kasGroup: 'bank' | 'cash';
+  flowType: 'debet' | 'credit';
+  cashId?: number;
+  cashCodes: string[];
+  currency: string;
+  currencySymbol?: string | null;
+  legacyKey?: 'debitUSD' | 'creditUSD' | 'debitIDR' | 'creditIDR' | 'debitCash' | 'creditCash';
+  headerClassName?: string;
+  className?: string;
+}
+
+interface NormalizedKasAccount {
+  id?: number;
+  code: string;
+  label: string;
+  kasGroup: 'bank' | 'cash';
+  currency: string;
+  currencySymbol?: string | null;
+}
+
+const DEFAULT_KAS_ACCOUNTS: NormalizedKasAccount[] = [
+  { id: undefined, code: 'bca_usd', label: 'BCA USD', kasGroup: 'bank', currency: 'usd', currencySymbol: '$' },
+  { id: undefined, code: 'bca_idr', label: 'BCA IDR', kasGroup: 'bank', currency: 'idr', currencySymbol: 'Rp' },
+  { id: undefined, code: 'bsi_sar', label: 'BSI Riyal', kasGroup: 'bank', currency: 'sar', currencySymbol: '﷼' },
+  { id: undefined, code: 'cash_idr', label: 'Cash', kasGroup: 'cash', currency: 'idr', currencySymbol: 'Rp' },
+  { id: undefined, code: 'petty_cash', label: 'Kas Kecil', kasGroup: 'cash', currency: 'idr', currencySymbol: 'Rp' },
+];
+
+const LEGACY_KEY_MAP: Record<string, { debet?: KasColumnConfig['legacyKey']; credit?: KasColumnConfig['legacyKey']; aliases: string[] }> = {
+  bca_usd: { debet: 'debitUSD', credit: 'creditUSD', aliases: ['bca_usd'] },
+  bca_idr: { debet: 'debitIDR', credit: 'creditIDR', aliases: ['bca_idr'] },
+  bsi_sar: { aliases: ['bsi_sar', 'bsi_riyal'] },
+  cash_idr: { debet: 'debitCash', credit: 'creditCash', aliases: ['cash_idr', 'cash'] },
+};
+
+function buildDynamicKasColumnConfigs(
+  kasList: Array<{
+    id: number | string;
+    code: string;
+    cash_name?: string;
+    description?: string;
+    type: string;
+    currency_type?: string | null;
+    currency_symbol?: string | null;
+  }>,
+  transactions: Transaction[],
+): KasColumnConfig[] {
+  const accountMap = new Map<string, NormalizedKasAccount>();
+
+  const registerAccount = (acc: NormalizedKasAccount) => {
+    const mapKey = acc.code || `id:${acc.id}`;
+    if (!mapKey || accountMap.has(mapKey)) return;
+    accountMap.set(mapKey, acc);
+  };
+
+  kasList.forEach((kas) => {
+    const code = String(kas.code || '').toLowerCase();
+    registerAccount({
+      id: Number(kas.id),
+      code,
+      label: kas.cash_name || kas.description || kas.code || `Kas #${kas.id}`,
+      kasGroup: String(kas.type || 'bank').toLowerCase() === 'cash' ? 'cash' : 'bank',
+      currency: String(kas.currency_type || 'idr').toLowerCase(),
+      currencySymbol: kas.currency_symbol ?? null,
+    });
+  });
+
+  transactions.forEach((trx) => {
+    (trx.transaction_flow_cashes ?? []).forEach((row) => {
+      if (!row.cash && !row.cash_id) return;
+      const code = String(row.cash?.code || '').toLowerCase();
+      registerAccount({
+        id: Number(row.cash?.id ?? row.cash_id),
+        code,
+        label: row.cash?.cash_name || row.cash?.description || row.cash?.code || `Kas #${row.cash_id}`,
+        kasGroup: String(row.cash?.type || 'bank').toLowerCase() === 'cash' ? 'cash' : 'bank',
+        currency: String(row.cash?.currency_type || 'idr').toLowerCase(),
+        currencySymbol: row.cash?.currency_symbol ?? null,
+      });
+    });
+  });
+
+  const accounts = accountMap.size > 0 ? Array.from(accountMap.values()) : DEFAULT_KAS_ACCOUNTS;
+  const bankAccounts = accounts.filter((acc) => acc.kasGroup === 'bank');
+  const cashAccounts = accounts.filter((acc) => acc.kasGroup === 'cash');
+  const orderedAccounts = [...bankAccounts, ...cashAccounts];
+
+  const configs: KasColumnConfig[] = [];
+
+  orderedAccounts.forEach((acc) => {
+    const legacyMeta = LEGACY_KEY_MAP[acc.code];
+    const cashCodes = legacyMeta?.aliases ?? (acc.code ? [acc.code] : []);
+
+    (['debet', 'credit'] as const).forEach((flowType) => {
+      const legacyKey = flowType === 'debet' ? legacyMeta?.debet : legacyMeta?.credit;
+      configs.push({
+        key: `${acc.code || acc.id}_${flowType}`,
+        header: `${flowType === 'debet' ? 'Debet' : 'Kredit'} ${acc.label}`,
+        kasGroup: acc.kasGroup,
+        flowType,
+        cashId: acc.id,
+        cashCodes,
+        currency: acc.currency,
+        currencySymbol: acc.currencySymbol,
+        legacyKey,
+      });
+    });
+  });
+
+  const firstBankIndex = configs.findIndex((cfg) => cfg.kasGroup === 'bank');
+  const lastBankIndex = configs.map((cfg) => cfg.kasGroup).lastIndexOf('bank');
+  const lastCashIndex = configs.map((cfg) => cfg.kasGroup).lastIndexOf('cash');
+
+  if (firstBankIndex >= 0) {
+    configs[firstBankIndex].headerClassName = 'border-l border-slate-200';
+  }
+  if (lastBankIndex >= 0) {
+    configs[lastBankIndex].headerClassName = [configs[lastBankIndex].headerClassName, 'border-r border-slate-200']
+      .filter(Boolean)
+      .join(' ');
+    configs[lastBankIndex].className = 'border-r border-slate-100';
+  }
+  if (lastCashIndex >= 0) {
+    configs[lastCashIndex].headerClassName = 'border-r border-slate-200';
+    configs[lastCashIndex].className = 'border-r border-slate-100';
+  }
+
+  return configs;
+}
+
+function getKasColumnValue(trx: Transaction, cfg: KasColumnConfig): { amount: number; symbol?: string | null } {
+  const pivotRows = trx.transaction_flow_cashes ?? [];
+  if (pivotRows.length > 0) {
+    const matched = pivotRows.filter((row) => {
+      const rowType = row.type === 'credit' ? 'credit' : 'debet';
+      if (rowType !== cfg.flowType) return false;
+      if (cfg.cashId !== undefined && Number(row.cash_id) === cfg.cashId) return true;
+      const code = String(row.cash?.code || '').toLowerCase();
+      return Boolean(code && cfg.cashCodes.includes(code));
+    });
+    const amount = matched.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    const symbol = matched[0]?.cash?.currency_symbol ?? cfg.currencySymbol;
+    return { amount, symbol };
+  }
+
+  return {
+    amount: cfg.legacyKey ? Number(trx[cfg.legacyKey] || 0) : 0,
+    symbol: cfg.currencySymbol,
+  };
+}
+
 export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEdit, canDelete }: Props) {
+  const { companyId } = useCompany();
+  const { data: kasResponse } = useKas(companyId || undefined);
+  const kasList = useMemo(() => kasResponse?.data ?? [], [kasResponse?.data]);
+
+  const kasColumnConfigs = useMemo(
+    () => buildDynamicKasColumnConfigs(kasList, data),
+    [kasList, data],
+  );
+
   const columns = useMemo<ColumnDef<Transaction>[]>(
     () => [
       {
@@ -67,83 +232,24 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
           );
         },
       },
-      {
-        header: 'Debet BCA USD',
-        id: 'debitUSD',
-        accessorKey: 'debitUSD',
-        sortable: true,
+      ...kasColumnConfigs.map<ColumnDef<Transaction>>((cfg) => ({
+        header: cfg.header,
+        id: cfg.key,
+        accessorKey: cfg.legacyKey ?? cfg.key,
+        sortable: Boolean(cfg.legacyKey),
         alignment: 'left',
-        headerClassName: 'border-l border-slate-200',
-        cell: (trx) => (
-          <span className={trx.debitUSD ? 'text-green-600 font-medium' : 'text-slate-400'}>
-            {trx.debitUSD ? currenciesFormat('usd', trx.debitUSD) : '0'}
-          </span>
-        ),
-      },
-      {
-        header: 'Kredit BCA USD',
-        id: 'creditUSD',
-        accessorKey: 'creditUSD',
-        sortable: true,
-        alignment: 'left',
-        cell: (trx) => (
-          <span className={trx.creditUSD ? 'text-red-600 font-medium' : 'text-slate-400'}>
-            {trx.creditUSD ? currenciesFormat('usd', trx.creditUSD) : '0'}
-          </span>
-        ),
-      },
-      {
-        header: 'Debet BCA IDR',
-        id: 'debitIDR',
-        accessorKey: 'debitIDR',
-        sortable: true,
-        alignment: 'left',
-        cell: (trx) => (
-          <span className={trx.debitIDR ? 'text-green-600 font-medium' : 'text-slate-400'}>
-            {trx.debitIDR ? currenciesFormat('idr', trx.debitIDR) : '0'}
-          </span>
-        ),
-      },
-      {
-        header: 'Kredit BCA IDR',
-        id: 'creditIDR',
-        accessorKey: 'creditIDR',
-        sortable: true,
-        alignment: 'left',
-        headerClassName: 'border-r border-slate-200',
-        className: 'border-r border-slate-100',
-        cell: (trx) => (
-          <span className={trx.creditIDR ? 'text-red-600 font-medium' : 'text-slate-400'}>
-            {trx.creditIDR ? currenciesFormat('idr', trx.creditIDR) : '0'}
-          </span>
-        ),
-      },
-      {
-        header: 'DEBET CASH',
-        id: 'debitCash',
-        accessorKey: 'debitCash',
-        sortable: true,
-        alignment: 'left',
-        cell: (trx) => (
-          <span className={trx.debitCash ? 'text-green-600 font-medium' : 'text-slate-400'}>
-            {trx.debitCash ? currenciesFormat('idr', trx.debitCash) : '0'}
-          </span>
-        ),
-      },
-      {
-        header: 'KREDIT CASH',
-        id: 'creditCash',
-        accessorKey: 'creditCash',
-        sortable: true,
-        alignment: 'left',
-        headerClassName: 'border-r border-slate-200',
-        className: 'border-r border-slate-100',
-        cell: (trx) => (
-          <span className={trx.creditCash ? 'text-red-600 font-medium' : 'text-slate-400'}>
-            {trx.creditCash ? currenciesFormat('idr', trx.creditCash) : '0'}
-          </span>
-        ),
-      },
+        headerClassName: cfg.headerClassName,
+        className: cfg.className,
+        cell: (trx) => {
+          const { amount, symbol } = getKasColumnValue(trx, cfg);
+          const colorClass = cfg.flowType === 'debet' ? 'text-green-600 font-medium' : 'text-red-600 font-medium';
+          return (
+            <span className={amount ? colorClass : 'text-slate-400'}>
+              {amount ? currenciesFormat(cfg.currency, amount, symbol) : '0'}
+            </span>
+          );
+        },
+      })),
       {
         header: 'KETERANGAN',
         id: 'description',
@@ -152,9 +258,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         alignment: 'left',
         headerClassName: 'min-w-[280px]',
         className: 'min-w-[280px]',
-        cell: (trx) => (
-          <CopyBox text={trx.description || '-'} />
-        ),
+        cell: (trx) => <CopyBox text={trx.description || '-'} />,
       },
       {
         header: 'BUKTI TRANSAKSI',
@@ -162,10 +266,15 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         alignment: 'left',
         headerClassName: 'border-l border-slate-200',
         className: 'border-l border-slate-100',
-        cell: (trx) => (
+        cell: (trx) =>
           typeof trx.transactionProof === 'string' && trx.transactionProof ? (
             trx.transactionProof.startsWith('http') ? (
-              <a href={trx.transactionProof} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-medium">
+              <a
+                href={trx.transactionProof}
+                target="_blank"
+                rel="noreferrer"
+                className="text-blue-600 hover:underline font-medium"
+              >
                 Lihat Bukti
               </a>
             ) : (
@@ -173,8 +282,7 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
             )
           ) : (
             '-'
-          )
-        ),
+          ),
       },
       {
         header: 'ACTION',
@@ -195,7 +303,11 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
                     variant="ghost"
                     className="h-8 w-8 p-0 rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     disabled={isActionDisabled}
-                    title={isLocked ? 'Data transaksi terkunci karena memiliki relasi atau terhubung dengan data pembayaran yang ada pada administrasi pembelian/penjualan unit/sparepart/perlengkapan dll.' : undefined}
+                    title={
+                      isLocked
+                        ? 'Data transaksi terkunci karena memiliki relasi atau terhubung dengan data pembayaran yang ada pada administrasi pembelian/penjualan unit/sparepart/perlengkapan dll.'
+                        : undefined
+                    }
                   >
                     <MoreVertical className="h-4 w-4" />
                   </Button>
@@ -231,47 +343,51 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
         },
       },
     ],
-    [canDelete, canEdit, onDelete, onEdit, onSyncCashFlow]
+    [canDelete, canEdit, kasColumnConfigs, onDelete, onEdit, onSyncCashFlow],
   );
+
+  const bankColSpan = kasColumnConfigs.filter((cfg) => cfg.kasGroup === 'bank').length;
+  const cashColSpan = kasColumnConfigs.filter((cfg) => cfg.kasGroup === 'cash').length;
 
   const headerGroups = (
     <TableRow className="hover:bg-transparent border-b border-gray-200">
-      <TableHead colSpan={2} className="bg-[#f8f9fa]"></TableHead>
-      <TableHead colSpan={4} className="px-4 py-2 text-center text-xs font-semibold uppercase text-slate-500 border-l border-r border-slate-200 bg-[#f8f9fa]">
-        BANK
-      </TableHead>
-      <TableHead colSpan={2} className="px-4 py-2 text-center text-xs font-semibold uppercase text-slate-500 border-r border-slate-200 bg-[#f8f9fa]">
-        CASH
-      </TableHead>
-      <TableHead colSpan={2} className="bg-[#f8f9fa]"></TableHead>
-      <TableHead className="bg-[#f8f9fa] sticky right-0 z-10 border-l border-slate-200 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.05)] w-[80px] min-w-[80px] max-w-[80px]"></TableHead>
+      <TableHead colSpan={2} className="bg-[#f8f9fa]" />
+      {bankColSpan > 0 && (
+        <TableHead
+          colSpan={bankColSpan}
+          className="px-4 py-2 text-center text-xs font-semibold uppercase text-slate-500 border-l border-r border-slate-200 bg-[#f8f9fa]"
+        >
+          BANK
+        </TableHead>
+      )}
+      {cashColSpan > 0 && (
+        <TableHead
+          colSpan={cashColSpan}
+          className="px-4 py-2 text-center text-xs font-semibold uppercase text-slate-500 border-r border-slate-200 bg-[#f8f9fa]"
+        >
+          CASH
+        </TableHead>
+      )}
+      <TableHead colSpan={2} className="bg-[#f8f9fa]" />
+      <TableHead className="bg-[#f8f9fa] sticky right-0 z-10 border-l border-slate-200 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.05)] w-[80px] min-w-[80px] max-w-[80px]" />
     </TableRow>
   );
 
-  const totals = useMemo(
+  const summaryCells: TableSummaryCell[] = useMemo(
     () =>
-      data.reduce(
-        (acc, trx) => ({
-          debitUSD: acc.debitUSD + Number(trx.debitUSD || 0),
-          creditUSD: acc.creditUSD + Number(trx.creditUSD || 0),
-          debitIDR: acc.debitIDR + Number(trx.debitIDR || 0),
-          creditIDR: acc.creditIDR + Number(trx.creditIDR || 0),
-          debitCash: acc.debitCash + Number(trx.debitCash || 0),
-          creditCash: acc.creditCash + Number(trx.creditCash || 0),
-        }),
-        { debitUSD: 0, creditUSD: 0, debitIDR: 0, creditIDR: 0, debitCash: 0, creditCash: 0 }
-      ),
-    [data]
+      kasColumnConfigs.map((cfg) => {
+        const total = data.reduce((sum, trx) => sum + getKasColumnValue(trx, cfg).amount, 0);
+        return {
+          key: cfg.key,
+          currency: cfg.currency,
+          currencySymbol: cfg.currencySymbol,
+          value: total,
+          colorClass: cfg.flowType === 'debet' ? 'text-green-600' : 'text-red-600',
+          className: cfg.headerClassName,
+        };
+      }),
+    [data, kasColumnConfigs],
   );
-
-  const summaryCells: TableSummaryCell[] = [
-    { key: 'debitUSD', currency: 'usd', value: totals.debitUSD, colorClass: 'text-green-600', className: 'border-l border-slate-200' },
-    { key: 'creditUSD', currency: 'usd', value: totals.creditUSD, colorClass: 'text-red-600' },
-    { key: 'debitIDR', currency: 'idr', value: totals.debitIDR, colorClass: 'text-green-600' },
-    { key: 'creditIDR', currency: 'idr', value: totals.creditIDR, colorClass: 'text-red-600', className: 'border-r border-slate-200' },
-    { key: 'debitCash', currency: 'idr', value: totals.debitCash, colorClass: 'text-green-600' },
-    { key: 'creditCash', currency: 'idr', value: totals.creditCash, colorClass: 'text-red-600', className: 'border-r border-slate-200' },
-  ];
 
   const footer = (
     <TableSummaryFooterRow

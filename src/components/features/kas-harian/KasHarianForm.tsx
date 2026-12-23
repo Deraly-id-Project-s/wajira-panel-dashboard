@@ -18,8 +18,9 @@ import { useKas } from '@/hooks/useKas';
 import { useCashLiabilities } from '@/hooks/useCashLiability';
 import { LIABILITY_CATEGORY_OPTIONS } from '@/components/features/cash-liability/liability-category.utils';
 import { Badge } from '@/components/ui/badge';
-import RequiredMark from '@/components/ui/required-mark';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
+import RequiredMark from '@/components/ui/required-mark';
+import { formatMoneyInput } from '@/lib/utils/money-input';
 
 interface Props {
   form: UseFormReturn<KasHarianFormInput, unknown, KasHarianFormValues>;
@@ -140,18 +141,35 @@ export default function KasHarianForm({
   const totalSummary = useMemo(() => {
     let idrTotal = 0;
     let usdTotal = 0;
+    const byCurrencyMap = new Map<string, { currency: string; symbol?: string | null; total: number }>();
 
     watchedCashes.forEach((item) => {
       const kas = kasList.find((k) => Number(k.id) === Number(item.cash_id));
       const amount = Number(item.amount || 0);
-      if ((kas?.currency_type || '').toLowerCase() === 'usd') {
+      const currencyCode = (kas?.currency_type || 'idr').toUpperCase();
+      if (currencyCode === 'USD') {
         usdTotal += amount;
-      } else {
+      } else if (currencyCode === 'IDR') {
         idrTotal += amount;
+      }
+
+      const existing = byCurrencyMap.get(currencyCode);
+      if (existing) {
+        existing.total += amount;
+      } else {
+        byCurrencyMap.set(currencyCode, {
+          currency: currencyCode,
+          symbol: kas?.currency_symbol ?? null,
+          total: amount,
+        });
       }
     });
 
-    return { idrTotal, usdTotal };
+    return {
+      idrTotal,
+      usdTotal,
+      byCurrency: Array.from(byCurrencyMap.values()),
+    };
   }, [watchedCashes, kasList]);
 
   const liabilityValidation = useMemo(() => {
@@ -535,7 +553,9 @@ export default function KasHarianForm({
             {fields.map((fieldItem, index) => {
               const selectedCashId = form.watch(`cash_flow_cashes.${index}.cash_id`);
               const selectedKas = kasList.find((k) => Number(k.id) === Number(selectedCashId));
-              const isUsdCash = (selectedKas?.currency_type || '').toLowerCase() === 'usd';
+              const rowCurrencyCode = (selectedKas?.currency_type || 'idr').toUpperCase();
+              const rowCurrencySymbol = selectedKas?.currency_symbol ?? null;
+              const isNonIdrCash = rowCurrencyCode !== 'IDR';
 
               return (
                 <div
@@ -559,8 +579,8 @@ export default function KasHarianForm({
                                 const nextCashId = Number(val);
                                 field.onChange(nextCashId);
                                 const nextKas = kasList.find((k) => Number(k.id) === nextCashId);
-                                const nextIsUsd = (nextKas?.currency_type || '').toLowerCase() === 'usd';
-                                if (!nextIsUsd) {
+                                const nextIsNonIdr = (nextKas?.currency_type || 'idr').toUpperCase() !== 'IDR';
+                                if (!nextIsNonIdr) {
                                   const currentAmount = Number(form.getValues(`cash_flow_cashes.${index}.amount`) || 0);
                                   form.setValue(`cash_flow_cashes.${index}.amount_original`, currentAmount);
                                 }
@@ -727,16 +747,17 @@ export default function KasHarianForm({
                           return (
                             <FormItem>
                               <FormLabel className="text-xs font-medium text-slate-700">
-                                Nominal ({isUsdCash ? 'USD' : 'IDR'}) <RequiredMark />
+                                Nominal ({rowCurrencyCode}) <RequiredMark />
                               </FormLabel>
                               <FormControl>
                                 <MoneyInput
-                                  currency={isUsdCash ? 'USD' : 'IDR'}
+                                  currency={rowCurrencyCode}
+                                  currencySymbol={rowCurrencySymbol}
                                   value={field.value}
                                   max={rowMaxNominal}
                                   onChangeValue={(val) => {
                                     field.onChange(val);
-                                    if (!isUsdCash) {
+                                    if (!isNonIdrCash) {
                                       form.setValue(`cash_flow_cashes.${index}.amount_original`, val, {
                                         shouldDirty: true,
                                         shouldValidate: true,
@@ -773,7 +794,7 @@ export default function KasHarianForm({
                     </div>
                   </div>
 
-                  {isUsdCash && (
+                  {isNonIdrCash && (
                     <div className="mt-3 pt-3 border-t border-slate-200/70 grid grid-cols-1 md:grid-cols-12 gap-4">
                       <div className="md:col-span-5">
                         <FormField
@@ -809,19 +830,25 @@ export default function KasHarianForm({
           {/* Live Summary Box */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-slate-700">Total Nominal:</span>
-                {totalSummary.idrTotal > 0 && (
-                  <Badge variant="outline" className="bg-white border-slate-200 text-slate-900 font-semibold">
-                    {currenciesFormat('idr', totalSummary.idrTotal)}
-                  </Badge>
-                )}
-                {totalSummary.usdTotal > 0 && (
-                  <Badge variant="outline" className="bg-blue-50 border-blue-200 text-blue-800 font-semibold">
-                    {currenciesFormat('usd', totalSummary.usdTotal)}
-                  </Badge>
-                )}
-                {totalSummary.idrTotal === 0 && totalSummary.usdTotal === 0 && (
+                {totalSummary.byCurrency.filter((entry) => entry.total > 0).length > 0 ? (
+                  totalSummary.byCurrency
+                    .filter((entry) => entry.total > 0)
+                    .map((entry) => (
+                      <Badge
+                        key={entry.currency}
+                        variant="outline"
+                        className={
+                          entry.currency === 'IDR'
+                            ? 'bg-white border-slate-200 text-slate-900 font-semibold'
+                            : 'bg-blue-50 border-blue-200 text-blue-800 font-semibold'
+                        }
+                      >
+                        {formatMoneyInput(entry.total, entry.currency, entry.symbol)}
+                      </Badge>
+                    ))
+                ) : (
                   <span className="text-slate-400">Rp 0</span>
                 )}
               </div>

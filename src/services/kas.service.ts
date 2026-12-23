@@ -11,6 +11,7 @@ interface KasApiModel {
   description: string;
   type: KasType;
   currency_type?: 'idr' | 'usd' | string | null;
+  currency_symbol?: string | null;
   cash_name?: string;
   amount?: number | string;
   created_at?: string;
@@ -31,6 +32,7 @@ const mapKas = (payload: KasApiModel): Kas => ({
   description: payload.description,
   type: payload.type,
   currency_type: payload.currency_type,
+  currency_symbol: payload.currency_symbol,
   amount: payload.amount ?? 0,
   companyId: payload.company_id ?? null,
   createdAt: payload.created_at,

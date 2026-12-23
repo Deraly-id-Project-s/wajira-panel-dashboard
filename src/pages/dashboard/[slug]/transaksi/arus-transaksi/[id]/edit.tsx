@@ -6,6 +6,11 @@ import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import TransactionForm from '@/components/features/transaction/TransactionForm';
+import {
+  buildTransactionRequestPayload,
+  mapTransactionToFormValues,
+} from '@/components/features/transaction/transaction-form.utils';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import { useUpdateTransaction } from '@/hooks/useTransaction';
 import { getTransactionById } from '@/services/transaction.service';
 import { Transaction } from '@/@types/transaction.types';
@@ -65,25 +70,12 @@ export default function EditTransactionPage() {
     try {
       await updateMutation.mutateAsync({
         id: id as string,
-        payload: {
-          companyId: safeCompanyId,
-          unitTransactionId: values.unitTransactionId ?? null,
-          date: values.date,
-          name: values.name,
-          description: values.description ?? '',
-          debitUSD: values.debitUSD ?? 0,
-          creditUSD: values.creditUSD ?? 0,
-          debitIDR: values.debitIDR ?? 0,
-          creditIDR: values.creditIDR ?? 0,
-          debitCash: values.debitCash ?? 0,
-          creditCash: values.creditCash ?? 0,
-          transactionProof: values.transactionProof ?? null,
-        },
+        payload: buildTransactionRequestPayload(values, safeCompanyId),
       });
       toast.success('Transaksi berhasil diperbarui');
       router.push(basePath);
-    } catch {
-      toast.error('Gagal memperbarui transaksi');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || 'Gagal memperbarui transaksi');
     }
   };
 
@@ -127,9 +119,7 @@ export default function EditTransactionPage() {
 
         <div className="rounded-md border bg-white p-6 md:p-8">
           <TransactionForm
-            defaultValues={{
-              ...transaction,
-            }}
+            defaultValues={mapTransactionToFormValues(transaction)}
             onSubmit={handleSubmit}
             onCancel={() => router.push(basePath)}
             isBusy={updateMutation.isPending}

@@ -1237,7 +1237,8 @@ export default function BaseTable<T>({
 
 export interface TableSummaryCell {
   key: string;
-  currency: 'idr' | 'usd';
+  currency: string;
+  currencySymbol?: string | null;
   value: number;
   colorClass?: string;
   className?: string;
@@ -1288,7 +1289,9 @@ export function TableSummaryFooterRow({
               cell.className,
             )}
           >
-            {cell.value ? currenciesFormat(cell.currency, cell.value) : currenciesFormat(cell.currency, 0)}
+            {cell.value
+              ? currenciesFormat(cell.currency, cell.value, cell.currencySymbol)
+              : currenciesFormat(cell.currency, 0, cell.currencySymbol)}
           </TableCell>
         ))}
         {trailingColSpan > 0 ? <TableCell colSpan={trailingColSpan} className="bg-slate-50/70" /> : null}

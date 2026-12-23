@@ -14,6 +14,66 @@ import { TextTruncate } from '@/components/ui/text-truncate';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import BaseTable, { ColumnDef, TableSummaryFooterRow, type TableSummaryCell } from '@/components/ui/base-table';
+
+export interface KasHarianCurrencyPreference {
+  currencyType: string;
+  label: string;
+  symbol?: string | null;
+}
+
+/**
+ * Currency display preference for Kas Harian table columns.
+ * Add new currencies here to render their Debet & Kredit columns automatically.
+ */
+export const DEFAULT_KAS_HARIAN_CURRENCY_PREFERENCES: KasHarianCurrencyPreference[] = [
+  { currencyType: 'idr', label: 'IDR', symbol: 'Rp' },
+  { currencyType: 'usd', label: 'USD', symbol: '$' },
+  { currencyType: 'sar', label: 'SAR/RIYAL', symbol: '﷼' },
+];
+
+function getCashFlowCurrencyAmounts(
+  item: KasHarianListItem,
+  pref: KasHarianCurrencyPreference,
+): { debet: number; credit: number; symbol?: string | null } {
+  const code = pref.currencyType.toLowerCase();
+  const byCurrency = item.cash_position?.by_currency?.[code];
+  if (byCurrency) {
+    return {
+      debet: Number(byCurrency.debet_total || 0),
+      credit: Number(byCurrency.credit_total || 0),
+      symbol: byCurrency.currency_symbol ?? pref.symbol,
+    };
+  }
+
+  const fromArray = item.cash_position?.currencies?.find(
+    (entry) => String(entry.currency_type || '').toLowerCase() === code,
+  );
+  if (fromArray) {
+    return {
+      debet: Number(fromArray.debet_total || 0),
+      credit: Number(fromArray.credit_total || 0),
+      symbol: fromArray.currency_symbol ?? pref.symbol,
+    };
+  }
+
+  if (code === 'idr') {
+    return {
+      debet: Number(item.cash_position?.debet_idr_total ?? item.debet ?? 0),
+      credit: Number(item.cash_position?.credit_idr_total ?? item.credit ?? 0),
+      symbol: pref.symbol,
+    };
+  }
+
+  if (code === 'usd') {
+    return {
+      debet: Number(item.cash_position?.debet_usd_total ?? item.debet_usd ?? 0),
+      credit: Number(item.cash_position?.credit_usd_total ?? item.credit_usd ?? 0),
+      symbol: pref.symbol,
+    };
+  }
+
+  return { debet: 0, credit: 0, symbol: pref.symbol };
+}
 import {
   KAS_HARIAN_MONTHS,
   filterKasHarianByMonth,
@@ -77,6 +137,7 @@ interface Props {
   selectedMonth?: string;
   onMonthChange?: (month: string) => void;
   showMonthFilter?: boolean;
+  currencyPreferences?: KasHarianCurrencyPreference[];
 }
 
 const hasUnitTransactionBilling = (item: KasHarianListItem) =>
@@ -105,6 +166,7 @@ export default function KasHarianTable({
   selectedMonth,
   onMonthChange,
   showMonthFilter = false,
+  currencyPreferences = DEFAULT_KAS_HARIAN_CURRENCY_PREFERENCES,
 }: Props) {
   const router = useRouter();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
@@ -272,100 +334,67 @@ export default function KasHarianTable({
         alignment: 'left',
         cell: (item) => <TextTruncate text={item.note || '-'} maxLength={15} />,
       },
-      {
-        header: 'DEBET IDR',
-        accessorKey: 'debet',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => {
-          const debetVal = item.cash_position?.debet_idr_total ?? item.debet;
-          return (
-            <div className="flex items-center justify-start gap-1 text-green-600 font-medium">
-              {item.isValid === true && debetVal > 0 ? (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button type="button" className="cursor-help text-green-400 hover:text-green-600 transition-colors">
-                        <CheckCircle className="h-4 w-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" align="center" className="max-w-xs bg-slate-900 text-white rounded-md p-2 text-xs shadow-md">
-                      Nominal telah disesuaikan
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ) : null}
-              <span>{currenciesFormat('idr', debetVal)}</span>
-            </div>
-          );
-        },
-      },
-      {
-        header: 'KREDIT IDR',
-        accessorKey: 'credit',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => {
-          const creditVal = item.cash_position?.credit_idr_total ?? item.credit;
-          return (
-            <div className="flex items-center justify-start gap-1 text-red-600 font-medium">
-              {item.isValid === true && creditVal > 0 ? (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button type="button" className="cursor-help text-green-400 hover:text-green-600 transition-colors">
-                        <CheckCircle className="h-4 w-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" align="center" className="max-w-xs bg-slate-900 text-white rounded-md p-2 text-xs shadow-md">
-                      Nominal telah disesuaikan
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ) : null}
-              <span>{currenciesFormat('idr', creditVal)}</span>
-            </div>
-          );
-        },
-      },
-      {
-        header: 'DEBET USD',
-        accessorKey: 'debet_usd',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => {
-          const debetUsdVal = item.cash_position?.debet_usd_total ?? item.debet_usd;
-          return <span className="font-medium text-green-600">{currenciesFormat('usd', debetUsdVal)}</span>;
-        },
-      },
-      {
-        header: 'KREDIT USD',
-        accessorKey: 'credit_usd',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => {
-          const creditUsdVal = item.cash_position?.credit_usd_total ?? item.credit_usd;
-          return <span className="font-medium text-red-600">{currenciesFormat('usd', creditUsdVal)}</span>;
-        },
-      },
-      {
-        header: 'KURANG BAYAR IDR',
-        accessorKey: 'remaining_payment',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => (
-          <span className="font-medium text-amber-700">{currenciesFormat('idr', item.remaining_payment ?? 0)}</span>
-        ),
-      },
-      {
-        header: 'KURANG BAYAR USD',
-        accessorKey: 'remaining_payment_usd',
-        sortable: true,
-        alignment: 'left',
-        cell: (item) => (
-          <span className="font-medium text-amber-700">{currenciesFormat('usd', item.remaining_payment_usd ?? 0)}</span>
-        ),
-      },
+      ...currencyPreferences.flatMap<ColumnDef<KasHarianListItem>>((pref) => {
+        const code = pref.currencyType.toLowerCase();
+        return [
+          {
+            header: `DEBET ${pref.label}`,
+            accessorKey: code === 'idr' ? 'debet' : code === 'usd' ? 'debet_usd' : `debet_${code}`,
+            sortable: code === 'idr' || code === 'usd',
+            alignment: 'left',
+            cell: (item) => {
+              const { debet, symbol } = getCashFlowCurrencyAmounts(item, pref);
+              return (
+                <div className="flex items-center justify-start gap-1 text-green-600 font-medium whitespace-nowrap">
+                  {code === 'idr' && item.isValid === true && debet > 0 ? (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" className="cursor-help text-green-400 hover:text-green-600 transition-colors">
+                            <CheckCircle className="h-4 w-4" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" align="center" className="max-w-xs bg-slate-900 text-white rounded-md p-2 text-xs shadow-md">
+                          Nominal telah disesuaikan
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ) : null}
+                  <span>{currenciesFormat(code, debet, symbol)}</span>
+                </div>
+              );
+            },
+          },
+          {
+            header: `KREDIT ${pref.label}`,
+            accessorKey: code === 'idr' ? 'credit' : code === 'usd' ? 'credit_usd' : `credit_${code}`,
+            sortable: code === 'idr' || code === 'usd',
+            alignment: 'left',
+            cell: (item) => {
+              const { credit, symbol } = getCashFlowCurrencyAmounts(item, pref);
+              return (
+                <div className="flex items-center justify-start gap-1 text-red-600 font-medium whitespace-nowrap">
+                  {code === 'idr' && item.isValid === true && credit > 0 ? (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" className="cursor-help text-green-400 hover:text-green-600 transition-colors">
+                            <CheckCircle className="h-4 w-4" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" align="center" className="max-w-xs bg-slate-900 text-white rounded-md p-2 text-xs shadow-md">
+                          Nominal telah disesuaikan
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ) : null}
+                  <span>{currenciesFormat(code, credit, symbol)}</span>
+                </div>
+              );
+            },
+          },
+        ];
+      }),
       {
         header: 'Aksi',
         alignment: 'left',
@@ -442,33 +471,43 @@ export default function KasHarianTable({
         ),
       },
     ],
-    [canDelete, canEdit, onPay, onView, onEdit, onToggleStatus, onSyncPpnData, onSyncTransactionFlow, onDelete, slug]
+    [canDelete, canEdit, currencyPreferences, onPay, onView, onEdit, onToggleStatus, onSyncPpnData, onSyncTransactionFlow, onDelete, slug]
   );
 
-  const totals = useMemo(
+  const summaryCells: TableSummaryCell[] = useMemo(
     () =>
-      sortedData.reduce(
-        (acc, item) => ({
-          debetIdr: acc.debetIdr + Number(item.cash_position?.debet_idr_total ?? item.debet ?? 0),
-          creditIdr: acc.creditIdr + Number(item.cash_position?.credit_idr_total ?? item.credit ?? 0),
-          debetUsd: acc.debetUsd + Number(item.cash_position?.debet_usd_total ?? item.debet_usd ?? 0),
-          creditUsd: acc.creditUsd + Number(item.cash_position?.credit_usd_total ?? item.credit_usd ?? 0),
-          remainingIdr: acc.remainingIdr + Number(item.remaining_payment ?? 0),
-          remainingUsd: acc.remainingUsd + Number(item.remaining_payment_usd ?? 0),
-        }),
-        { debetIdr: 0, creditIdr: 0, debetUsd: 0, creditUsd: 0, remainingIdr: 0, remainingUsd: 0 },
-      ),
-    [sortedData],
-  );
+      currencyPreferences.flatMap<TableSummaryCell>((pref) => {
+        const code = pref.currencyType.toLowerCase();
+        let debetTotal = 0;
+        let creditTotal = 0;
+        let resolvedSymbol = pref.symbol;
 
-  const summaryCells: TableSummaryCell[] = [
-    { key: 'debetIdr', currency: 'idr', value: totals.debetIdr, colorClass: 'text-green-600' },
-    { key: 'creditIdr', currency: 'idr', value: totals.creditIdr, colorClass: 'text-red-600' },
-    { key: 'debetUsd', currency: 'usd', value: totals.debetUsd, colorClass: 'text-green-600' },
-    { key: 'creditUsd', currency: 'usd', value: totals.creditUsd, colorClass: 'text-red-600' },
-    { key: 'remainingIdr', currency: 'idr', value: totals.remainingIdr, colorClass: 'text-amber-700' },
-    { key: 'remainingUsd', currency: 'usd', value: totals.remainingUsd, colorClass: 'text-amber-700' },
-  ];
+        sortedData.forEach((item) => {
+          const amounts = getCashFlowCurrencyAmounts(item, pref);
+          debetTotal += amounts.debet;
+          creditTotal += amounts.credit;
+          if (amounts.symbol) resolvedSymbol = amounts.symbol;
+        });
+
+        return [
+          {
+            key: `debet_${code}`,
+            currency: code,
+            currencySymbol: resolvedSymbol,
+            value: debetTotal,
+            colorClass: 'text-green-600',
+          },
+          {
+            key: `credit_${code}`,
+            currency: code,
+            currencySymbol: resolvedSymbol,
+            value: creditTotal,
+            colorClass: 'text-red-600',
+          },
+        ];
+      }),
+    [currencyPreferences, sortedData],
+  );
 
   return (
     <div className="space-y-4">

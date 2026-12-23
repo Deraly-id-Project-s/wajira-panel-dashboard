@@ -10,6 +10,7 @@ export interface Kas {
   description: string;
   type: KasType;
   currency_type?: 'idr' | 'usd' | string | null;
+  currency_symbol?: string | null;
   amount: number | string;
   companyId?: number | string | null;
   createdAt?: string;

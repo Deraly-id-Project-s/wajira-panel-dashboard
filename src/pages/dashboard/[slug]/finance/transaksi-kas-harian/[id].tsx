@@ -408,7 +408,8 @@ export default function KasHarianDetailPage() {
       key,
       label,
       description,
-      isUsd,
+      currencyType,
+      currencySymbol,
       debet,
       credit,
       debetOriginal,
@@ -417,20 +418,22 @@ export default function KasHarianDetailPage() {
       key: number | string;
       label: string;
       description: string;
-      isUsd: boolean;
+      currencyType: string;
+      currencySymbol?: string | null;
       debet: number;
       credit: number;
       debetOriginal: number;
       creditOriginal: number;
     }) => {
-      const currency = isUsd ? 'usd' : 'idr';
+      const currency = currencyType.toLowerCase() || 'idr';
+      const isNonIdr = currency !== 'idr';
 
       if (debet > 0 && credit === 0) {
         return {
           key,
           label,
-          value: currenciesFormat(currency, debet),
-          subValue: isUsd && debetOriginal > 0 ? `Nominal Kurensi: ${currenciesFormat('idr', debetOriginal)}` : undefined,
+          value: currenciesFormat(currency, debet, currencySymbol),
+          subValue: isNonIdr && debetOriginal > 0 ? `Nominal Kurensi: ${currenciesFormat('idr', debetOriginal)}` : undefined,
           description: `Uang Masuk / Debet (${description})`,
           tone: 'green' as const,
           icon: <ArrowDownLeft className="h-5 w-5" />,
@@ -440,8 +443,8 @@ export default function KasHarianDetailPage() {
         return {
           key,
           label,
-          value: currenciesFormat(currency, credit),
-          subValue: isUsd && creditOriginal > 0 ? `Nominal Kurensi: ${currenciesFormat('idr', creditOriginal)}` : undefined,
+          value: currenciesFormat(currency, credit, currencySymbol),
+          subValue: isNonIdr && creditOriginal > 0 ? `Nominal Kurensi: ${currenciesFormat('idr', creditOriginal)}` : undefined,
           description: `Uang Keluar / Kredit (${description})`,
           tone: 'red' as const,
           icon: <ArrowUpRight className="h-5 w-5" />,
@@ -451,9 +454,9 @@ export default function KasHarianDetailPage() {
         return {
           key,
           label,
-          value: `+${currenciesFormat(currency, debet)} / -${currenciesFormat(currency, credit)}`,
+          value: `+${currenciesFormat(currency, debet, currencySymbol)} / -${currenciesFormat(currency, credit, currencySymbol)}`,
           subValue:
-            isUsd && (debetOriginal > 0 || creditOriginal > 0)
+            isNonIdr && (debetOriginal > 0 || creditOriginal > 0)
               ? `Nominal Kurensi: +${currenciesFormat('idr', debetOriginal)} / -${currenciesFormat('idr', creditOriginal)}`
               : undefined,
           description: `Arus Masuk & Keluar (${description})`,
@@ -464,10 +467,10 @@ export default function KasHarianDetailPage() {
       return {
         key,
         label,
-        value: currenciesFormat(currency, 0),
-        subValue: isUsd ? 'Nominal Kurensi: Rp 0' : undefined,
+        value: currenciesFormat(currency, 0, currencySymbol),
+        subValue: isNonIdr ? 'Nominal Kurensi: Rp 0' : undefined,
         description: `Kas ${currency.toUpperCase()}`,
-        tone: isUsd ? ('blue' as const) : ('amber' as const),
+        tone: isNonIdr ? ('blue' as const) : ('amber' as const),
         icon: <Coins className="h-5 w-5" />,
       };
     };
@@ -488,21 +491,31 @@ export default function KasHarianDetailPage() {
     if (kasList.length > 0) {
       return kasList.map((kas) => {
         const summary = summaries.find((s) => s.cash_id === kas.id);
-        const isUsd = (kas.currency_type || '').toLowerCase() === 'usd';
+        const currencyType = (kas.currency_type || summary?.cash?.currency_type || 'idr').toLowerCase();
+        const currencySymbol = kas.currency_symbol ?? summary?.cash?.currency_symbol ?? null;
+        const isUsd = currencyType === 'usd';
         const { cashFlowsForThisKas, debetOriginal, creditOriginal } = getKasOriginalTotals(kas.id);
 
+        const cfDebet = cashFlowsForThisKas
+          .filter((c) => c.type === 'debet' || c.type === 'debit')
+          .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+        const cfCredit = cashFlowsForThisKas
+          .filter((c) => c.type === 'credit')
+          .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+
         const debet = summary
-          ? (isUsd ? Number(summary.debet_usd_total || 0) : Number(summary.debet_total || 0))
-          : cashFlowsForThisKas.filter((c) => c.type === 'debet' || c.type === 'debit').reduce((sum, c) => sum + Number(c.amount || 0), 0);
+          ? (isUsd ? Number(summary.debet_usd_total || 0) : Number(summary.debet_total || 0)) || cfDebet
+          : cfDebet;
         const credit = summary
-          ? (isUsd ? Number(summary.credit_usd_total || 0) : Number(summary.credit_total || 0))
-          : cashFlowsForThisKas.filter((c) => c.type === 'credit').reduce((sum, c) => sum + Number(c.amount || 0), 0);
+          ? (isUsd ? Number(summary.credit_usd_total || 0) : Number(summary.credit_total || 0)) || cfCredit
+          : cfCredit;
 
         return buildKasSummaryCard({
           key: kas.id,
           label: kas.cash_name || kas.code || `Kas #${kas.id}`,
-          description: kas.description || `Kas ${kas.type || ''} (${isUsd ? 'USD' : 'IDR'})`,
-          isUsd,
+          description: kas.description || `Kas ${kas.type || ''} (${currencyType.toUpperCase()})`,
+          currencyType,
+          currencySymbol,
           debet,
           credit,
           debetOriginal,
@@ -513,14 +526,20 @@ export default function KasHarianDetailPage() {
 
     if (summaries.length > 0) {
       return summaries.map((summary) => {
-        const isUsd = (summary.cash?.currency_type || '').toLowerCase() === 'usd' || summary.debet_usd_total > 0 || summary.credit_usd_total > 0;
+        const currencyType = (
+          summary.cash?.currency_type ||
+          ((summary.debet_usd_total > 0 || summary.credit_usd_total > 0) ? 'usd' : 'idr')
+        ).toLowerCase();
+        const currencySymbol = summary.cash?.currency_symbol ?? null;
+        const isUsd = currencyType === 'usd';
         const { debetOriginal, creditOriginal } = getKasOriginalTotals(summary.cash_id);
 
         return buildKasSummaryCard({
           key: summary.cash_id,
           label: summary.cash?.cash_name || summary.cash?.code || `Kas #${summary.cash_id}`,
-          description: `Kas ${summary.cash?.type || ''} (${isUsd ? 'USD' : 'IDR'})`,
-          isUsd,
+          description: `Kas ${summary.cash?.type || ''} (${currencyType.toUpperCase()})`,
+          currencyType,
+          currencySymbol,
           debet: isUsd ? Number(summary.debet_usd_total || 0) : Number(summary.debet_total || 0),
           credit: isUsd ? Number(summary.credit_usd_total || 0) : Number(summary.credit_total || 0),
           debetOriginal,

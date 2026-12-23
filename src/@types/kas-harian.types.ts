@@ -7,6 +7,8 @@ export interface KasHarianCash {
   code: string;
   description: string;
   type: string;
+  currency_type?: string | null;
+  currency_symbol?: string | null;
 }
 
 export interface KasHarianAccount {
@@ -23,16 +25,61 @@ export interface KasHarianCompany {
   name: string;
 }
 
+export interface KasHarianCashPositionCurrency {
+  currency_type: string;
+  currency_symbol?: string | null;
+  currency_label?: string;
+  debet_total: number;
+  credit_total: number;
+  debet_original_total: number;
+  credit_original_total: number;
+  net_total: number;
+}
+
+export interface KasHarianCashPositionTotals {
+  debet_idr_equivalent: number;
+  credit_idr_equivalent: number;
+  net_idr_equivalent: number;
+}
+
 export interface KasHarianCashPosition {
-  debet_idr_total: number;
-  credit_idr_total: number;
-  debet_usd_total: number;
-  credit_usd_total: number;
+  debet_idr_total?: number;
+  credit_idr_total?: number;
+  debet_usd_total?: number;
+  credit_usd_total?: number;
+  by_currency?: Record<string, KasHarianCashPositionCurrency>;
+  currencies?: KasHarianCashPositionCurrency[];
+  totals?: KasHarianCashPositionTotals;
+}
+
+export interface KasHarianRemainingPaymentCurrency {
+  currency_type: string;
+  currency_symbol?: string | null;
+  currency_label?: string;
+  expected_amount: number;
+  expected_original: number;
+  paid_amount: number;
+  paid_original: number;
+  remaining_amount: number;
+  dual_paid_amount: number;
+  dual_remaining_amount: number;
+}
+
+export interface KasHarianRemainingPaymentTotals {
+  expected_idr_equivalent: number;
+  paid_idr_equivalent: number;
+  remaining_idr_equivalent: number;
+}
+
+export interface KasHarianRemainingPaymentSummary {
+  by_currency?: Record<string, KasHarianRemainingPaymentCurrency>;
+  currencies?: KasHarianRemainingPaymentCurrency[];
+  totals?: KasHarianRemainingPaymentTotals;
 }
 
 export interface KasHarianCashSummary {
   cash_id: number;
-  cash?: (KasHarianCash & { currency_type?: string; cash_name?: string; company_id?: number }) | null;
+  cash?: (KasHarianCash & { currency_type?: string | null; currency_symbol?: string | null; cash_name?: string; company_id?: number }) | null;
   debet_total: number;
   credit_total: number;
   debet_usd_total: number;
@@ -53,7 +100,8 @@ export interface KasHarianCashFlowCash {
     id: number;
     uuid?: string;
     company_id?: number;
-    currency_type?: string;
+    currency_type?: string | null;
+    currency_symbol?: string | null;
     cash_name?: string;
     type?: string;
     code?: string;
@@ -312,6 +360,7 @@ export interface KasHarian {
   invoice_number?: string | null;
   remaining_payment?: number;
   remaining_payment_usd?: number;
+  remaining_payment_summary?: KasHarianRemainingPaymentSummary | null;
   dual_remaining_payment?: number;
   dual_remaining_payment_usd?: number;
   cash_position?: KasHarianCashPosition | null;
@@ -432,6 +481,7 @@ export interface KasHarianListItem {
   credit_usd: number;
   remaining_payment?: number;
   remaining_payment_usd?: number;
+  remaining_payment_summary?: KasHarianRemainingPaymentSummary | null;
   dual_remaining_payment?: number;
   dual_remaining_payment_usd?: number;
   cash_position?: KasHarianCashPosition | null;

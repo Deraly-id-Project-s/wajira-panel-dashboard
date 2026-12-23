@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as service from '@/services/transaction.service';
-import { Transaction, CreateTransactionRequest } from '@/@types/transaction.types';
+import { CreateTransactionRequest } from '@/@types/transaction.types';
 
 const KEYS = {
   all: ['transactions'] as const,
@@ -47,7 +47,7 @@ export const useCreateTransaction = (companyId: string) => {
 export const useUpdateTransaction = (companyId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { id: string; payload: Partial<Transaction> }) => service.updateTransaction(data.id, data.payload),
+    mutationFn: (data: { id: string; payload: Partial<CreateTransactionRequest> }) => service.updateTransaction(data.id, data.payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEYS.all });
       qc.invalidateQueries({ queryKey: KEYS.summary(companyId) });

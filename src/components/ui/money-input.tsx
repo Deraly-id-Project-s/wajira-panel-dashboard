@@ -14,6 +14,7 @@ type MoneyInputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'
   max?: number;
   onChangeValue: (value: number) => void;
   currency?: 'IDR' | 'USD' | 'idr' | 'usd' | string;
+  currencySymbol?: string | null;
   showMillionButton?: boolean;
 };
 
@@ -23,14 +24,19 @@ export function MoneyInput({
   onChangeValue,
   onChange,
   currency = 'IDR',
+  currencySymbol,
   showMillionButton = true,
   className,
   disabled,
   readOnly,
   ...rest
 }: MoneyInputProps) {
-  const normalizedCurrency: 'IDR' | 'USD' = String(currency ?? 'IDR').toUpperCase() === 'USD' ? 'USD' : 'IDR';
-  const display = value === null || value === undefined ? '' : formatMoneyInput(value.toString(), normalizedCurrency);
+  const normalizedCurrency = String(currency ?? 'IDR').trim().toUpperCase() || 'IDR';
+  const isIdr = normalizedCurrency === 'IDR';
+  const display =
+    value === null || value === undefined
+      ? ''
+      : formatMoneyInput(value.toString(), normalizedCurrency, currencySymbol);
   const currentNumeric = parseMoneyInput(value ?? 0, normalizedCurrency);
 
   const clampToMax = (numeric: number) => {
@@ -54,26 +60,25 @@ export function MoneyInput({
     const numeric = clampToMax(rawNumeric);
     const formatted =
       numeric !== rawNumeric
-        ? formatMoneyInput(numeric.toString(), normalizedCurrency)
-        : formatMoneyInput(e.target.value, normalizedCurrency);
+        ? formatMoneyInput(numeric.toString(), normalizedCurrency, currencySymbol)
+        : formatMoneyInput(e.target.value, normalizedCurrency, currencySymbol);
     emitChange(numeric, formatted, e);
   };
 
   const handleMultiply = (factor: number) => {
     if (currentNumeric <= 0) return;
-    const multiplied =
-      normalizedCurrency === 'IDR'
-        ? Math.round(currentNumeric * factor)
-        : currentNumeric * factor;
+    const multiplied = isIdr
+      ? Math.round(currentNumeric * factor)
+      : currentNumeric * factor;
     const numeric = clampToMax(multiplied);
-    const formatted = formatMoneyInput(numeric.toString(), normalizedCurrency);
+    const formatted = formatMoneyInput(numeric.toString(), normalizedCurrency, currencySymbol);
     emitChange(numeric, formatted);
   };
 
   const inputElement = (
     <Input
       type="text"
-      inputMode={normalizedCurrency === 'USD' ? 'decimal' : 'numeric'}
+      inputMode={isIdr ? 'numeric' : 'decimal'}
       value={display}
       onChange={handleChange}
       disabled={disabled}

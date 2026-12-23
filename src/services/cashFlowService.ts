@@ -245,10 +245,46 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
   last_payment_at: payload.last_payment_at || payload.unit_transaction_billing?.last_payment_at || payload.goods_transaction_billing?.last_payment_at || null,
   cash_position: payload.cash_position
     ? {
-        debet_idr_total: toNumber(payload.cash_position.debet_idr_total),
-        credit_idr_total: toNumber(payload.cash_position.credit_idr_total),
-        debet_usd_total: toNumber(payload.cash_position.debet_usd_total),
-        credit_usd_total: toNumber(payload.cash_position.credit_usd_total),
+        debet_idr_total: toNumber(payload.cash_position.debet_idr_total ?? payload.cash_position.by_currency?.idr?.debet_total),
+        credit_idr_total: toNumber(payload.cash_position.credit_idr_total ?? payload.cash_position.by_currency?.idr?.credit_total),
+        debet_usd_total: toNumber(payload.cash_position.debet_usd_total ?? payload.cash_position.by_currency?.usd?.debet_total),
+        credit_usd_total: toNumber(payload.cash_position.credit_usd_total ?? payload.cash_position.by_currency?.usd?.credit_total),
+        by_currency: payload.cash_position.by_currency
+          ? Object.fromEntries(
+              Object.entries(payload.cash_position.by_currency).map(([key, entry]) => [
+                key.toLowerCase(),
+                {
+                  currency_type: String(entry.currency_type ?? key).toLowerCase(),
+                  currency_symbol: entry.currency_symbol ?? null,
+                  currency_label: entry.currency_label ?? undefined,
+                  debet_total: toNumber(entry.debet_total),
+                  credit_total: toNumber(entry.credit_total),
+                  debet_original_total: toNumber(entry.debet_original_total),
+                  credit_original_total: toNumber(entry.credit_original_total),
+                  net_total: toNumber(entry.net_total),
+                },
+              ]),
+            )
+          : undefined,
+        currencies: Array.isArray(payload.cash_position.currencies)
+          ? payload.cash_position.currencies.map((entry) => ({
+              currency_type: String(entry.currency_type ?? '').toLowerCase(),
+              currency_symbol: entry.currency_symbol ?? null,
+              currency_label: entry.currency_label ?? undefined,
+              debet_total: toNumber(entry.debet_total),
+              credit_total: toNumber(entry.credit_total),
+              debet_original_total: toNumber(entry.debet_original_total),
+              credit_original_total: toNumber(entry.credit_original_total),
+              net_total: toNumber(entry.net_total),
+            }))
+          : undefined,
+        totals: payload.cash_position.totals
+          ? {
+              debet_idr_equivalent: toNumber(payload.cash_position.totals.debet_idr_equivalent),
+              credit_idr_equivalent: toNumber(payload.cash_position.totals.credit_idr_equivalent),
+              net_idr_equivalent: toNumber(payload.cash_position.totals.net_idr_equivalent),
+            }
+          : undefined,
       }
     : null,
   cash_summaries: (payload.cash_summaries ?? []).map((cs) => ({
@@ -261,6 +297,7 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
           description: cs.cash.description ?? '-',
           type: cs.cash.type ?? '-',
           currency_type: cs.cash.currency_type ?? 'idr',
+          currency_symbol: cs.cash.currency_symbol ?? null,
           cash_name: cs.cash.cash_name ?? cs.cash.code ?? '-',
           company_id: cs.cash.company_id ? toNumber(cs.cash.company_id) : undefined,
         }
@@ -286,6 +323,7 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
           uuid: cfc.cash.uuid,
           company_id: cfc.cash.company_id ? toNumber(cfc.cash.company_id) : undefined,
           currency_type: cfc.cash.currency_type ?? 'idr',
+          currency_symbol: cfc.cash.currency_symbol ?? null,
           cash_name: cfc.cash.cash_name ?? cfc.cash.code ?? '-',
           type: cfc.cash.type ?? '-',
           code: cfc.cash.code ?? '-',
@@ -345,8 +383,64 @@ const normalizeCashFlow = (payload: Partial<KasHarian>): KasHarian => ({
   grand_total: toNumber(payload.grand_total),
   grand_total_usd: toNumber(payload.grand_total_usd),
   invoice_number: payload.invoice_number ?? null,
-  remaining_payment: toNumber(payload.remaining_payment),
-  remaining_payment_usd: toNumber(payload.remaining_payment_usd),
+  ...(() => {
+    const rawRemaining = payload.remaining_payment as any;
+    const isStructuredRemaining = Boolean(rawRemaining && typeof rawRemaining === 'object');
+    const remainingSummary = isStructuredRemaining
+      ? {
+          by_currency: rawRemaining.by_currency
+            ? Object.fromEntries(
+                Object.entries(rawRemaining.by_currency as Record<string, any>).map(([key, entry]) => [
+                  key.toLowerCase(),
+                  {
+                    currency_type: String(entry?.currency_type ?? key).toLowerCase(),
+                    currency_symbol: entry?.currency_symbol ?? null,
+                    currency_label: entry?.currency_label ?? undefined,
+                    expected_amount: toNumber(entry?.expected_amount),
+                    expected_original: toNumber(entry?.expected_original),
+                    paid_amount: toNumber(entry?.paid_amount),
+                    paid_original: toNumber(entry?.paid_original),
+                    remaining_amount: toNumber(entry?.remaining_amount),
+                    dual_paid_amount: toNumber(entry?.dual_paid_amount),
+                    dual_remaining_amount: toNumber(entry?.dual_remaining_amount),
+                  },
+                ]),
+              )
+            : undefined,
+          currencies: Array.isArray(rawRemaining.currencies)
+            ? rawRemaining.currencies.map((entry: any) => ({
+                currency_type: String(entry?.currency_type ?? '').toLowerCase(),
+                currency_symbol: entry?.currency_symbol ?? null,
+                currency_label: entry?.currency_label ?? undefined,
+                expected_amount: toNumber(entry?.expected_amount),
+                expected_original: toNumber(entry?.expected_original),
+                paid_amount: toNumber(entry?.paid_amount),
+                paid_original: toNumber(entry?.paid_original),
+                remaining_amount: toNumber(entry?.remaining_amount),
+                dual_paid_amount: toNumber(entry?.dual_paid_amount),
+                dual_remaining_amount: toNumber(entry?.dual_remaining_amount),
+              }))
+            : undefined,
+          totals: rawRemaining.totals
+            ? {
+                expected_idr_equivalent: toNumber(rawRemaining.totals.expected_idr_equivalent),
+                paid_idr_equivalent: toNumber(rawRemaining.totals.paid_idr_equivalent),
+                remaining_idr_equivalent: toNumber(rawRemaining.totals.remaining_idr_equivalent),
+              }
+            : undefined,
+        }
+      : null;
+
+    return {
+      remaining_payment: isStructuredRemaining
+        ? toNumber((payload as any).remaining_payment_idr ?? rawRemaining.by_currency?.idr?.remaining_amount)
+        : toNumber(rawRemaining),
+      remaining_payment_usd: isStructuredRemaining
+        ? toNumber(payload.remaining_payment_usd ?? rawRemaining.by_currency?.usd?.remaining_amount)
+        : toNumber(payload.remaining_payment_usd),
+      remaining_payment_summary: remainingSummary,
+    };
+  })(),
   dual_remaining_payment: toNumber(payload.dual_remaining_payment),
   dual_remaining_payment_usd: toNumber(payload.dual_remaining_payment_usd),
   unit_transaction_billing: payload.unit_transaction_billing

@@ -1,4 +1,4 @@
-import { Transaction, TransactionSummary, CreateTransactionRequest } from '@/@types/transaction.types';
+import { Transaction, TransactionFlowCash, TransactionSummary, CreateTransactionRequest } from '@/@types/transaction.types';
 import { apiClient } from '@/lib/api/client';
 import { ensureSuccess, type LaravelApiResponse, ApiResponseError } from '@/lib/api/response';
 
@@ -21,6 +21,30 @@ type TransactionFlowApiModel = {
   transaction_proof?: string | null;
   is_lock?: boolean | number | string | null;
   has_update_request?: boolean | number | string | null;
+  cash_position?: {
+    debet_idr_total?: number | string | null;
+    credit_idr_total?: number | string | null;
+    debet_usd_total?: number | string | null;
+    credit_usd_total?: number | string | null;
+  } | null;
+  transaction_flow_cashes?: Array<{
+    id?: number;
+    transaction_flow_id?: number;
+    cash_id: number;
+    amount: number | string;
+    amount_original?: number | string | null;
+    type: string;
+    cash?: {
+      id: number;
+      uuid?: string;
+      code?: string;
+      cash_name?: string;
+      description?: string;
+      currency_type?: string | null;
+      currency_symbol?: string | null;
+      type?: string;
+    } | null;
+  }>;
   created_at?: string;
   updated_at?: string;
   unit_transaction?: unknown;
@@ -43,6 +67,29 @@ const mapTransaction = (item: TransactionFlowApiModel): Transaction => {
     item.has_update_request === '1' ||
     item.has_update_request === 'true';
 
+  const transactionFlowCashes: TransactionFlowCash[] = Array.isArray(item.transaction_flow_cashes)
+    ? item.transaction_flow_cashes.map((row) => ({
+        id: row.id,
+        transaction_flow_id: row.transaction_flow_id,
+        cash_id: Number(row.cash_id),
+        amount: Number(row.amount || 0),
+        amount_original: row.amount_original !== undefined && row.amount_original !== null ? Number(row.amount_original) : null,
+        type: row.type === 'credit' ? 'credit' : 'debet',
+        cash: row.cash
+          ? {
+              id: Number(row.cash.id),
+              uuid: row.cash.uuid,
+              code: row.cash.code,
+              cash_name: row.cash.cash_name,
+              description: row.cash.description,
+              currency_type: row.cash.currency_type,
+              currency_symbol: row.cash.currency_symbol,
+              type: row.cash.type,
+            }
+          : null,
+      }))
+    : [];
+
   return {
     id: String(item.id),
     uuid: item.uuid,
@@ -57,6 +104,15 @@ const mapTransaction = (item: TransactionFlowApiModel): Transaction => {
     creditIDR: Number(item.bank_idr_credit || 0),
     debitCash: Number(item.cash_idr_debit || 0),
     creditCash: Number(item.cash_idr_credit || 0),
+    cash_position: item.cash_position
+      ? {
+          debet_idr_total: Number(item.cash_position.debet_idr_total || 0),
+          credit_idr_total: Number(item.cash_position.credit_idr_total || 0),
+          debet_usd_total: Number(item.cash_position.debet_usd_total || 0),
+          credit_usd_total: Number(item.cash_position.credit_usd_total || 0),
+        }
+      : null,
+    transaction_flow_cashes: transactionFlowCashes,
     transactionProof: item.transaction_proof ?? null,
     is_lock: isLock,
     isLock: isLock,
@@ -115,6 +171,17 @@ const buildPayload = (payload: Partial<CreateTransactionRequest>, isUpdate = fal
     if (payload.creditIDR !== undefined) formData.append('bank_idr_credit', String(payload.creditIDR ?? 0));
     if (payload.debitCash !== undefined) formData.append('cash_idr_debit', String(payload.debitCash ?? 0));
     if (payload.creditCash !== undefined) formData.append('cash_idr_credit', String(payload.creditCash ?? 0));
+    if (payload.transaction_flow_cashes && payload.transaction_flow_cashes.length > 0) {
+      payload.transaction_flow_cashes.forEach((item, index) => {
+        formData.append(`transaction_flow_cashes[${index}][cash_id]`, String(item.cash_id));
+        formData.append(`transaction_flow_cashes[${index}][amount]`, String(item.amount));
+        formData.append(
+          `transaction_flow_cashes[${index}][amount_original]`,
+          String(item.amount_original ?? item.amount),
+        );
+        formData.append(`transaction_flow_cashes[${index}][type]`, item.type);
+      });
+    }
     if (payload.transactionProof instanceof File) {
       formData.append('transaction_proof', payload.transactionProof);
     }
@@ -133,6 +200,14 @@ const buildPayload = (payload: Partial<CreateTransactionRequest>, isUpdate = fal
   if (payload.creditIDR !== undefined) body.bank_idr_credit = payload.creditIDR ?? 0;
   if (payload.debitCash !== undefined) body.cash_idr_debit = payload.debitCash ?? 0;
   if (payload.creditCash !== undefined) body.cash_idr_credit = payload.creditCash ?? 0;
+  if (payload.transaction_flow_cashes && payload.transaction_flow_cashes.length > 0) {
+    body.transaction_flow_cashes = payload.transaction_flow_cashes.map((item) => ({
+      cash_id: item.cash_id,
+      amount: item.amount,
+      amount_original: item.amount_original ?? item.amount,
+      type: item.type,
+    }));
+  }
   if (typeof payload.transactionProof === 'string') body.transaction_proof = payload.transactionProof;
   return body;
 };

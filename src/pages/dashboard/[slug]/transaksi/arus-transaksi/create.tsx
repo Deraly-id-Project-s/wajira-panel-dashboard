@@ -6,6 +6,8 @@ import { useRouter } from 'next/router';
 import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import TransactionForm from '@/components/features/transaction/TransactionForm';
+import { buildTransactionRequestPayload } from '@/components/features/transaction/transaction-form.utils';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import { useCreateTransaction } from '@/hooks/useTransaction';
 import { useCompany } from '@/contexts/CompanyContext';
 import { TransactionFormValues } from '@/scheme/transaction.schema';
@@ -22,25 +24,12 @@ export default function CreateTransactionPage() {
 
   const handleSubmit = async (data: TransactionFormValues) => {
     try {
-      await createMutation.mutateAsync({
-        companyId: safeCompanyId,
-        unitTransactionId: data.unitTransactionId ?? null,
-        date: data.date,
-        name: data.name,
-        description: data.description ?? '',
-        debitUSD: data.debitUSD ?? 0,
-        creditUSD: data.creditUSD ?? 0,
-        debitIDR: data.debitIDR ?? 0,
-        creditIDR: data.creditIDR ?? 0,
-        debitCash: data.debitCash ?? 0,
-        creditCash: data.creditCash ?? 0,
-        transactionProof: data.transactionProof ?? null,
-      });
+      await createMutation.mutateAsync(buildTransactionRequestPayload(data, safeCompanyId));
 
       toast.success('Transaksi berhasil ditambahkan');
       router.push(basePath);
-    } catch {
-      toast.error('Gagal menambahkan transaksi');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error) || 'Gagal menambahkan transaksi');
     }
   };
 
@@ -59,17 +48,6 @@ export default function CreateTransactionPage() {
 
         <div className="rounded-md border bg-white p-6 md:p-8">
           <TransactionForm
-            defaultValues={{
-              date: new Date().toISOString().split('T')[0],
-              name: '',
-              debitUSD: undefined,
-              creditUSD: undefined,
-              debitIDR: undefined,
-              creditIDR: undefined,
-              debitCash: undefined,
-              creditCash: undefined,
-              description: '',
-            }}
             onSubmit={handleSubmit}
             onCancel={() => router.push(basePath)}
             isBusy={createMutation.isPending}

@@ -14,6 +14,10 @@ import type { TransactionFormValues } from '@/scheme/transaction.schema';
 import { getTransactionById } from '@/services/transaction.service';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import TransactionForm from './TransactionForm';
+import {
+  buildTransactionRequestPayload,
+  mapTransactionToFormValues,
+} from './transaction-form.utils';
 import { TransactionUpdateRequestIndicator } from './TransactionUpdateRequestIndicator';
 
 interface Props {
@@ -62,20 +66,7 @@ export default function TransactionFormPage({ mode }: Props) {
       return;
     }
 
-    const payload = {
-      companyId: safeCompanyId,
-      unitTransactionId: values.unitTransactionId ?? null,
-      date: values.date,
-      name: values.name.trim(),
-      description: values.description?.trim() ?? '',
-      debitUSD: values.debitUSD ?? 0,
-      creditUSD: values.creditUSD ?? 0,
-      debitIDR: values.debitIDR ?? 0,
-      creditIDR: values.creditIDR ?? 0,
-      debitCash: values.debitCash ?? 0,
-      creditCash: values.creditCash ?? 0,
-      transactionProof: values.transactionProof ?? null,
-    };
+    const payload = buildTransactionRequestPayload(values, safeCompanyId);
 
     try {
       if (mode === 'edit') {
@@ -143,19 +134,7 @@ export default function TransactionFormPage({ mode }: Props) {
         <Card className="rounded-md border-slate-200 shadow-sm">
           <CardContent className="p-6 md:p-8">
             <TransactionForm
-              defaultValues={isEdit && transaction ? {
-                date: transaction.date,
-                name: transaction.name,
-                unitTransactionId: transaction.unitTransactionId,
-                debitUSD: transaction.debitUSD,
-                creditUSD: transaction.creditUSD,
-                debitIDR: transaction.debitIDR,
-                creditIDR: transaction.creditIDR,
-                debitCash: transaction.debitCash,
-                creditCash: transaction.creditCash,
-                description: transaction.description ?? '',
-                transactionProof: transaction.transactionProof ?? '',
-              } : undefined}
+              defaultValues={isEdit && transaction ? mapTransactionToFormValues(transaction) : undefined}
               onSubmit={handleSubmit}
               onCancel={() => void router.push(basePath)}
               isBusy={isBusy}

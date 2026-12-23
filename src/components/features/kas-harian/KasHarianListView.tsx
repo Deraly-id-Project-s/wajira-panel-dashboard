@@ -41,6 +41,7 @@ export const mapManualCashFlow = (item: KasHarian): KasHarianListItem => ({
   credit_usd: item.cash_position?.credit_usd_total ?? Number(item.credit_usd || item.credit_usd_total || 0),
   remaining_payment: Number(item.remaining_payment ?? 0),
   remaining_payment_usd: Number(item.remaining_payment_usd ?? 0),
+  remaining_payment_summary: item.remaining_payment_summary ?? null,
   cash_position: item.cash_position ?? null,
   accountName: item.account ? `${item.account.code ?? '-'} - ${item.account.name ?? '-'}` : '-',
   cashName: item.cash?.description || item.cash?.code || '-',
