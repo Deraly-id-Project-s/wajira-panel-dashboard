@@ -384,6 +384,166 @@ export default function KasHarianDetailPage() {
   const isDualSettled = remainingDualIdr <= 0 && remainingDualUsd <= 0;
   const isCompletelySettled = isOriginalSettled && isDualSettled;
 
+  const dynamicPaymentSummaries = useMemo(() => {
+    const summaries = cashFlowDetail?.cash_summaries ?? [];
+    const cfCashes = cashFlowDetail?.cash_flow_cashes ?? [];
+    const positionCurrencies = cashFlowDetail?.cash_position?.currencies ?? [];
+    const positionByCurrency = cashFlowDetail?.cash_position?.by_currency ?? {};
+    const remainingByCurrency = cashFlowDetail?.remaining_payment_summary?.by_currency ?? {};
+    const remainingCurrencies = cashFlowDetail?.remaining_payment_summary?.currencies ?? [];
+
+    const codeOrder: string[] = [];
+    const addCode = (code?: string | null) => {
+      const normalized = String(code || '').trim().toLowerCase();
+      if (normalized && !codeOrder.includes(normalized)) {
+        codeOrder.push(normalized);
+      }
+    };
+
+    positionCurrencies.forEach((c) => addCode(c.currency_type));
+    summaries.forEach((s) => {
+      const code = s.cash?.currency_type || ((s.debet_usd_total > 0 || s.credit_usd_total > 0) ? 'usd' : 'idr');
+      addCode(code);
+    });
+    remainingCurrencies.forEach((r) => addCode(r.currency_type));
+    if (codeOrder.length === 0) {
+      addCode('idr');
+      if (grandTotalUsd > 0 || remainingOriginalUsd > 0 || remainingDualUsd > 0) {
+        addCode('usd');
+      }
+    }
+
+    return codeOrder.map((code) => {
+      const posEntry = positionByCurrency[code];
+      const remEntry = remainingByCurrency[code];
+      const matchingSummaries = summaries.filter((s) => {
+        const sCode = (
+          s.cash?.currency_type ||
+          ((s.debet_usd_total > 0 || s.credit_usd_total > 0) ? 'usd' : 'idr')
+        ).toLowerCase();
+        return sCode === code;
+      });
+
+      const symbol =
+        posEntry?.currency_symbol ??
+        remEntry?.currency_symbol ??
+        matchingSummaries.find((s) => s.cash?.currency_symbol)?.cash?.currency_symbol ??
+        (code === 'usd' ? '$' : code === 'idr' ? 'Rp' : undefined);
+
+      const label =
+        posEntry?.currency_label ??
+        remEntry?.currency_label ??
+        code.toUpperCase();
+
+      const summaryDebetTotal = matchingSummaries.reduce((sum, s) => {
+        if (code === 'usd') return sum + Number(s.debet_usd_total || 0);
+        if (code === 'idr') return sum + Number(s.debet_total || 0);
+        const cfNative = cfCashes
+          .filter((c) => Number(c.cash_id) === Number(s.cash_id) && (c.type === 'debet' || c.type === 'debit'))
+          .reduce((acc, c) => acc + Number(c.amount || 0), 0);
+        return sum + (cfNative || Number(s.debet_total || 0));
+      }, 0);
+
+      const summaryCreditTotal = matchingSummaries.reduce((sum, s) => {
+        if (code === 'usd') return sum + Number(s.credit_usd_total || 0);
+        if (code === 'idr') return sum + Number(s.credit_total || 0);
+        const cfNative = cfCashes
+          .filter((c) => Number(c.cash_id) === Number(s.cash_id) && c.type === 'credit')
+          .reduce((acc, c) => acc + Number(c.amount || 0), 0);
+        return sum + (cfNative || Number(s.credit_total || 0));
+      }, 0);
+
+      const posGrand = posEntry
+        ? (originalFlowType === 'debet' ? Number(posEntry.debet_total || 0) : Number(posEntry.credit_total || 0)) ||
+          Math.max(Number(posEntry.debet_total || 0), Number(posEntry.credit_total || 0))
+        : 0;
+
+      const summaryGrand =
+        (originalFlowType === 'debet' ? summaryDebetTotal : summaryCreditTotal) ||
+        Math.max(summaryDebetTotal, summaryCreditTotal);
+
+      const grandTotal =
+        remEntry?.expected_amount !== undefined
+          ? Number(remEntry.expected_amount)
+          : posGrand || summaryGrand || (code === 'idr' ? grandTotalIdr : code === 'usd' ? grandTotalUsd : 0);
+
+      const totalPaid =
+        remEntry?.paid_amount !== undefined
+          ? Number(remEntry.paid_amount)
+          : code === 'idr'
+            ? totalPaidIdr
+            : code === 'usd'
+              ? totalPaidUsd
+              : 0;
+
+      const remainingOriginal =
+        remEntry?.remaining_amount !== undefined
+          ? Number(remEntry.remaining_amount)
+          : code === 'idr'
+            ? remainingOriginalIdr
+            : code === 'usd'
+              ? remainingOriginalUsd
+              : Math.max(0, grandTotal - totalPaid);
+
+      const remainingDual =
+        remEntry?.dual_remaining_amount !== undefined
+          ? Number(remEntry.dual_remaining_amount)
+          : code === 'idr'
+            ? remainingDualIdr
+            : code === 'usd'
+              ? remainingDualUsd
+              : 0;
+
+      const cashBreakdown = matchingSummaries
+        .map((s) => {
+          const cfNative = cfCashes
+            .filter((c) => Number(c.cash_id) === Number(s.cash_id))
+            .reduce((acc, c) => acc + Number(c.amount || 0), 0);
+          const amount =
+            code === 'usd'
+              ? Math.max(Number(s.debet_usd_total || 0), Number(s.credit_usd_total || 0))
+              : code === 'idr'
+                ? Math.max(Number(s.debet_total || 0), Number(s.credit_total || 0))
+                : cfNative || Math.max(Number(s.debet_total || 0), Number(s.credit_total || 0));
+
+          return {
+            cashId: s.cash_id,
+            name: s.cash?.cash_name || s.cash?.code || `Kas #${s.cash_id}`,
+            amount,
+          };
+        })
+        .filter((entry) => entry.amount > 0);
+
+      return {
+        code,
+        upperCode: code.toUpperCase(),
+        label,
+        symbol,
+        grandTotal,
+        totalPaid,
+        remainingOriginal,
+        remainingDual,
+        cashBreakdown,
+      };
+    });
+  }, [
+    cashFlowDetail?.cash_summaries,
+    cashFlowDetail?.cash_flow_cashes,
+    cashFlowDetail?.cash_position?.currencies,
+    cashFlowDetail?.cash_position?.by_currency,
+    cashFlowDetail?.remaining_payment_summary?.by_currency,
+    cashFlowDetail?.remaining_payment_summary?.currencies,
+    originalFlowType,
+    grandTotalIdr,
+    grandTotalUsd,
+    totalPaidIdr,
+    totalPaidUsd,
+    remainingOriginalIdr,
+    remainingOriginalUsd,
+    remainingDualIdr,
+    remainingDualUsd,
+  ]);
+
   const isMarkedPaid = cashFlowDetail?.is_paid === true
     || cashFlowDetail?.is_paid === '1'
     || cashFlowDetail?.is_paid === 'true';
@@ -1062,60 +1222,104 @@ export default function KasHarianDetailPage() {
         <Card className="rounded-md border-slate-200 shadow-sm">
           <CardHeader className="border-b border-slate-100 py-5">
             <CardTitle>Ringkasan Pembayaran</CardTitle>
-            <CardDescription>Progres pembayaran terpisah berdasarkan IDR dan USD dengan akumulasi total kas</CardDescription>
+            <CardDescription>
+              Progres pembayaran dinamis berdasarkan kurensi dan rincian kas (`cash_summaries`)
+            </CardDescription>
           </CardHeader>
-          <CardContent className="p-4 sm:p-6">
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-4 p-4 rounded-md bg-slate-50/60 border border-slate-200/80">
-                <h4 className="font-semibold text-slate-800 text-sm border-b border-slate-200 pb-2 flex items-center justify-between">
-                  <span>Ringkasan Pembayaran (IDR)</span>
-                  <span className="text-xs font-normal text-slate-500">Akumulasi Semua Kas IDR</span>
-                </h4>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <DetailItem label="Grand Total (IDR)" icon={<WalletCards className="h-4 w-4 text-slate-600" />}>
-                    {currenciesFormat('idr', grandTotalIdr)}
-                  </DetailItem>
-                  <DetailItem label="Total Terbayar (IDR)" icon={<CheckCircle2 className="h-4 w-4 text-emerald-600" />}>
-                    {currenciesFormat('idr', totalPaidIdr)}
-                  </DetailItem>
-                  <DetailItem label={`Sisa Original (${originalFlowType === 'debet' ? 'Debit' : 'Kredit'})`} icon={<ReceiptText className="h-4 w-4 text-amber-600" />}>
-                    <span className={remainingOriginalIdr > 0 ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
-                      {currenciesFormat('idr', remainingOriginalIdr)}
-                    </span>
-                  </DetailItem>
-                  <DetailItem label={`Sisa Dual Flow (${dualFlowType === 'debet' ? 'Debit' : 'Kredit'})`} icon={<ReceiptText className="h-4 w-4 text-purple-600" />}>
-                    <span className={remainingDualIdr > 0 ? 'text-purple-700 font-semibold' : 'text-emerald-700 font-semibold'}>
-                      {currenciesFormat('idr', remainingDualIdr)}
-                    </span>
-                  </DetailItem>
-                </div>
-              </div>
+          <CardContent className="space-y-5 p-4 sm:p-6">
+            <div className={cn('grid gap-6', dynamicPaymentSummaries.length >= 3 ? 'md:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-2')}>
+              {dynamicPaymentSummaries.map((item) => {
+                const isIdr = item.code === 'idr';
+                return (
+                  <div
+                    key={item.code}
+                    className={cn(
+                      'space-y-4 p-4 rounded-md border',
+                      isIdr
+                        ? 'bg-slate-50/60 border-slate-200/80'
+                        : 'bg-blue-50/30 border-blue-100',
+                    )}
+                  >
+                    <h4
+                      className={cn(
+                        'font-semibold text-sm border-b pb-2 flex items-center justify-between gap-2',
+                        isIdr ? 'text-slate-800 border-slate-200' : 'text-blue-900 border-blue-100',
+                      )}
+                    >
+                      <span>Ringkasan Pembayaran ({item.upperCode})</span>
+                      <span className={cn('text-xs font-normal', isIdr ? 'text-slate-500' : 'text-blue-700')}>
+                        {item.label}
+                      </span>
+                    </h4>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <DetailItem
+                        label={`Grand Total (${item.upperCode})`}
+                        icon={<WalletCards className={cn('h-4 w-4', isIdr ? 'text-slate-600' : 'text-blue-600')} />}
+                      >
+                        {currenciesFormat(item.code, item.grandTotal, item.symbol)}
+                      </DetailItem>
+                      <DetailItem
+                        label={`Total Terbayar (${item.upperCode})`}
+                        icon={<CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                      >
+                        {currenciesFormat(item.code, item.totalPaid, item.symbol)}
+                      </DetailItem>
+                      <DetailItem
+                        label={`Sisa Original (${originalFlowType === 'debet' ? 'Debit' : 'Kredit'})`}
+                        icon={<ReceiptText className="h-4 w-4 text-amber-600" />}
+                      >
+                        <span className={item.remainingOriginal > 0 ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                          {currenciesFormat(item.code, item.remainingOriginal, item.symbol)}
+                        </span>
+                      </DetailItem>
+                      <DetailItem
+                        label={`Sisa Dual Flow (${dualFlowType === 'debet' ? 'Debit' : 'Kredit'})`}
+                        icon={<ReceiptText className="h-4 w-4 text-purple-600" />}
+                      >
+                        <span className={item.remainingDual > 0 ? 'text-purple-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                          {currenciesFormat(item.code, item.remainingDual, item.symbol)}
+                        </span>
+                      </DetailItem>
+                    </div>
 
-              <div className="space-y-4 p-4 rounded-md bg-blue-50/30 border border-blue-100">
-                <h4 className="font-semibold text-blue-900 text-sm border-blue-100 border-b pb-2 flex items-center justify-between">
-                  <span>Ringkasan Pembayaran (USD)</span>
-                  <span className="text-xs font-normal text-blue-700">Akumulasi Kas USD</span>
-                </h4>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <DetailItem label="Grand Total (USD)" icon={<WalletCards className="h-4 w-4 text-blue-600" />}>
-                    {currenciesFormat('usd', grandTotalUsd)}
-                  </DetailItem>
-                  <DetailItem label="Total Terbayar (USD)" icon={<CheckCircle2 className="h-4 w-4 text-emerald-600" />}>
-                    {currenciesFormat('usd', totalPaidUsd)}
-                  </DetailItem>
-                  <DetailItem label={`Sisa Original (${originalFlowType === 'debet' ? 'Debit' : 'Kredit'})`} icon={<ReceiptText className="h-4 w-4 text-amber-600" />}>
-                    <span className={remainingOriginalUsd > 0 ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
-                      {currenciesFormat('usd', remainingOriginalUsd)}
-                    </span>
-                  </DetailItem>
-                  <DetailItem label={`Sisa Dual Flow (${dualFlowType === 'debet' ? 'Debit' : 'Kredit'})`} icon={<ReceiptText className="h-4 w-4 text-purple-600" />}>
-                    <span className={remainingDualUsd > 0 ? 'text-purple-700 font-semibold' : 'text-emerald-700 font-semibold'}>
-                      {currenciesFormat('usd', remainingDualUsd)}
-                    </span>
-                  </DetailItem>
+                    {item.cashBreakdown.length > 0 && (
+                      <div className="border-t border-slate-200/70 pt-3 space-y-1.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          Rincian Kas ({item.upperCode})
+                        </p>
+                        <div className="space-y-1">
+                          {item.cashBreakdown.map((cashRow) => (
+                            <div key={cashRow.cashId} className="flex items-center justify-between text-xs">
+                              <span className="text-slate-600">{cashRow.name}</span>
+                              <span className="font-semibold text-slate-900">
+                                {currenciesFormat(item.code, cashRow.amount, item.symbol)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {cashFlowDetail.cash_position?.totals && (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
+                <span className="font-semibold text-slate-700">Total Ekuivalen (IDR)</span>
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="text-slate-600">
+                    Debet: <strong className="text-emerald-700">{currenciesFormat('idr', cashFlowDetail.cash_position.totals.debet_idr_equivalent)}</strong>
+                  </span>
+                  <span className="text-slate-600">
+                    Kredit: <strong className="text-rose-700">{currenciesFormat('idr', cashFlowDetail.cash_position.totals.credit_idr_equivalent)}</strong>
+                  </span>
+                  <span className="text-slate-600">
+                    Net: <strong className="text-slate-900">{currenciesFormat('idr', cashFlowDetail.cash_position.totals.net_idr_equivalent)}</strong>
+                  </span>
                 </div>
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
