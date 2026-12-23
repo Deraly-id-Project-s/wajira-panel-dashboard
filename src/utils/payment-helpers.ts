@@ -225,6 +225,8 @@ export interface UsdTransactionSummary {
   grandTotalUsd: number;
   totalPaidUsd: number;
   remainingPaymentUsd: number;
+  sisaBayarUsd: number;
+  sisaNominalUsd: number;
   isPaid: boolean;
 }
 
@@ -351,6 +353,22 @@ export function getUsdTransactionSummary(
     ? 0
     : (summaryRemainingUsd !== undefined ? summaryRemainingUsd : Math.max(0, grandTotalUsd - totalPaidUsd));
 
+  const sisaBayarUsd =
+    data?.billing_summary?.remaining_payment_usd !== undefined
+      ? Number(data.billing_summary.remaining_payment_usd)
+      : (data?.billing_summary?.remaining_payment !== undefined && isUsd
+        ? Number(data.billing_summary.remaining_payment)
+        : Math.max(0, grandTotalUsd - totalPaidUsd));
+
+  const sisaNominalUsd =
+    data?.billing_summary?.remaining_nominal !== undefined
+      ? Number(data.billing_summary.remaining_nominal)
+      : (data?.billing_summary?.underpayment !== undefined
+        ? Number(data.billing_summary.underpayment)
+        : (data?.billing_summary?.locked_remaining_payment !== undefined
+          ? Number(data.billing_summary.locked_remaining_payment)
+          : Math.max(0, grandTotalUsd - totalPaidUsd)));
+
   return {
     isUsd,
     baseUsd,
@@ -362,6 +380,8 @@ export function getUsdTransactionSummary(
     grandTotalUsd,
     totalPaidUsd,
     remainingPaymentUsd,
+    sisaBayarUsd,
+    sisaNominalUsd,
     isPaid,
   };
 }
@@ -382,6 +402,8 @@ export interface IdrTransactionSummary {
   debetCashIdr: number;
   totalPaidIdr: number;
   remainingPaymentIdr: number;
+  sisaBayarIdr: number;
+  sisaNominalIdr: number;
   isPaid: boolean;
 }
 
@@ -494,6 +516,20 @@ export function getIdrTransactionSummary(
     ? 0
     : (summaryRemainingIdr !== undefined ? summaryRemainingIdr : Math.max(0, grandTotalIdr - totalPaidIdr));
 
+  const sisaBayarIdr =
+    data?.billing_summary?.remaining_payment !== undefined
+      ? Number(data.billing_summary.remaining_payment)
+      : Math.max(0, grandTotalIdr - totalPaidIdr);
+
+  const sisaNominalIdr =
+    data?.billing_summary?.remaining_nominal !== undefined
+      ? Number(data.billing_summary.remaining_nominal)
+      : (data?.billing_summary?.underpayment !== undefined
+        ? Number(data.billing_summary.underpayment)
+        : (data?.billing_summary?.locked_remaining_payment !== undefined
+          ? Number(data.billing_summary.locked_remaining_payment)
+          : Math.max(0, grandTotalIdr - totalPaidIdr)));
+
   return {
     totalDpp,
     totalPpn,
@@ -510,6 +546,8 @@ export function getIdrTransactionSummary(
     debetCashIdr,
     totalPaidIdr,
     remainingPaymentIdr,
+    sisaBayarIdr,
+    sisaNominalIdr,
     isPaid,
   };
 }

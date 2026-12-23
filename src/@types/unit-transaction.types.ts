@@ -57,6 +57,7 @@ export interface UnitTransactionBilling {
 
 export interface UnitTransactionBillingSummary {
   grand_total?: number;
+  latest_grand_total?: number;
   bruto_total?: number;
   hpp_total_price?: number;
   dpp_total_price?: number;
@@ -72,6 +73,10 @@ export interface UnitTransactionBillingSummary {
   total_paid_usd?: number;
   remaining_payment?: number;
   remaining_payment_usd?: number;
+  remaining_nominal?: number;
+  underpayment?: number;
+  locked_remaining_payment?: number;
+  latest_remaining_payment?: number;
   is_paid?: boolean;
   is_total_locked?: boolean;
   locked_at?: string | null;
