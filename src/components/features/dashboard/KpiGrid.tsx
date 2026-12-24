@@ -9,12 +9,13 @@ interface KpiGridProps {
   isLoading?: boolean;
 }
 
-type PaletteKey = 'cash' | 'USD' | 'IDR';
+type PaletteKey = 'cash' | 'USD' | 'IDR' | 'SAR';
 
 const palette: Record<PaletteKey, { bg: string; text: string }> = {
   cash: { bg: 'bg-green-100', text: 'text-green-700' },
   USD: { bg: 'bg-blue-100', text: 'text-blue-700' },
   IDR: { bg: 'bg-red-100', text: 'text-red-700' },
+  SAR: { bg: 'bg-amber-100', text: 'text-amber-700' },
 };
 
 function InfoRow({ label, value, colorClass = 'text-gray-900', currency }: { label: string; value: number; colorClass?: string; currency: AccountOverview['currency'] }) {
@@ -29,7 +30,7 @@ function InfoRow({ label, value, colorClass = 'text-gray-900', currency }: { lab
 function AccountCard({ account }: { account: AccountOverview }) {
   const Icon = account.type === 'cash' ? Banknote : CreditCard;
   const paletteKey: PaletteKey = account.type === 'cash' ? 'cash' : account.currency;
-  const color = palette[paletteKey];
+  const color = palette[paletteKey] ?? palette.IDR;
 
   return (
     <Card className="flex h-full flex-col space-y-6 rounded-md border border-gray-200 bg-white p-6 shadow-sm">
