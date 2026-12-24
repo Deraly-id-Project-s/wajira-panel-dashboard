@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { ApexChart } from '@/components/ui/apex-chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { FinanceSeriesPoint, FinanceSeriesValues } from '@/@types/dashboard';
+import type { AccountOverview, Currency, FinanceSeriesPoint, FinanceSeriesValues } from '@/@types/dashboard';
 import { useCompany } from '@/contexts/CompanyContext';
 import { dashboardService } from '@/lib/api/dashboard.service';
 import { formatCompactNumber } from '@/lib/utils/format';
@@ -12,6 +12,7 @@ import { TrendingUp } from 'lucide-react';
 
 interface FinanceChartProps {
   data: FinanceSeriesPoint[];
+  accounts?: AccountOverview[];
   isLoading?: boolean;
   startDate?: string | null;
   endDate?: string | null;
@@ -20,13 +21,46 @@ interface FinanceChartProps {
 type ChartMode = 'both' | 'income' | 'expense';
 type TransactionType = 'all' | 'sales' | 'purchase';
 
-const SERIES_META = [
-  { key: 'bcaUsd', label: 'BCA USD', debetColor: '#2563EB', kreditColor: '#B0160D' },
-  { key: 'bcaIdr', label: 'BCA IDR', debetColor: '#16A34A', kreditColor: '#EA580C' },
-  { key: 'cash', label: 'CASH IDR', debetColor: '#0F766E', kreditColor: '#DC2626' },
-] as const;
+const DEFAULT_ACCOUNTS: Array<{ code: string; name: string; currency: Currency }> = [
+  { code: 'bca_usd', name: 'BCA USD', currency: 'USD' },
+  { code: 'bca_idr', name: 'BCA IDR', currency: 'IDR' },
+  { code: 'cash_idr', name: 'CASH IDR', currency: 'IDR' },
+];
+
+const SERIES_COLOR_PALETTE: Array<{ debetColor: string; kreditColor: string }> = [
+  { debetColor: '#0F766E', kreditColor: '#DC2626' },
+  { debetColor: '#16A34A', kreditColor: '#EA580C' },
+  { debetColor: '#2563EB', kreditColor: '#B0160D' },
+  { debetColor: '#D97706', kreditColor: '#9333EA' },
+  { debetColor: '#0891B2', kreditColor: '#BE123C' },
+  { debetColor: '#4F46E5', kreditColor: '#B45309' },
+];
+
+const CODE_COLOR_MAP: Record<string, { debetColor: string; kreditColor: string }> = {
+  bca_usd: { debetColor: '#2563EB', kreditColor: '#B0160D' },
+  bca_idr: { debetColor: '#16A34A', kreditColor: '#EA580C' },
+  cash_idr: { debetColor: '#0F766E', kreditColor: '#DC2626' },
+  bsi_sar: { debetColor: '#D97706', kreditColor: '#9333EA' },
+  petty_cash: { debetColor: '#0891B2', kreditColor: '#BE123C' },
+};
 
 const tooltipFormatter = (value: number) => new Intl.NumberFormat('id-ID').format(value);
+
+const getCurrencyPrefix = (currency: Currency): string => {
+  if (currency === 'USD') return '$ ';
+  if (currency === 'IDR') return 'Rp ';
+  return `${currency} `;
+};
+
+const getSeriesValueByCode = (values: FinanceSeriesValues, code: string): number => {
+  if (values.byCode && values.byCode[code] !== undefined) {
+    return Number(values.byCode[code]) || 0;
+  }
+  if (code === 'bca_usd') return Number(values.bcaUsd) || 0;
+  if (code === 'bca_idr') return Number(values.bcaIdr) || 0;
+  if (code === 'cash_idr' || code === 'cash') return Number(values.cash) || 0;
+  return 0;
+};
 
 /**
  * Resolve the correct FinanceSeriesValues from a series point.
@@ -49,6 +83,7 @@ function resolveSeriesValues(
     bcaUsd: modeData.bcaUsd,
     bcaIdr: modeData.bcaIdr,
     cash: modeData.cash,
+    byCode: modeData.byCode,
   };
 }
 
@@ -66,7 +101,7 @@ function SkeletonChart({ actions }: { actions?: React.ReactNode }) {
   );
 }
 
-export function FinanceChart({ data, isLoading, startDate, endDate }: FinanceChartProps) {
+export function FinanceChart({ data, accounts, isLoading, startDate, endDate }: FinanceChartProps) {
   const { companyId } = useCompany();
   const [mode, setMode] = useState<ChartMode>('both');
   const [transactionType, setTransactionType] = useState<TransactionType>('all');
@@ -80,7 +115,10 @@ export function FinanceChart({ data, isLoading, startDate, endDate }: FinanceCha
         end_date: endDate,
         type: transactionType === 'all' ? undefined : transactionType,
       });
-      return dashboardService.generateChartData(stats);
+      return {
+        accounts: dashboardService.transformToAccounts(stats),
+        series: dashboardService.generateChartData(stats),
+      };
     },
     enabled: Boolean(companyId) && transactionType !== 'all',
     staleTime: 5 * 60 * 1000,
@@ -88,43 +126,61 @@ export function FinanceChart({ data, isLoading, startDate, endDate }: FinanceCha
   });
 
   const activeSeriesData = useMemo(
-    () => (transactionType === 'all' ? data : (filteredStatsQuery.data ?? [])),
+    () => (transactionType === 'all' ? data : (filteredStatsQuery.data?.series ?? [])),
     [data, filteredStatsQuery.data, transactionType],
   );
+  const activeAccounts = useMemo(() => {
+    const source = transactionType === 'all' ? accounts : filteredStatsQuery.data?.accounts;
+    if (source && source.length > 0) {
+      return source.map((acc) => ({
+        code: acc.code || acc.id,
+        name: acc.name,
+        currency: acc.currency,
+      }));
+    }
+    return DEFAULT_ACCOUNTS;
+  }, [accounts, filteredStatsQuery.data?.accounts, transactionType]);
+
   const chartLoading = isLoading || (transactionType !== 'all' && filteredStatsQuery.isLoading);
 
   const seriesMetaList = useMemo(() => {
     const items: Array<{
       name: string;
-      key: (typeof SERIES_META)[number]['key'];
+      code: string;
+      currency: Currency;
       direction: 'debet' | 'kredit';
       color: string;
       dashArray: number;
     }> = [];
 
-    SERIES_META.forEach((account) => {
+    activeAccounts.forEach((account, idx) => {
+      const palette =
+        CODE_COLOR_MAP[account.code] ?? SERIES_COLOR_PALETTE[idx % SERIES_COLOR_PALETTE.length];
+
       if (mode === 'both' || mode === 'income') {
         items.push({
-          name: `${account.label} (Debet)`,
-          key: account.key,
+          name: `${account.name} (Debet)`,
+          code: account.code,
+          currency: account.currency,
           direction: 'debet',
-          color: account.debetColor,
+          color: palette.debetColor,
           dashArray: 0,
         });
       }
       if (mode === 'both' || mode === 'expense') {
         items.push({
-          name: `${account.label} (Kredit)`,
-          key: account.key,
+          name: `${account.name} (Kredit)`,
+          code: account.code,
+          currency: account.currency,
           direction: 'kredit',
-          color: account.kreditColor,
+          color: palette.kreditColor,
           dashArray: mode === 'both' ? 5 : 0,
         });
       }
     });
 
     return items;
-  }, [mode]);
+  }, [activeAccounts, mode]);
 
   const categories = useMemo(
     () => (activeSeriesData || []).map((item) => item.month),
@@ -138,7 +194,7 @@ export function FinanceChart({ data, isLoading, startDate, endDate }: FinanceCha
         data: (activeSeriesData || []).map((item) => {
           const modeKey = series.direction === 'debet' ? 'income' : 'expense';
           const values = resolveSeriesValues(item, modeKey, transactionType);
-          const raw = Math.abs(Number(values[series.key]) || 0);
+          const raw = Math.abs(getSeriesValueByCode(values, series.code));
           return series.direction === 'debet' ? raw : -raw;
         }),
       })),
@@ -184,7 +240,7 @@ export function FinanceChart({ data, isLoading, startDate, endDate }: FinanceCha
         y: {
           formatter: (value: number, opts?: { seriesIndex?: number }) => {
             const meta = opts?.seriesIndex !== undefined ? seriesMetaList[opts.seriesIndex] : undefined;
-            const prefix = meta?.key === 'bcaUsd' ? '$ ' : 'Rp ';
+            const prefix = getCurrencyPrefix(meta?.currency ?? 'IDR');
             const sign = value > 0 ? '+' : value < 0 ? '-' : '';
             return `${sign}${prefix}${tooltipFormatter(Math.abs(value))}`;
           },

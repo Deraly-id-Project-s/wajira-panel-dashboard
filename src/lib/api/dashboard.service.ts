@@ -195,54 +195,89 @@ export const dashboardService = {
     if (!stats || !stats.opening_balance || !stats.mutation) {
       return [];
     }
-    const { opening_balance, mutation, closing_balance } = stats;
+    const { opening_balance, mutation, closing_balance, cashes } = stats;
 
     const getBucketValue = (
-      bucket: { cash?: number; cash_idr?: number; bca_idr?: number; bca_usd?: number } | undefined,
-      key: 'bca_usd' | 'bca_idr' | 'cash_idr',
+      bucket: Record<string, number> | undefined,
+      key: string,
     ): number => {
       if (!bucket) return 0;
-      if (key === 'cash_idr') return Number(bucket.cash_idr ?? bucket.cash ?? 0);
-      return Number(bucket[key] ?? 0);
+      if (bucket[key] !== undefined) return Number(bucket[key] ?? 0);
+      if (key === 'cash_idr' && bucket.cash !== undefined) return Number(bucket.cash ?? 0);
+      return 0;
+    };
+
+    const subtitleByCode: Record<string, string> = {
+      bca_usd: 'Bank BCA Dollar',
+      bca_idr: 'Bank BCA Rupiah',
+      cash_idr: 'Saldo Kas Tunai',
+      bsi_sar: 'Bank BSI Riyal',
+      petty_cash: 'Saldo Kas Kecil',
+    };
+
+    const accentByCode: Record<string, string> = {
+      bca_usd: '#2563eb',
+      bca_idr: '#dc2626',
+      cash_idr: '#16a34a',
+      bsi_sar: '#d97706',
+      petty_cash: '#0f766e',
     };
 
     const configs: Array<{
       id: string;
-      key: 'bca_usd' | 'bca_idr' | 'cash_idr';
+      key: string;
       name: string;
       subtitle: string;
       type: 'bank' | 'cash';
-      currency: 'USD' | 'IDR';
+      currency: 'USD' | 'IDR' | 'SAR';
       accentColor: string;
-    }> = [
-      {
-        id: 'bca_usd',
-        key: 'bca_usd',
-        name: 'BCA USD',
-        subtitle: 'Bank BCA Dollar',
-        type: 'bank',
-        currency: 'USD',
-        accentColor: '#2563eb',
-      },
-      {
-        id: 'bca_idr',
-        key: 'bca_idr',
-        name: 'BCA IDR',
-        subtitle: 'Bank BCA Rupiah',
-        type: 'bank',
-        currency: 'IDR',
-        accentColor: '#dc2626',
-      },
-      {
-        id: 'cash',
-        key: 'cash_idr',
-        name: 'CASH IDR',
-        subtitle: 'Saldo Kas Tunai',
-        type: 'cash',
-        currency: 'IDR',
-        accentColor: '#16a34a',
-      },
-    ];
+    }> =
+      Array.isArray(cashes) && cashes.length > 0
+        ? cashes.map((cash) => {
+            const code = String(cash.code || cash.id);
+            const rawCurrency = String(cash.currency_type || 'idr').toUpperCase();
+            const currency: 'USD' | 'IDR' | 'SAR' =
+              rawCurrency === 'USD' || rawCurrency === 'SAR' ? rawCurrency : 'IDR';
+            const type: 'bank' | 'cash' = cash.type === 'cash' ? 'cash' : 'bank';
+            return {
+              id: String(cash.id ?? code),
+              key: code,
+              name: cash.cash_name || code.toUpperCase(),
+              subtitle: subtitleByCode[code] ?? (type === 'cash' ? `Kas Tunai (${currency})` : `Rekening Bank (${currency})`),
+              type,
+              currency,
+              accentColor: accentByCode[code] ?? (currency === 'USD' ? '#2563eb' : currency === 'SAR' ? '#d97706' : type === 'cash' ? '#16a34a' : '#dc2626'),
+            };
+          })
+        : [
+            {
+              id: 'bca_usd',
+              key: 'bca_usd',
+              name: 'BCA USD',
+              subtitle: 'Bank BCA Dollar',
+              type: 'bank',
+              currency: 'USD',
+              accentColor: '#2563eb',
+            },
+            {
+              id: 'bca_idr',
+              key: 'bca_idr',
+              name: 'BCA IDR',
+              subtitle: 'Bank BCA Rupiah',
+              type: 'bank',
+              currency: 'IDR',
+              accentColor: '#dc2626',
+            },
+            {
+              id: 'cash',
+              key: 'cash_idr',
+              name: 'CASH IDR',
+              subtitle: 'Saldo Kas Tunai',
+              type: 'cash',
+              currency: 'IDR',
+              accentColor: '#16a34a',
+            },
+          ];
 
     return configs.map((cfg) => {
       const openingDebet = getBucketValue(opening_balance.debet, cfg.key);
@@ -256,6 +291,7 @@ export const dashboardService = {
 
       return {
         id: cfg.id,
+        code: cfg.key,
         name: cfg.name,
         subtitle: cfg.subtitle,
         type: cfg.type,
@@ -283,6 +319,29 @@ export const dashboardService = {
       const monthNum = parseInt(parts[1], 10);
       if (isNaN(day) || isNaN(monthNum) || monthNum < 1 || monthNum > 12) return dateStr;
       return `${day} ${monthsShort[monthNum - 1]}`;
+    };
+
+    const cashCodes = Array.from(
+      new Set([
+        ...(Array.isArray(stats.cashes) ? stats.cashes.map((c) => c.code).filter(Boolean) : []),
+        ...Object.keys(stats.mutation?.debet ?? {}),
+        ...Object.keys(stats.mutation?.kredit ?? {}),
+      ]),
+    );
+    const resolvedCodes = cashCodes.length > 0 ? cashCodes : ['bca_usd', 'bca_idr', 'cash_idr'];
+
+    const buildSeriesValues = (bucket: Record<string, number>, multiplier = 1) => {
+      const byCode: Record<string, number> = {};
+      resolvedCodes.forEach((code) => {
+        const raw = bucket[code] ?? (code === 'cash_idr' ? bucket.cash : 0) ?? 0;
+        byCode[code] = Number(raw) * multiplier;
+      });
+      return {
+        bcaUsd: (bucket.bca_usd || 0) * multiplier,
+        bcaIdr: (bucket.bca_idr || 0) * multiplier,
+        cash: (bucket.cash_idr ?? bucket.cash ?? 0) * multiplier,
+        byCode,
+      };
     };
 
     // Jika response API memiliki data `percentage` harian, tampilkan per tanggal/hari
@@ -314,11 +373,10 @@ export const dashboardService = {
             return `${year}-${month}-${day}`;
           };
 
-          const zeroData = {
-            cash_idr: 0,
-            bca_idr: 0,
-            bca_usd: 0
-          };
+          const zeroData: Record<string, number> = {};
+          resolvedCodes.forEach((code) => {
+            zeroData[code] = 0;
+          });
 
           percentageItems = [
             {
@@ -344,47 +402,20 @@ export const dashboardService = {
       const sortedPercentageItems = [...percentageItems].sort((a, b) => a.date.localeCompare(b.date));
 
       return sortedPercentageItems.map((item) => {
-        const itemDebet = item.debet || {};
-        const itemKredit = item.kredit || {};
-        const debetBcaUsd = itemDebet.bca_usd || 0;
-        const debetBcaIdr = itemDebet.bca_idr || 0;
-        const debetCash = itemDebet.cash_idr ?? itemDebet.cash ?? 0;
-
-        const kreditBcaUsd = itemKredit.bca_usd || 0;
-        const kreditBcaIdr = itemKredit.bca_idr || 0;
-        const kreditCash = itemKredit.cash_idr ?? itemKredit.cash ?? 0;
+        const incomeValues = buildSeriesValues(item.debet || {});
+        const expenseValues = buildSeriesValues(item.kredit || {});
 
         return {
           month: formatDateLabel(item.date),
           income: {
-            bcaUsd: debetBcaUsd,
-            bcaIdr: debetBcaIdr,
-            cash: debetCash,
-            sales: {
-              bcaUsd: debetBcaUsd,
-              bcaIdr: debetBcaIdr,
-              cash: debetCash,
-            },
-            purchase: {
-              bcaUsd: debetBcaUsd,
-              bcaIdr: debetBcaIdr,
-              cash: debetCash,
-            },
+            ...incomeValues,
+            sales: { ...incomeValues },
+            purchase: { ...incomeValues },
           },
           expense: {
-            bcaUsd: kreditBcaUsd,
-            bcaIdr: kreditBcaIdr,
-            cash: kreditCash,
-            sales: {
-              bcaUsd: kreditBcaUsd,
-              bcaIdr: kreditBcaIdr,
-              cash: kreditCash,
-            },
-            purchase: {
-              bcaUsd: kreditBcaUsd,
-              bcaIdr: kreditBcaIdr,
-              cash: kreditCash,
-            },
+            ...expenseValues,
+            sales: { ...expenseValues },
+            purchase: { ...expenseValues },
           },
         };
       });
@@ -397,57 +428,24 @@ export const dashboardService = {
     const { mutation } = stats;
     const currentMonth = new Date().getMonth() + 1; // Jan=1, Dec=12
 
-    const totalCashDebit = mutation.debet.cash_idr ?? mutation.debet.cash ?? 0;
-    const totalBcaIdrDebit = mutation.debet.bca_idr || 0;
-    const totalBcaUsdDebit = mutation.debet.bca_usd || 0;
-    const totalCashCredit = mutation.kredit.cash_idr ?? mutation.kredit.cash ?? 0;
-    const totalBcaIdrCredit = mutation.kredit.bca_idr || 0;
-    const totalBcaUsdCredit = mutation.kredit.bca_usd || 0;
-
     const series: FinanceSeriesPoint[] = [];
 
     for (let i = 0; i < currentMonth; i++) {
       const progress = (i + 1) / currentMonth;
-
-      const cumulativeCashDebit = totalCashDebit * progress;
-      const cumulativeBcaIdrDebit = totalBcaIdrDebit * progress;
-      const cumulativeBcaUsdDebit = totalBcaUsdDebit * progress;
-
-      const cumulativeCashCredit = totalCashCredit * progress;
-      const cumulativeBcaIdrCredit = totalBcaIdrCredit * progress;
-      const cumulativeBcaUsdCredit = totalBcaUsdCredit * progress;
+      const incomeValues = buildSeriesValues(mutation.debet || {}, progress);
+      const expenseValues = buildSeriesValues(mutation.kredit || {}, progress);
 
       series.push({
         month: months[i],
         income: {
-          bcaUsd: cumulativeBcaUsdDebit,
-          bcaIdr: cumulativeBcaIdrDebit,
-          cash: cumulativeCashDebit,
-          sales: {
-            bcaUsd: cumulativeBcaUsdDebit,
-            cash: cumulativeCashDebit,
-            bcaIdr: cumulativeBcaIdrDebit,
-          },
-          purchase: {
-            cash: cumulativeCashDebit,
-            bcaIdr: cumulativeBcaIdrDebit,
-            bcaUsd: cumulativeBcaUsdDebit,
-          },
+          ...incomeValues,
+          sales: { ...incomeValues },
+          purchase: { ...incomeValues },
         },
         expense: {
-          bcaUsd: cumulativeBcaUsdCredit,
-          bcaIdr: cumulativeBcaIdrCredit,
-          cash: cumulativeCashCredit,
-          sales: {
-            cash: cumulativeCashCredit,
-            bcaIdr: cumulativeBcaIdrCredit,
-            bcaUsd: cumulativeBcaUsdCredit,
-          },
-          purchase: {
-            cash: cumulativeCashCredit,
-            bcaIdr: cumulativeBcaIdrCredit,
-            bcaUsd: cumulativeBcaUsdCredit,
-          },
+          ...expenseValues,
+          sales: { ...expenseValues },
+          purchase: { ...expenseValues },
         },
       });
     }

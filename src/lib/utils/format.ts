@@ -21,19 +21,22 @@ export function formatCurrency(value: number, currency: Currency): string {
     return `${formatNumber(value)} IDR`;
   }
 
-  // USD formatting dengan comma separator
-  return `${value.toLocaleString('en-US')} USD`;
+  return `${value.toLocaleString('en-US')} ${currency}`;
 }
 
 /**
- * Format money with currency symbol leading (Rp / $) for UI display
+ * Format money with currency symbol leading (Rp / $ / SAR) for UI display
  */
 export function formatMoney(value: number, currency: Currency): string {
   if (currency === 'IDR') {
     return `Rp ${formatNumber(value)}`;
   }
 
-  return `$ ${value.toLocaleString('en-US')}`;
+  if (currency === 'USD') {
+    return `$ ${value.toLocaleString('en-US')}`;
+  }
+
+  return `${currency} ${value.toLocaleString('en-US')}`;
 }
 
 /**

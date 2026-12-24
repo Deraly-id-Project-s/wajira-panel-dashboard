@@ -43,6 +43,8 @@ export const useSalesDetail = (id?: string) => {
       };
     },
     enabled: isValidParamId(id) && Boolean(companyId),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5,
   });
 };
@@ -54,6 +56,7 @@ export const useSalesById = (id?: string) => {
     queryKey: companyId ? ['sales-by-id', companyId, id ?? ''] : ['sales-by-id', 'unscoped', id],
     queryFn: () => salesService.getSalesDetail(id as string, companyId ?? undefined),
     enabled: isValidParamId(id) && Boolean(companyId),
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchInterval: false,

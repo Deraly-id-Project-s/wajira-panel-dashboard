@@ -3,7 +3,7 @@
  * Type-safe interfaces untuk semua data structures pada dashboard
  */
 
-export type Currency = 'IDR' | 'USD';
+export type Currency = 'IDR' | 'USD' | 'SAR';
 export type TrendDirection = 'up' | 'down';
 
 /**
@@ -44,6 +44,7 @@ export interface IncomeBreakdownData {
  */
 export interface AccountOverview {
   id: string;
+  code?: string;
   name: string;
   subtitle: string;
   currency: Currency;
@@ -62,6 +63,7 @@ export interface FinanceSeriesValues {
   bcaUsd: number;
   bcaIdr: number;
   cash: number;
+  byCode?: Record<string, number>;
 }
 
 /**
@@ -176,27 +178,32 @@ export interface DashboardStats {
 /**
  * Billing Stats API Response Raw Data
  */
+export interface BillingStatCash {
+  id: number | string;
+  code: string;
+  cash_name: string;
+  currency_type: string;
+  type: 'cash' | 'bank' | string;
+  amount: number;
+}
+
 export interface BillingStatsRaw {
   opening_balance: {
-    debet: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
-    kredit?: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
+    debet: Record<string, number>;
+    kredit?: Record<string, number>;
   };
   mutation: {
-    debet: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
-    kredit: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
+    debet: Record<string, number>;
+    kredit: Record<string, number>;
   };
-  closing_balance?: {
-    cash?: number;
-    cash_idr?: number;
-    bca_idr: number;
-    bca_usd: number;
-  };
+  closing_balance?: Record<string, number>;
+  cashes?: BillingStatCash[];
   percentage?: Array<{
     date: string;
-    debet: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
-    kredit: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
-    debet_percentage?: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
-    kredit_percentage?: { cash?: number; cash_idr?: number; bca_idr: number; bca_usd: number };
+    debet: Record<string, number>;
+    kredit: Record<string, number>;
+    debet_percentage?: Record<string, number>;
+    kredit_percentage?: Record<string, number>;
   }>;
 }
 

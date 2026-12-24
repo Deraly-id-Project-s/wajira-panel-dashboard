@@ -369,6 +369,7 @@ export default function DashboardPage() {
             <div className="lg:col-span-3">
               <FinanceChart
                 data={data?.financeSeries || []}
+                accounts={data?.accounts || []}
                 isLoading={isLoadingDisplay}
                 startDate={activeDateRange.start}
                 endDate={activeDateRange.end}

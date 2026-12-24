@@ -18,6 +18,7 @@ import { useCompany } from '@/contexts/CompanyContext';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useUpdateUnitTransactionDocumentTemplate } from '@/hooks/useUnitTransaction';
 import { isUnitUsdTransaction } from '@/utils/payment-helpers';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 
 export default function EditSalesUnitPage() {
     const router = useRouter();
@@ -119,18 +120,7 @@ export default function EditSalesUnitPage() {
             const basePath = slugValue ? `/dashboard/${slugValue}/transaksi/penjualan-unit` : '/transaksi/penjualan-unit';
             router.push(`${basePath}/${salesId}`);
         } catch (error: any) {
-            const responseData = error?.response?.data;
-            const errorMsg = responseData?.message || error?.message || 'Gagal memperbarui unit.';
-            const validationErrors = responseData?.errors;
-
-            if (validationErrors && typeof validationErrors === 'object') {
-                const firstErrorKey = Object.keys(validationErrors)[0];
-                const firstErrorArray = validationErrors[firstErrorKey];
-                const firstErrorMessage = Array.isArray(firstErrorArray) ? firstErrorArray[0] : firstErrorArray;
-                toast.error(`${errorMsg} - ${firstErrorMessage}`);
-            } else {
-                toast.error(errorMsg);
-            }
+            toast.error(getApiErrorMessage(error));
         }
     };
 
