@@ -70,7 +70,7 @@ const mapStockUnit = (payload: StockUnitApiModel): StockUnit => {
     warehouseSubBlock: payload.warehouse_sub_block,
     customer: payload.customer ?? null,
     supplier: payload.supplier ?? null,
-    isForecast: payload?.is_forecast === true || payload?.is_forecast === 1 || payload?.is_forecast === '1',
+    isForecast: payload?.is_forecast === true || payload?.is_forecast === 1 || payload?.is_forecast === '1' || payload?.is_forecast === 'true',
     isSoldUnit: payload?.is_sold_unit === true || payload?.is_sold_unit === 1 || payload?.is_sold_unit === '1',
   };
 };

@@ -167,7 +167,7 @@ export default function BaseTable<T>({
   onPageChange,
   headerGroups,
   customHeader,
-  bordered = false,
+  bordered = true,
   dense = false,
   striped = false,
   rowClassName,
@@ -722,7 +722,7 @@ export default function BaseTable<T>({
         className={cn(
           dense ? 'px-3 py-2 text-[11px] sm:text-xs' : 'px-2.5 py-2.5 text-[11px] sm:px-4 sm:py-3.5 sm:text-sm',
           'font-semibold text-slate-700 transition-colors print:px-2 print:py-2 print:text-[10px]',
-          (bordered || hasMultiRowHeader) && 'border-r border-slate-200',
+          (bordered || hasMultiRowHeader) && 'border-r border-slate-200/80 last:border-r-0',
           options?.isSubHeader ? 'bg-[#f8f9fa] text-[11px] font-semibold text-slate-600' : headerRowClassName,
           rowSpan > 1 && 'align-middle border-b border-slate-200',
           isStickyLeft &&
@@ -1169,7 +1169,7 @@ export default function BaseTable<T>({
                           className={cn(
                             dense ? 'px-3 py-2 text-[11px] sm:text-xs' : 'px-2.5 py-2.5 text-[11px] sm:px-4 sm:py-3.5 sm:text-sm',
                             'text-slate-700 transition-colors print:px-2 print:py-2 print:text-[10px]',
-                            (bordered || hasMultiRowHeader) && 'border-r border-slate-200',
+                            (bordered || hasMultiRowHeader) && 'border-r border-slate-200/80 last:border-r-0',
                             isStickyLeft && cn(
                               'sticky z-10 border-r border-slate-200',
                               isLastStickyLeft && 'shadow-[4px_0_6px_-4px_rgba(0,0,0,0.05)]'
@@ -1273,7 +1273,7 @@ export function TableSummaryFooterRow({
         <TableCell
           colSpan={labelColSpan}
           className={cn(
-            'px-2.5 py-2.5 text-xs font-semibold text-slate-900 sm:px-4 sm:py-3.5 sm:text-sm',
+            'border-r border-slate-200/80 px-2.5 py-2.5 text-xs font-semibold text-slate-900 sm:px-4 sm:py-3.5 sm:text-sm',
             alignClass,
           )}
         >
@@ -1283,7 +1283,7 @@ export function TableSummaryFooterRow({
           <TableCell
             key={cell.key}
             className={cn(
-              'px-2.5 py-2.5 text-xs font-bold whitespace-nowrap sm:px-4 sm:py-3.5 sm:text-sm',
+              'border-r border-slate-200/80 last:border-r-0 px-2.5 py-2.5 text-xs font-bold whitespace-nowrap sm:px-4 sm:py-3.5 sm:text-sm',
               alignClass,
               cell.value ? (cell.colorClass ?? 'text-slate-900') : 'text-slate-400',
               cell.className,

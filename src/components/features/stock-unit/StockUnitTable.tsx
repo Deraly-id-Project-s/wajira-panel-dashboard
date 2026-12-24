@@ -146,7 +146,25 @@ export default function StockUnitTable({
       sortable: true,
       alignment: 'left',
       tooltip: 'Status ketersediaan unit fisik di gudang',
-      cell: (item) => item?.inStock ? <Badge variant="outline" className={cn('capitalize', 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold')}>Tersedia</Badge> : <Badge variant="outline" className={cn('capitalize', 'border-rose-200 bg-rose-50 text-rose-700 font-semibold')}>Tidak Tersedia {item?.isSoldUnit && '/ Terjual'}</Badge>
+      cell: (item) => {
+        if (item?.isForecast) {
+          return (
+            <Badge variant="outline" className={cn('capitalize', statusConfig.draft.className)}>
+              Draft
+            </Badge>
+          );
+        }
+
+        return item?.inStock ? (
+          <Badge variant="outline" className={cn('capitalize', 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold')}>
+            Tersedia
+          </Badge>
+        ) : (
+          <Badge variant="outline" className={cn('capitalize', 'border-rose-200 bg-rose-50 text-rose-700 font-semibold')}>
+            Tidak Tersedia {item?.isSoldUnit && '/ Terjual'}
+          </Badge>
+        );
+      },
     },
     {
       header: 'Kondisi Stok',
