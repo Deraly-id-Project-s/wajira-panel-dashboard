@@ -241,6 +241,7 @@ export default function GeneralJournalFormPage({ mode }: Props) {
         />
 
         <GeneralJournalForm
+          mode={mode}
           form={form}
           onSubmit={handleSubmit}
           companies={companyQuery.data ?? []}

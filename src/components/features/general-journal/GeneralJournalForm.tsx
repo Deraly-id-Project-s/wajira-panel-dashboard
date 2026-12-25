@@ -30,6 +30,7 @@ import { useAccounts } from '@/hooks/useAccount';
 import { cn } from '@/lib/utils';
 
 interface Props {
+  mode?: 'create' | 'edit';
   form: UseFormReturn<GeneralJournalFormValues, any, any>;
   onSubmit: (data: GeneralJournalFormValues) => void | Promise<void>;
   companies?: Company[];
@@ -44,6 +45,7 @@ interface Props {
 }
 
 export default function GeneralJournalForm({
+  mode = 'create',
   form,
   onSubmit,
   isBusy = false,
@@ -120,7 +122,7 @@ export default function GeneralJournalForm({
   // Jurnal seimbang jika kedua sisi > 0 dan selisih < 0.01
   const isBalanced = totalDebit > 0 && totalCredit > 0 && Math.abs(totalDebit - totalCredit) < 0.01;
 
-  // Cek apakah seluruh baris pembayaran sudah terisi lengkap dan seimbang
+  // Cek apakah seluruh baris pembayaran sudah terisi lengkap (tidak wajib seimbang untuk tandai lunas)
   const isPaymentDataValid = useMemo(() => {
     if (!watchedPayments || watchedPayments.length === 0) return false;
     for (const p of watchedPayments) {
@@ -131,8 +133,8 @@ export default function GeneralJournalForm({
       if (deb <= 0 && cred <= 0) return false;
       if (deb > 0 && cred > 0) return false;
     }
-    return isBalanced;
-  }, [watchedPayments, isBalanced]);
+    return true;
+  }, [watchedPayments]);
 
   // Salin baris data (copy nominal dan catatan saja)
   const handleCopyRow = (index: number) => {
@@ -167,7 +169,7 @@ export default function GeneralJournalForm({
   };
 
   // Validasi mendalam sebelum pengiriman form
-  const validateBeforeSubmit = (values: GeneralJournalFormValues, isMarkPaidAction: boolean): boolean => {
+  const validateBeforeSubmit = (values: GeneralJournalFormValues): boolean => {
     if (!values.note || !values.note.trim()) {
       toast.error('Keterangan jurnal wajib diisi');
       return false;
@@ -178,18 +180,12 @@ export default function GeneralJournalForm({
       return false;
     }
 
-    let calculatedDebit = 0;
-    let calculatedCredit = 0;
-
     for (let i = 0; i < values.payments.length; i++) {
       const row = values.payments[i];
       const rowNum = i + 1;
       const accId = Number(row.account_id);
       const deb = Number(row.debit || 0);
       const cred = Number(row.credit || 0);
-
-      calculatedDebit += deb;
-      calculatedCredit += cred;
 
       if (!accId || accId <= 0) {
         toast.error(`Akun belum dipilih pada baris ke-${rowNum}`);
@@ -205,21 +201,13 @@ export default function GeneralJournalForm({
       }
     }
 
-    if (isMarkPaidAction) {
-      const balanced = calculatedDebit > 0 && calculatedCredit > 0 && Math.abs(calculatedDebit - calculatedCredit) < 0.01;
-      if (!balanced) {
-        toast.error('Total debit dan kredit harus seimbang dan lebih dari 0 untuk menandai jurnal sebagai lunas.');
-        return false;
-      }
-    }
-
     return true;
   };
 
   // Handler Submit Biasa (Draft: is_paid = false)
   const handleSaveDraft = () => {
     const currentValues = form.getValues();
-    if (!validateBeforeSubmit(currentValues, false)) return;
+    if (!validateBeforeSubmit(currentValues)) return;
     form.setValue('is_paid', false);
     form.handleSubmit(onSubmit)();
   };
@@ -227,7 +215,7 @@ export default function GeneralJournalForm({
   // Handler Submit Tandai Lunas (is_paid = true)
   const handleMarkPaid = () => {
     const currentValues = form.getValues();
-    if (!validateBeforeSubmit(currentValues, true)) return;
+    if (!validateBeforeSubmit(currentValues)) return;
     form.setValue('is_paid', true);
     form.handleSubmit(onSubmit)();
   };
@@ -335,7 +323,7 @@ export default function GeneralJournalForm({
       {/* Section 2: Rincian Pembayaran Jurnal */}
       <CollapsibleBox
         title="Rincian Pembayaran Jurnal"
-        description="Entri pembayaran debit dan kredit jurnal umum (total debit dan kredit harus seimbang untuk menandai lunas)."
+        description="Entri pembayaran debit dan kredit jurnal umum."
         icon={CreditCard}
         defaultExpanded={true}
       >
@@ -626,37 +614,37 @@ export default function GeneralJournalForm({
           )}
         </Button>
 
-        {/* Tombol Tandai Lunas (Posting Lunas: is_paid = true) */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-block">
-                <Button
-                  type="button"
-                  onClick={handleMarkPaid}
-                  disabled={isBusy || !isPaymentDataValid}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  {isBusy ? (
-                    <LoadingState variant="inline" text="Menandai Lunas..." iconClassName="text-white" />
-                  ) : (
-                    <>
-                      <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                      Tandai Lunas
-                    </>
-                  )}
-                </Button>
-              </span>
-            </TooltipTrigger>
-            {!isPaymentDataValid && (
-              <TooltipContent side="top" className="text-xs max-w-xs text-center">
-                {!isBalanced
-                  ? 'Total debit dan kredit harus seimbang (balance) dan lebih dari 0.'
-                  : 'Lengkapi seluruh data akun dan nominal pada rincian pembayaran.'}
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </TooltipProvider>
+        {/* Tombol Tandai Lunas (Hanya pada mode edit, tidak wajib seimbang) */}
+        {mode !== 'create' && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-block">
+                  <Button
+                    type="button"
+                    onClick={handleMarkPaid}
+                    disabled={isBusy || !isPaymentDataValid}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  >
+                    {isBusy ? (
+                      <LoadingState variant="inline" text="Menandai Lunas..." iconClassName="text-white" />
+                    ) : (
+                      <>
+                        <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                        Tandai Lunas
+                      </>
+                    )}
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              {!isPaymentDataValid && (
+                <TooltipContent side="top" className="text-xs max-w-xs text-center">
+                  Lengkapi seluruh data akun dan nominal pada rincian pembayaran.
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
+        )}
       </div>
     </div>
   );

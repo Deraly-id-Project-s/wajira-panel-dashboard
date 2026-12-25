@@ -2,23 +2,31 @@ import { useMemo, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import {
-  CheckCircle2,
   AlertCircle,
+  Building2,
+  Calculator,
+  CalendarDays,
+  CheckCircle2,
+  Coins,
+  ExternalLink,
+  FileText,
+  Paperclip,
   Pencil,
   Plus,
+  WalletCards,
 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { CollapsibleBox } from '@/components/ui/collapsible-box';
+import { CopyBox } from '@/components/ui/copy-box';
 import { ImagePreview } from '@/components/ui/image-preview';
 import { LoadingState } from '@/components/ui/loading-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
-import GeneralJournalDetailCards from '@/components/features/general-journal/GeneralJournalDetailCards';
 import GeneralJournalEntriesTable from '@/components/features/general-journal/GeneralJournalEntriesTable';
-import BillingPaymentForm from '@/components/features/general-journal/BillingPaymentForm';
 import BillingPaymentCreateDialog from '@/components/features/general-journal/BillingPaymentCreateDialog';
 import BillingPaymentEditDialog from '@/components/features/general-journal/BillingPaymentEditDialog';
 import BillingPaymentDeleteDialog from '@/components/features/general-journal/BillingPaymentDeleteDialog';
@@ -26,10 +34,7 @@ import ToggleGeneralJournalPostingDialog from '@/components/features/general-jou
 import { useGeneralJournalDetail } from '@/hooks/useGeneralJournal';
 import { useAccounts } from '@/hooks/useAccount';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
-import type {
-  GeneralJournalBillingCash,
-  GeneralJournalBillingPayment,
-} from '@/@types/general-journal.types';
+import type { GeneralJournalBillingPayment } from '@/@types/general-journal.types';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -42,6 +47,23 @@ const buildProofUrl = (path?: string | null) => {
 
   const base = process.env.NEXT_PUBLIC_API_URL ?? 'https://wajirabackend.hawk-dev.com';
   return `${base.replace(/\/$/, '')}/storage/${path.replace(/^\/+/, '')}`;
+};
+
+const formatDate = (value?: string) => {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+const isImageFile = (path?: string | null) => {
+  if (!path) return false;
+  const clean = path.split('?')[0]?.toLowerCase() ?? '';
+  return /\.(jpe?g|png|webp|gif|bmp|svg)$/i.test(clean);
 };
 
 export default function GeneralJournalDetailView({ journalId }: Props) {
@@ -73,7 +95,9 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
   const journal = detailQuery.data;
   const isPaid = Boolean(journal?.is_paid);
   const isUsd = Boolean(journal?.is_usd_transaction);
+  const currency = isUsd ? 'usd' : 'idr';
   const proofUrl = buildProofUrl(journal?.payment_proof);
+  const isProofImage = isImageFile(journal?.payment_proof) || isImageFile(proofUrl);
 
   // Accounts Query for Payments
   const accountQuery = useAccounts({
@@ -88,14 +112,6 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
   // Aggregate direct payments (with legacy billings fallback)
   const billings = useMemo(() => journal?.billings ?? [], [journal?.billings]);
   const primaryBilling = billings[0];
-
-  const allCashes = useMemo(() => {
-    const list: GeneralJournalBillingCash[] = [];
-    billings.forEach((b) => {
-      if (b.cashes) list.push(...b.cashes);
-    });
-    return list;
-  }, [billings]);
 
   const allPayments = useMemo(() => {
     if (Array.isArray(journal?.payments) && journal.payments.length > 0) {
@@ -127,7 +143,6 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
 
   const totalDebit = paidDebit;
   const totalCredit = paidCredit;
-  const hasBillings = allPayments.length > 0 || billings.length > 0;
   const isJournalCredit = totalCredit > 0 && totalDebit === 0;
 
   const remainingDebit = Math.max(0, totalCredit - paidDebit);
@@ -142,24 +157,17 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
     return totalDebit > 0 && totalCredit > 0 && Math.abs(totalDebit - totalCredit) < 0.01;
   }, [journal?.is_balanced, totalDebit, totalCredit]);
 
-  // Syarat Tandai Lunas: payments tidak kosong & seimbang
-  const isPrimarySettled = isBalanced;
-  const canMarkPaid = canEdit && !isPaid && allPayments.length > 0 && isBalanced;
-
+  // Tandai Lunas dibuka tanpa mengharuskan jurnal seimbang terlebih dahulu
+  const canMarkPaid = canEdit && !isPaid && allPayments.length > 0;
   const totalAmount = Math.max(totalDebit, totalCredit);
+  const balanceDifference = Math.abs(totalDebit - totalCredit);
 
   const markPaidDisabledReason = useMemo(() => {
     if (!canEdit) return 'Anda tidak memiliki hak akses untuk mengubah status jurnal.';
     if (isPaid) return 'Jurnal ini sudah ditandai lunas.';
-    if (!hasBillings) return 'Jurnal tidak dapat ditandai lunas tanpa item billing.';
-    if (!isPrimarySettled) {
-      const neededSide = isJournalCredit ? 'kredit' : 'debet';
-      const neededAmount = isJournalCredit ? totalCredit : totalDebit;
-      const neededRemaining = isJournalCredit ? remainingCredit : remainingDebit;
-      return `Pembayaran ${neededSide} sebesar ${currenciesFormat(isUsd ? 'usd' : 'idr', neededAmount)} wajib dilunasi terlebih dahulu (Sisa ${neededSide}: ${currenciesFormat(isUsd ? 'usd' : 'idr', neededRemaining)}).`;
-    }
+    if (allPayments.length === 0) return 'Jurnal tidak dapat ditandai lunas tanpa rincian item jurnal.';
     return '';
-  }, [canEdit, hasBillings, isPrimarySettled, isPaid, isJournalCredit, totalCredit, totalDebit, remainingCredit, remainingDebit, isUsd]);
+  }, [canEdit, isPaid, allPayments.length]);
 
   const backToList = () => void router.push(basePath);
 
@@ -207,8 +215,7 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
         <title>Detail Jurnal Umum {journal.code} - Wajira Dashboard</title>
       </Head>
 
-      <div className="space-y-6">
-        {/* PageHeader per file-instruction.md standard */}
+      <div className="space-y-8">
         <PageHeader
           breadcrumbs={[
             { label: 'Jurnal Umum', onClick: backToList },
@@ -218,58 +225,31 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
           subtitle={
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-slate-800">{journal.code}</span>
-
-              {/* Status Lunas / Posting Badge */}
               <Badge
                 variant="outline"
                 className={cn(
-                  'rounded-full px-2.5 py-0.5 font-semibold text-xs',
+                  'rounded-full px-2.5 py-0.5 text-xs font-semibold',
                   isPaid
-                    ? isBalanced
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : 'border-amber-200 bg-amber-50 text-amber-700'
-                    : isPrimarySettled
-                      ? 'border-blue-200 bg-blue-50 text-blue-700'
-                      : 'border-slate-200 bg-slate-100 text-slate-700',
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : 'border-slate-200 bg-slate-100 text-slate-700',
                 )}
               >
                 {isPaid ? <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> : null}
-                {isPaid
-                  ? isBalanced
-                    ? 'Lunas & Seimbang'
-                    : 'Lunas (Belum Seimbang)'
-                  : isPrimarySettled
-                    ? `${isJournalCredit ? 'Kredit' : 'Debet'} Lunas (Siap Posting)`
-                    : 'Draft (Belum Lunas)'}
+                {isPaid ? 'Lunas' : 'Draft (Belum Lunas)'}
               </Badge>
-
-              {/* Tipe Jurnal Badge */}
               <Badge
                 variant="outline"
                 className={cn(
-                  'rounded-full px-2.5 py-0.5 font-semibold text-xs',
-                  isJournalCredit
-                    ? 'border-rose-200 bg-rose-50 text-rose-700'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-700',
-                )}
-              >
-                Tipe: {isJournalCredit ? 'Kredit' : 'Debet'}
-              </Badge>
-
-              {/* Status Keseimbangan (Balanced) Badge */}
-              <Badge
-                variant="outline"
-                className={cn(
-                  'rounded-full px-2.5 py-0.5 font-semibold text-xs',
+                  'rounded-full px-2.5 py-0.5 text-xs font-semibold',
                   isBalanced
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                    : 'border-rose-200 bg-rose-50 text-rose-700',
+                    : 'border-amber-200 bg-amber-50 text-amber-700',
                 )}
               >
                 {isBalanced ? (
                   <>
                     <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                    Seimbang (Balanced)
+                    Seimbang
                   </>
                 ) : (
                   <>
@@ -278,25 +258,11 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
                   </>
                 )}
               </Badge>
-
-              {/* Mata Uang Badge */}
-              <Badge
-                variant="outline"
-                className={cn(
-                  'rounded-full px-2.5 py-0.5 font-semibold text-xs',
-                  isUsd
-                    ? 'border-blue-200 bg-blue-50 text-blue-700'
-                    : 'border-slate-200 bg-slate-100 text-slate-700',
-                )}
-              >
-                {isUsd ? 'Transaksi USD ($)' : 'Transaksi IDR (Rp)'}
-              </Badge>
             </div>
           }
           onBack={backToList}
           actions={
             <>
-              {/* Tombol Edit Jurnal (hanya sebelum diposting) */}
               {!isPaid && canEdit ? (
                 <Button
                   type="button"
@@ -309,7 +275,6 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
                 </Button>
               ) : null}
 
-              {/* Tombol Cepat: Bayar Sisi Wajib / Seimbang */}
               {canEdit && !isPaid && primaryBilling?.id && (
                 isJournalCredit ? (
                   <>
@@ -317,22 +282,21 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
                       <Button
                         type="button"
                         onClick={() => handleOpenAddPayment('credit')}
-                        className="h-9 gap-1.5 bg-rose-600 hover:bg-rose-700 text-white"
+                        className="h-9 gap-1.5 bg-rose-600 text-white hover:bg-rose-700"
                       >
                         <Plus className="h-4 w-4" />
-                        Bayar Kredit (Wajib)
+                        Bayar Kredit
                       </Button>
                     ) : null}
-
-                    {!(isPaid && isBalanced) && !isDebitSettled ? (
+                    {!isDebitSettled ? (
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => handleOpenAddPayment('debit')}
-                        className="h-9 gap-1.5 border-emerald-300 text-emerald-700 hover:bg-emerald-50 bg-white"
+                        className="h-9 gap-1.5 border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50"
                       >
                         <Plus className="h-4 w-4" />
-                        Bayar Debet (Seimbang)
+                        Bayar Debet
                       </Button>
                     ) : null}
                   </>
@@ -342,35 +306,33 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
                       <Button
                         type="button"
                         onClick={() => handleOpenAddPayment('debit')}
-                        className="h-9 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                        className="h-9 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
                       >
                         <Plus className="h-4 w-4" />
-                        Bayar Debet (Wajib)
+                        Bayar Debet
                       </Button>
                     ) : null}
-
-                    {!(isPaid && isBalanced) && !isCreditSettled ? (
+                    {!isCreditSettled ? (
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => handleOpenAddPayment('credit')}
-                        className="h-9 gap-1.5 border-rose-300 text-rose-700 hover:bg-rose-50 bg-white"
+                        className="h-9 gap-1.5 border-rose-300 bg-white text-rose-700 hover:bg-rose-50"
                       >
                         <Plus className="h-4 w-4" />
-                        Bayar Kredit (Seimbang)
+                        Bayar Kredit
                       </Button>
                     ) : null}
                   </>
                 )
               )}
 
-              {/* Tombol Tandai Lunas / Batal Tandai Lunas */}
               {canEdit ? (
                 isPaid ? (
                   <Button
                     type="button"
                     variant="outline"
-                    className="border-slate-300 text-slate-700 hover:bg-slate-50 h-9"
+                    className="h-9 border-slate-300 text-slate-700 hover:bg-slate-50"
                     onClick={() => {
                       setTargetStatus(false);
                       setIsToggleOpen(true);
@@ -381,7 +343,6 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
                 ) : (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      {/* PENTING: Bungkus span jika Button berpotensi disabled per file-instruction.md */}
                       <span className="inline-block">
                         <Button
                           type="button"
@@ -401,8 +362,8 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
                     <TooltipContent side="bottom" className="max-w-xs text-center text-xs">
                       {canMarkPaid
                         ? isBalanced
-                          ? 'Menandai jurnal sebagai lunas dan seimbang akan membukukan transaksi secara resmi ke Laporan Keuangan.'
-                          : 'Menandai jurnal sebagai lunas. Sisi kredit belum seimbang, namun Anda masih dapat melunasi kredit setelah ini.'
+                          ? 'Menandai jurnal sebagai lunas dan seimbang akan membukukan transaksi ke Laporan Keuangan.'
+                          : 'Jurnal dapat ditandai lunas meskipun belum seimbang.'
                         : markPaidDisabledReason}
                     </TooltipContent>
                   </Tooltip>
@@ -412,57 +373,173 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
           }
         />
 
-        {/* Section 1: Detail Overview Cards (Informasi & Informasi Nominal Jurnal) */}
-        <GeneralJournalDetailCards
-          journal={journal}
-          cashes={primaryBilling?.cashes ?? allCashes}
-          isPaid={isPaid}
-          isBalanced={isBalanced}
-          isUsd={isUsd}
-          totalDebit={totalDebit}
-          totalCredit={totalCredit}
-          paidDebit={paidDebit}
-          paidCredit={paidCredit}
-          remainingDebit={remainingDebit}
-          remainingCredit={remainingCredit}
-          isDebitSettled={isDebitSettled}
-          isCreditSettled={isCreditSettled}
-          cashesCount={allCashes.length}
-          paymentsCount={allPayments.length}
-          proofUrl={proofUrl}
-          onPreviewProof={(url) => setPreviewUrl(url)}
-        />
+        {/* Section 1: Informasi Jurnal Umum */}
+        <CollapsibleBox
+          title="Informasi Jurnal Umum"
+          description="Detail kode jurnal, tanggal transaksi, perusahaan, dan lampiran dokumen."
+          icon={FileText}
+          defaultExpanded
+        >
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-500">Kode Jurnal</p>
+              <div className="flex h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3">
+                <CopyBox text={journal.code || '-'} />
+              </div>
+            </div>
 
-        {/* Section 2: Tabel Pembayaran Jurnal Umum */}
-        <GeneralJournalEntriesTable
-          journal={journal}
-          payments={allPayments}
-          billingId={journal.id}
-          accounts={accountOptions}
-          isAccountsLoading={accountQuery.isLoading}
-          isPaid={isPaid}
-          canEdit={canEdit}
-          isUsd={isUsd}
-          totalDebit={totalDebit}
-          totalCredit={totalCredit}
-          paidDebit={paidDebit}
-          paidCredit={paidCredit}
-          remainingDebit={remainingDebit}
-          remainingCredit={remainingCredit}
-          isDebitSettled={isDebitSettled}
-          isCreditSettled={isCreditSettled}
-          onAddPayment={(type) => handleOpenAddPayment(type || (isDebitSettled ? 'credit' : 'debit'))}
-          onEditPayment={(payment) => {
-            setSelectedPayment(payment);
-            setIsPaymentEditOpen(true);
-          }}
-          onDeletePayment={(payment) => {
-            setSelectedPayment(payment);
-            setIsPaymentDeleteOpen(true);
-          }}
-        />
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-500">Tanggal Transaksi</p>
+              <div className="flex h-11 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">
+                <CalendarDays className="h-4 w-4 text-slate-400" />
+                <span>{formatDate(journal.date)}</span>
+              </div>
+            </div>
 
-        {/* Dialog Tambah Pembayaran Dual (Debet / Kredit) */}
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-500">Perusahaan / Tenant</p>
+              <div className="flex h-11 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">
+                <Building2 className="h-4 w-4 text-slate-400" />
+                <span className="truncate">{journal.company?.name || 'Wajira'}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-500">Mata Uang Transaksi</p>
+              <div className="flex h-11 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">
+                <Coins className="h-4 w-4 text-slate-400" />
+                <span>{isUsd ? 'USD - Dollar Amerika' : 'IDR - Rupiah Indonesia'}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <p className="text-xs font-medium text-slate-500">Keterangan Transaksi</p>
+              <div className="min-h-[76px] rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 whitespace-pre-wrap">
+                {journal.note || <span className="italic text-slate-400">Tidak ada catatan transaksi</span>}
+              </div>
+            </div>
+
+            {proofUrl ? (
+              <div className="space-y-1.5 md:col-span-2">
+                <p className="text-xs font-medium text-slate-500">Bukti Lampiran</p>
+                <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5">
+                  <Paperclip className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs text-slate-600 truncate max-w-md">{journal.payment_proof}</span>
+                  {isProofImage ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs"
+                      onClick={() => setPreviewUrl(proofUrl)}
+                    >
+                      Lihat Bukti
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs"
+                      asChild
+                    >
+                      <a href={proofUrl} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                        Buka Dokumen
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </CollapsibleBox>
+
+        {/* Section 2: Ringkasan Nominal & Keseimbangan */}
+        <CollapsibleBox
+          title="Ringkasan Nominal & Keseimbangan"
+          description="Ringkasan total debit, total kredit, selisih, dan status keseimbangan jurnal."
+          icon={Calculator}
+          defaultExpanded
+        >
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-500">Total Debet</p>
+              <div className="flex h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-emerald-700">
+                {currenciesFormat(currency, totalDebit)}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-500">Total Kredit</p>
+              <div className="flex h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-rose-700">
+                {currenciesFormat(currency, totalCredit)}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-500">Selisih Neraca</p>
+              <div className="flex h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-700">
+                {currenciesFormat(currency, balanceDifference)}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-500">Status Keseimbangan</p>
+              <div className="flex h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3">
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'font-semibold',
+                    isBalanced
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-amber-200 bg-amber-50 text-amber-700',
+                  )}
+                >
+                  {isBalanced ? 'Seimbang (Balanced)' : 'Belum Seimbang'}
+                </Badge>
+              </div>
+            </div>
+          </div>
+        </CollapsibleBox>
+
+        {/* Section 3: Rincian Item Jurnal Umum */}
+        <CollapsibleBox
+          title="Rincian Item Jurnal Umum"
+          description="Daftar akun COA dan nominal debit/kredit pada jurnal umum ini."
+          icon={WalletCards}
+          defaultExpanded
+        >
+          <GeneralJournalEntriesTable
+            journal={journal}
+            payments={allPayments}
+            billingId={journal.id}
+            accounts={accountOptions}
+            isAccountsLoading={accountQuery.isLoading}
+            isPaid={isPaid}
+            canEdit={canEdit}
+            isUsd={isUsd}
+            totalDebit={totalDebit}
+            totalCredit={totalCredit}
+            paidDebit={paidDebit}
+            paidCredit={paidCredit}
+            remainingDebit={remainingDebit}
+            remainingCredit={remainingCredit}
+            isDebitSettled={isDebitSettled}
+            isCreditSettled={isCreditSettled}
+            onAddPayment={(type) => handleOpenAddPayment(type || (isDebitSettled ? 'credit' : 'debit'))}
+            onEditPayment={(payment) => {
+              setSelectedPayment(payment);
+              setIsPaymentEditOpen(true);
+            }}
+            onDeletePayment={(payment) => {
+              setSelectedPayment(payment);
+              setIsPaymentDeleteOpen(true);
+            }}
+          />
+        </CollapsibleBox>
+
+        {/* Dialogs */}
         <BillingPaymentCreateDialog
           open={isAddPaymentOpen}
           onOpenChange={setIsAddPaymentOpen}
@@ -480,7 +557,6 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
           isUsd={isUsd}
         />
 
-        {/* Dialog Edit Pembayaran Dual */}
         <BillingPaymentEditDialog
           open={isPaymentEditOpen}
           onOpenChange={setIsPaymentEditOpen}
@@ -494,7 +570,6 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
           isUsd={isUsd}
         />
 
-        {/* Dialog Hapus Pembayaran Dual */}
         <BillingPaymentDeleteDialog
           open={isPaymentDeleteOpen}
           onOpenChange={setIsPaymentDeleteOpen}
@@ -504,7 +579,6 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
           isUsd={isUsd}
         />
 
-        {/* Dialog Posting Status */}
         <ToggleGeneralJournalPostingDialog
           open={isToggleOpen}
           onOpenChange={setIsToggleOpen}
@@ -512,7 +586,6 @@ export default function GeneralJournalDetailView({ journalId }: Props) {
           targetStatus={targetStatus}
         />
 
-        {/* Preview Bukti Gambar */}
         <ImagePreview
           open={previewUrl !== null}
           onClose={() => setPreviewUrl(null)}

@@ -62,7 +62,7 @@ export default function ToggleGeneralJournalPostingDialog({
                 </>
               ) : (
                 <>
-                  Jurnal <strong>{data?.code}</strong> akan ditandai lunas karena pembayaran debet telah terpenuhi. Sisi kredit belum seimbang, namun Anda tetap dapat menambahkan atau melunasi pembayaran kredit setelah status lunas ini aktif.
+                  Jurnal <strong>{data?.code}</strong> belum seimbang, namun tetap dapat ditandai lunas. Anda tetap dapat menambahkan atau melunasi item pembayaran setelah status lunas ini aktif.
                 </>
               )
             ) : (

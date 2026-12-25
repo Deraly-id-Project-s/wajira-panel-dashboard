@@ -62,12 +62,11 @@ export function FinanceAssetTable({
                             {slug && searchTarget ? (
                                 <ReferenceLink
                                     href={`/dashboard/${slug}/master/asset?search=${encodeURIComponent(searchTarget)}`}
-                                    className="font-semibold"
                                 >
                                     {assetName}
                                 </ReferenceLink>
                             ) : (
-                                <span className="font-semibold text-slate-900">{assetName}</span>
+                                <span className="text-slate-900">{assetName}</span>
                             )}
                             {assetCode && <span className="text-xs text-slate-400">{assetCode}</span>}
                         </div>

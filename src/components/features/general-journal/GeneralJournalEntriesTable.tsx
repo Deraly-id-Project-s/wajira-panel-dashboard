@@ -72,6 +72,7 @@ export default function GeneralJournalEntriesTable({
   payments,
   accounts = [],
   isAccountsLoading = false,
+  isPaid = false,
   canEdit,
   onDeletePayment,
 }: Props) {
@@ -105,7 +106,7 @@ export default function GeneralJournalEntriesTable({
   const [rows, setRows] = useState<EntryTableRow[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
-  const disabled = !canEdit;
+  const disabled = !canEdit || isPaid;
 
   useEffect(() => {
     const savedRows: EntryTableRow[] = payments.map((p) => {
@@ -484,23 +485,25 @@ export default function GeneralJournalEntriesTable({
           Tambah Jurnal
         </Button>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-          <Button
-            type="button"
-            onClick={() => void handleSaveAll()}
-            disabled={disabled || isSaving || rows.length === 0}
-            className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white text-xs"
-          >
-            {isSaving ? (
-              <LoadingState variant="inline" text="Menyimpan..." iconClassName="text-white" />
-            ) : (
-              <>
-                <Check className="mr-1.5 h-4 w-4" />
-                Simpan Jurnal
-              </>
-            )}
-          </Button>
-        </div>
+        {!isPaid && (
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+            <Button
+              type="button"
+              onClick={() => void handleSaveAll()}
+              disabled={disabled || isSaving || rows.length === 0}
+              className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white text-xs"
+            >
+              {isSaving ? (
+                <LoadingState variant="inline" text="Menyimpan..." iconClassName="text-white" />
+              ) : (
+                <>
+                  <Check className="mr-1.5 h-4 w-4" />
+                  Simpan Jurnal
+                </>
+              )}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

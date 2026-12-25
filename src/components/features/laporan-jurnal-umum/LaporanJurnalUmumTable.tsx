@@ -119,55 +119,6 @@ export function LaporanJurnalUmumTable({
         ),
       },
       {
-        header: 'Akun / Posisi',
-        accessorKey: 'payments',
-        sortable: false,
-        alignment: 'left',
-        cell: (item) => {
-          if (item.payments && item.payments.length > 0) {
-            return (
-              <div className="flex flex-col gap-1">
-                {item.payments.slice(0, 3).map((p, idx) => {
-                  const isDeb = String(p.type).toLowerCase() === 'debit' || String(p.type).toLowerCase() === 'debet';
-                  return (
-                    <div key={p.id ?? idx} className="flex items-center gap-1.5 text-xs">
-                      <span
-                        className={cn(
-                          'inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
-                          isDeb ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
-                        )}
-                      >
-                        {isDeb ? 'D' : 'K'}
-                      </span>
-                      <span className="truncate max-w-[180px] text-slate-700">
-                        {p.account ? `${p.account.code} - ${p.account.name}` : `#${p.account_id}`}
-                      </span>
-                    </div>
-                  );
-                })}
-                {item.payments.length > 3 && (
-                  <span className="text-[10px] text-slate-400">+{item.payments.length - 3} akun lainnya</span>
-                )}
-              </div>
-            );
-          }
-          const isDebet = item.type === 'debet' || item.type === 'debit';
-          return (
-            <Badge
-              variant="outline"
-              className={cn(
-                'rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase',
-                isDebet
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-rose-200 bg-rose-50 text-rose-700',
-              )}
-            >
-              {isDebet ? 'Debet' : 'Kredit'}
-            </Badge>
-          );
-        },
-      },
-      {
         header: 'Debit (IDR)',
         accessorKey: 'debit',
         sortable: true,
@@ -195,13 +146,13 @@ export function LaporanJurnalUmumTable({
 
   const footer = (
     <TableRow className="group border-t border-slate-200 bg-slate-50/70 hover:bg-slate-50/70">
-      <TableCell colSpan={5} className="px-4 py-4 text-right text-sm font-semibold text-slate-900">
+      <TableCell colSpan={4} className="px-4 py-4 text-right text-sm font-semibold text-slate-900">
         Grand Total
       </TableCell>
-      <TableCell className="px-4 py-4 text-right text-sm font-bold text-slate-900 tabular-nums">
+      <TableCell className="px-4 py-4 text-left text-sm font-bold text-slate-900 tabular-nums">
         {currenciesFormat('idr', totals.debit)}
       </TableCell>
-      <TableCell className="px-4 py-4 text-right text-sm font-bold text-slate-900 tabular-nums">
+      <TableCell className="px-4 py-4 text-left text-sm font-bold text-slate-900 tabular-nums">
         {currenciesFormat('idr', totals.credit)}
       </TableCell>
     </TableRow>
