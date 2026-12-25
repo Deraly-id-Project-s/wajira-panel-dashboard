@@ -6,7 +6,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { FinanceAssetEditForm } from '@/components/features/finance/asset/FinanceAssetEditForm';
 import { useFinanceAssetDetail, useUpdateFinanceAsset } from '@/hooks/useFinanceAsset';
 import { toast } from 'sonner';
-import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingState } from '@/components/ui/loading-state';
+import type { FinanceAssetPayload } from '@/@types/finance-asset.types';
 
 export default function FinanceAssetEditPage() {
     const router = useRouter();
@@ -15,20 +16,16 @@ export default function FinanceAssetEditPage() {
     const { data: asset, isLoading, error } = useFinanceAssetDetail(id as string);
     const updateMutation = useUpdateFinanceAsset();
 
-    const handleSave = async (data: any) => {
-        try {
-            await updateMutation.mutateAsync({
-                id: id as string,
-                data: {
-                    ...data,
-                    description: data.description || `Penyusutan data asset ${id}`
-                }
-            });
-            toast.success('Data aset berhasil diperbarui');
-            router.push(`/dashboard/${slug}/finance/asset`);
-        } catch (error: any) {
-            toast.error(error.message || 'Gagal memperbarui data aset');
-        }
+    const handleSave = async (data: Partial<FinanceAssetPayload>) => {
+        await updateMutation.mutateAsync({
+            id: id as string,
+            data: {
+                ...data,
+                description: data.description || `Penyusutan data asset ${id}`
+            }
+        });
+        toast.success('Data aset berhasil diperbarui');
+        router.push(`/dashboard/${slug}/finance/asset`);
     };
 
     const handleCancel = () => {
@@ -62,13 +59,7 @@ export default function FinanceAssetEditPage() {
                 />
 
                 {isLoading || !asset ? (
-                    <div className="space-y-6">
-                        <Skeleton className="h-[400px] w-full rounded-md" />
-                        <div className="flex justify-center gap-4">
-                            <Skeleton className="h-10 w-32 rounded-md" />
-                            <Skeleton className="h-10 w-32 rounded-md" />
-                        </div>
-                    </div>
+                    <LoadingState variant="page" />
                 ) : (
                     <FinanceAssetEditForm
                         initialData={asset}

@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
-import { Download, MoreVertical, Plus } from 'lucide-react';
+import { useRouter } from 'next/router';
+import { Download, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { FinanceAsset } from '@/@types/finance-asset.types';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { CopyBox } from '@/components/ui/copy-box';
+import { ReferenceLink } from '@/components/ui/reference-link';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { Badge } from '@/components/ui/badge';
 
@@ -19,10 +21,8 @@ interface FinanceAssetTableProps {
     onPerPageChange?: (perPage: number) => void;
     onExport?: () => void;
     isExporting?: boolean;
-    onAdd?: () => void;
     onEdit: (asset: FinanceAsset) => void;
     onDelete: (asset: FinanceAsset) => void;
-    onDetail?: (asset: FinanceAsset) => void;
     isLoading?: boolean;
 }
 
@@ -37,12 +37,12 @@ export function FinanceAssetTable({
     onPerPageChange,
     onExport,
     isExporting = false,
-    onAdd,
     onEdit,
     onDelete,
-    onDetail,
     isLoading = false,
 }: FinanceAssetTableProps) {
+    const router = useRouter();
+    const { slug } = router.query;
     const totalPages = Math.max(1, Math.ceil(totalData / perPage));
     const hasPagination = typeof onPageChange === 'function';
 
@@ -52,12 +52,27 @@ export function FinanceAssetTable({
                 header: 'NAMA ASSET',
                 accessorKey: 'name',
                 alignment: 'left',
-                cell: (item) => (
-                    <div className="flex flex-col">
-                        <span className="font-semibold text-slate-900">{item.asset?.name || item.name || '-'}</span>
-                        {item.asset?.code && <span className="text-xs text-slate-400">{item.asset.code}</span>}
-                    </div>
-                ),
+                cell: (item) => {
+                    const assetName = item.asset?.name || item.name || '-';
+                    const assetCode = item.asset?.code;
+                    const searchTarget = assetName !== '-' ? assetName : assetCode || '';
+
+                    return (
+                        <div className="flex flex-col">
+                            {slug && searchTarget ? (
+                                <ReferenceLink
+                                    href={`/dashboard/${slug}/master/asset?search=${encodeURIComponent(searchTarget)}`}
+                                    className="font-semibold"
+                                >
+                                    {assetName}
+                                </ReferenceLink>
+                            ) : (
+                                <span className="font-semibold text-slate-900">{assetName}</span>
+                            )}
+                            {assetCode && <span className="text-xs text-slate-400">{assetCode}</span>}
+                        </div>
+                    );
+                },
             },
             {
                 header: 'NO SN',
@@ -97,7 +112,7 @@ export function FinanceAssetTable({
                 alignment: 'left',
                 cell: (item) =>
                     item.economic_age !== undefined && item.economic_age !== null
-                        ? `${item.economic_age} Thn`
+                        ? `${item.economic_age} Tahun`
                         : '-',
             },
             {
@@ -106,7 +121,7 @@ export function FinanceAssetTable({
                 alignment: 'left',
                 cell: (item) => {
                     const age = item.age ?? (item.economic_age ? item.economic_age * 12 : undefined);
-                    return age !== undefined && age !== null ? `${age} Bln` : '-';
+                    return age !== undefined && age !== null ? `${age} Bulan` : '-';
                 },
             },
             {
@@ -126,7 +141,7 @@ export function FinanceAssetTable({
                 alignment: 'left',
                 cell: (item) =>
                     item.months_used !== undefined && item.months_used !== null
-                        ? `${item.months_used} Bln`
+                        ? `${item.months_used} Bulan`
                         : '-',
             },
             {
@@ -177,9 +192,6 @@ export function FinanceAssetTable({
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-[100px] rounded-md p-2">
-                            <DropdownMenuItem className="cursor-pointer rounded-md px-3 py-2.5" onClick={() => onDetail?.(item)}>
-                                Detail
-                            </DropdownMenuItem>
                             <DropdownMenuItem className="cursor-pointer rounded-md px-3 py-2.5" onClick={() => onEdit(item)}>
                                 Edit
                             </DropdownMenuItem>
@@ -191,7 +203,7 @@ export function FinanceAssetTable({
                 ),
             },
         ],
-        [onEdit, onDelete, onDetail]
+        [slug, onEdit, onDelete]
     );
 
     const headerActions = useMemo(
@@ -201,15 +213,9 @@ export function FinanceAssetTable({
                     <Download className="h-4 w-4 mr-2" />
                     {isExporting ? 'Exporting...' : 'Export'}
                 </Button>
-                {onAdd && (
-                    <Button onClick={onAdd} className="btn-primary!">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Tambah
-                    </Button>
-                )}
             </div>
         ),
-        [onExport, isExporting, onAdd]
+        [onExport, isExporting]
     );
 
     return (
@@ -222,7 +228,7 @@ export function FinanceAssetTable({
             showLimitChange={Boolean(onPerPageChange)}
             perPage={perPage}
             onPerPageChange={onPerPageChange}
-            headerActions={onExport || onAdd ? headerActions : undefined}
+            headerActions={onExport ? headerActions : undefined}
             meta={hasPagination ? {
                 currentPage: page,
                 perPage,

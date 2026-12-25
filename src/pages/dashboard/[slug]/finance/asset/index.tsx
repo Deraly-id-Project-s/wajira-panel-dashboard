@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
-import { Download, Plus } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,6 @@ export default function FinanceAssetPage() {
     const router = useRouter();
     const { slug } = router.query;
     const { hasPermission } = usePermissionGuard();
-    const canCreate = hasPermission('finance:create');
     const canEdit = hasPermission('finance:edit');
     const canDelete = hasPermission('finance:delete');
 
@@ -72,13 +71,6 @@ export default function FinanceAssetPage() {
         router.push(`/dashboard/${slug}/finance/asset/${asset.id}/edit`);
     };
 
-    const handleAdd = () => {
-        router.push(`/dashboard/${slug}/finance/asset/create`);
-    };
-
-    const handleDetail = (asset: FinanceAsset) => {
-        router.push(`/dashboard/${slug}/finance/asset/${asset.id}`);
-    };
 
     const handleDelete = (asset: FinanceAsset) => {
         setSelectedAsset(asset);
@@ -139,25 +131,16 @@ export default function FinanceAssetPage() {
                         setPage(1);
                     }}
                     actions={
-                        <>
-                            <Button onClick={handleExport} disabled={exportMutation.isPending} variant="outline">
-                                <Download className="h-4 w-4 mr-2" />
-                                {exportMutation.isPending ? 'Exporting...' : 'Export'}
-                            </Button>
-                            {canCreate && (
-                                <Button onClick={handleAdd} className="btn-primary!">
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Tambah
-                                </Button>
-                            )}
-                        </>
+                        <Button onClick={handleExport} disabled={exportMutation.isPending} variant="outline">
+                            <Download className="h-4 w-4 mr-2" />
+                            {exportMutation.isPending ? 'Exporting...' : 'Export'}
+                        </Button>
                     }
                 >
                     <FinanceAssetTable
                         assets={filteredAssets}
                         onEdit={handleEdit}
                         onDelete={handleDelete}
-                        onDetail={handleDetail}
                         isLoading={isLoading}
                     />
                 </SearchPagination>

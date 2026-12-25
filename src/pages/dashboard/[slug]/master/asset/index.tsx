@@ -27,6 +27,10 @@ export default function AssetPage() {
   const [searchInput, setSearchInput] = useState(search);
 
   useEffect(() => {
+    setSearchInput(search);
+  }, [search]);
+
+  useEffect(() => {
     const timeout = window.setTimeout(() => {
       if (search !== searchInput.trim()) {
         setSearch(searchInput.trim());

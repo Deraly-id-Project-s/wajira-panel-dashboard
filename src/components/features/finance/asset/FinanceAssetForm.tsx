@@ -1,439 +1,452 @@
-import React, { useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { InputDate } from '@/components/ui/input-date';
-import { Label } from '@/components/ui/label';
-import { MoneyInput } from '@/components/ui/money-input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { toast } from 'sonner';
+import { Calculator, Loader2, Save, WalletCards } from 'lucide-react';
 import type { FinanceAsset, FinanceAssetPayload } from '@/@types/finance-asset.types';
 import { useAssets } from '@/hooks/useAsset';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useFinanceAssetFormula } from '@/hooks/useFinanceAsset';
-import { Calendar, Hash, Loader2, Save, WalletCards } from 'lucide-react';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { CollapsibleBox } from '@/components/ui/collapsible-box';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { InputDate } from '@/components/ui/input-date';
+import { MoneyInput } from '@/components/ui/money-input';
+import RequiredMark from '@/components/ui/required-mark';
+import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
+import { Textarea } from '@/components/ui/textarea';
+
+const financeAssetSchema = z.object({
+  asset_id: z.number().min(1, 'Master aset wajib dipilih'),
+  serial_number: z.string().optional(),
+  purchase_date: z.string().min(1, 'Tanggal perolehan wajib diisi'),
+  price: z.number().min(1, 'Harga perolehan wajib lebih dari 0'),
+  economic_age: z.number().min(1, 'Umur ekonomis minimal 1 tahun'),
+  monthly_depreciation: z.number().min(0, 'Penyusutan perbulan tidak boleh negatif'),
+  description: z.string().optional(),
+});
+
+type FinanceAssetFormValues = z.infer<typeof financeAssetSchema>;
 
 export interface FinanceAssetFormProps {
-    mode?: 'create' | 'edit';
-    initialData?: FinanceAsset | null;
-    onSave: (data: FinanceAssetPayload) => void | Promise<void>;
-    onCancel: () => void;
-    isSaving?: boolean;
+  mode?: 'create' | 'edit';
+  initialData?: FinanceAsset | null;
+  onSave: (data: FinanceAssetPayload) => void | Promise<void>;
+  onCancel: () => void;
+  isSaving?: boolean;
+}
+
+function normalizeDateString(date?: string | null): string {
+  if (!date) return '';
+  return date.split('T')[0].split(' ')[0] || '';
 }
 
 export function FinanceAssetForm({
-    mode = 'create',
-    initialData,
-    onSave,
-    onCancel,
-    isSaving = false,
+  mode = 'create',
+  initialData,
+  onSave,
+  onCancel,
+  isSaving = false,
 }: FinanceAssetFormProps) {
-    const { companyId } = useCompany();
-    const { data: assetsData, isLoading: isLoadingAssets } = useAssets(companyId, { perPage: 1000 });
-    const assetsList = assetsData?.data || [];
+  const { companyId } = useCompany();
+  const [assetSearch, setAssetSearch] = useState('');
 
-    const defaultPurchaseDate = initialData?.purchase_date
-        ? initialData.purchase_date.split('T')[0].split(' ')[0]
-        : '';
+  const { data: assetsData, isLoading: isLoadingAssets } = useAssets(companyId, {
+    perPage: 100,
+    search: assetSearch || undefined,
+  });
+  const assetsList = useMemo(() => assetsData?.data || [], [assetsData]);
 
-    const { register, handleSubmit, control, setValue, watch, reset } = useForm<FinanceAssetPayload>({
-        defaultValues: {
-            asset_id: initialData?.asset_id || 0,
-            price: initialData?.price || 0,
-            purchase_date: defaultPurchaseDate,
-            economic_age: initialData?.economic_age || 0,
-            description: initialData?.description || '',
-            serial_number: initialData?.serial_number || '',
-            depreciation: initialData?.depreciation || initialData?.monthly_depreciation || 0,
-            monthly_depreciation: initialData?.monthly_depreciation || initialData?.depreciation || 0,
-            accumulated_depreciation: initialData?.accumulated_depreciation || 0,
-            book_value: initialData?.book_value || initialData?.final_value || 0,
-            final_value: initialData?.final_value || initialData?.book_value || 0,
-            status: initialData?.status || 'AKTIF',
-        },
+  const form = useForm<FinanceAssetFormValues>({
+    resolver: zodResolver(financeAssetSchema),
+    defaultValues: {
+      asset_id: initialData?.asset_id || 0,
+      serial_number: initialData?.serial_number || '',
+      purchase_date: normalizeDateString(initialData?.purchase_date),
+      price: Number(initialData?.price) || 0,
+      economic_age: Number(initialData?.economic_age) || 0,
+      monthly_depreciation: Number(initialData?.monthly_depreciation ?? initialData?.depreciation) || 0,
+      description: initialData?.description || '',
+    },
+  });
+
+  useEffect(() => {
+    if (!initialData) return;
+    form.reset({
+      asset_id: initialData.asset_id || 0,
+      serial_number: initialData.serial_number || '',
+      purchase_date: normalizeDateString(initialData.purchase_date),
+      price: Number(initialData.price) || 0,
+      economic_age: Number(initialData.economic_age) || 0,
+      monthly_depreciation: Number(initialData.monthly_depreciation ?? initialData.depreciation) || 0,
+      description: initialData.description || '',
     });
+  }, [initialData, form]);
 
-    useEffect(() => {
-        if (initialData) {
-            reset({
-                asset_id: initialData.asset_id || 0,
-                price: initialData.price || 0,
-                purchase_date: initialData.purchase_date
-                    ? initialData.purchase_date.split('T')[0].split(' ')[0]
-                    : '',
-                economic_age: initialData.economic_age || 0,
-                description: initialData.description || '',
-                serial_number: initialData.serial_number || '',
-                depreciation: initialData.depreciation || initialData.monthly_depreciation || 0,
-                monthly_depreciation: initialData.monthly_depreciation || initialData.depreciation || 0,
-                accumulated_depreciation: initialData.accumulated_depreciation || 0,
-                book_value: initialData.book_value || initialData.final_value || 0,
-                final_value: initialData.final_value || initialData.book_value || 0,
-                status: initialData.status || 'AKTIF',
-            });
-        }
-    }, [initialData, reset]);
+  const assetOptions = useMemo<SearchableSelectOption[]>(() => {
+    const options: SearchableSelectOption[] = assetsList.map((asset) => ({
+      value: String(asset.id),
+      label: `${asset.code ? `${asset.code} - ` : ''}${asset.name}`,
+      subtitle: asset.type ? String(asset.type) : undefined,
+    }));
 
-    const watchedAssetId = watch('asset_id');
-    const watchedPurchaseDate = watch('purchase_date');
-    const watchedPrice = watch('price');
-    const watchedEconomicAge = watch('economic_age');
-    // Fetch formula calculation from API
-    const {
-        data: formulaData,
-        isFetching: isFetchingFormula,
-        isError: isFormulaError,
-    } = useFinanceAssetFormula({
-        asset_id: watchedAssetId,
-        purchase_date: watchedPurchaseDate,
-        price: watchedPrice,
-        economic_age: watchedEconomicAge,
-    });
+    if (initialData?.asset && !options.some((opt) => opt.value === String(initialData.asset_id))) {
+      options.unshift({
+        value: String(initialData.asset_id),
+        label: `${initialData.asset.code ? `${initialData.asset.code} - ` : ''}${initialData.asset.name}`,
+        subtitle: initialData.asset.type ? String(initialData.asset.type) : undefined,
+      });
+    }
 
-    // Update form values when formula calculation arrives
-    useEffect(() => {
-        if (formulaData) {
-            if (formulaData.monthly_depreciation !== undefined) {
-                setValue('depreciation', formulaData.monthly_depreciation);
-                setValue('monthly_depreciation', formulaData.monthly_depreciation);
-            }
-            if (formulaData.accumulated_depreciation !== undefined) {
-                setValue('accumulated_depreciation', formulaData.accumulated_depreciation);
-            }
-            if (formulaData.book_value !== undefined) {
-                setValue('book_value', formulaData.book_value);
-                setValue('final_value', formulaData.book_value);
-            }
-            if (formulaData.status) {
-                setValue('status', formulaData.status);
-            }
-        }
-    }, [formulaData, setValue]);
+    return options;
+  }, [assetsList, initialData]);
 
-    // Fallback display values if formula has not returned yet
-    const priceNum = Number(watchedPrice) || 0;
-    const economicAgeNum = Number(watchedEconomicAge) || 0;
-    const ageMonths = formulaData?.age ?? (economicAgeNum > 0 ? economicAgeNum * 12 : initialData?.age ?? 0);
-    const monthlyDepreciation =
-        formulaData?.monthly_depreciation ??
-        (economicAgeNum > 0 && priceNum > 0
-            ? Math.round(priceNum / (economicAgeNum * 12))
-            : initialData?.monthly_depreciation ?? initialData?.depreciation ?? 0);
-    const monthsUsed = formulaData?.months_used ?? initialData?.months_used ?? 0;
-    const accumulatedDepreciation =
-        formulaData?.accumulated_depreciation ??
-        (initialData?.accumulated_depreciation ?? monthlyDepreciation * monthsUsed);
-    const bookValue =
-        formulaData?.book_value ??
-        (initialData?.book_value ?? Math.max(0, priceNum - accumulatedDepreciation));
-    const currentStatus = formulaData?.status || initialData?.status || 'AKTIF';
+  const watchedAssetId = form.watch('asset_id');
+  const watchedPurchaseDate = form.watch('purchase_date');
+  const watchedPrice = form.watch('price');
+  const watchedEconomicAge = form.watch('economic_age');
+  const watchedMonthlyDepreciation = form.watch('monthly_depreciation');
 
-    const onSubmit = (data: FinanceAssetPayload) => {
-        const payload: FinanceAssetPayload = {
-            ...data,
-            asset_id: Number(data.asset_id),
-            price: Number(data.price),
-            economic_age: Number(data.economic_age),
-            depreciation: formulaData?.monthly_depreciation ?? Number(data.depreciation) ?? monthlyDepreciation,
-            monthly_depreciation: formulaData?.monthly_depreciation ?? Number(data.monthly_depreciation) ?? monthlyDepreciation,
-            accumulated_depreciation: formulaData?.accumulated_depreciation ?? Number(data.accumulated_depreciation) ?? accumulatedDepreciation,
-            book_value: formulaData?.book_value ?? Number(data.book_value) ?? bookValue,
-            final_value: formulaData?.book_value ?? Number(data.final_value) ?? bookValue,
-            status: formulaData?.status ?? data.status ?? currentStatus,
-        };
-        onSave(payload);
+  const { data: formulaData } = useFinanceAssetFormula({
+    asset_id: watchedAssetId,
+    purchase_date: watchedPurchaseDate,
+    price: watchedPrice,
+    economic_age: watchedEconomicAge,
+  });
+
+  const priceNum = Number(watchedPrice) || 0;
+  const economicAgeNum = Number(watchedEconomicAge) || 0;
+  const monthlyDepreciationNum = Number(watchedMonthlyDepreciation) || 0;
+
+  const ageMonths = formulaData?.age ?? (economicAgeNum > 0 ? economicAgeNum * 12 : initialData?.age ?? 0);
+  const monthsUsed = formulaData?.months_used ?? initialData?.months_used ?? 0;
+  const accumulatedDepreciation = monthlyDepreciationNum * monthsUsed;
+  const bookValue = Math.max(0, priceNum - accumulatedDepreciation);
+  const currentStatus = formulaData?.status || initialData?.status || 'AKTIF';
+
+  const handleSubmit = async (values: FinanceAssetFormValues) => {
+    const payload: FinanceAssetPayload = {
+      asset_id: Number(values.asset_id),
+      serial_number: values.serial_number?.trim() || '',
+      purchase_date: values.purchase_date,
+      price: Number(values.price),
+      economic_age: Number(values.economic_age),
+      depreciation: Number(values.monthly_depreciation),
+      monthly_depreciation: Number(values.monthly_depreciation),
+      accumulated_depreciation: accumulatedDepreciation,
+      book_value: bookValue,
+      final_value: bookValue,
+      status: currentStatus,
+      description: values.description?.trim() || '',
     };
 
-    const isEdit = mode === 'edit';
+    try {
+      await onSave(payload);
+    } catch (error) {
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }),
+      );
+    }
+  };
 
-    return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            <Card className="overflow-hidden rounded-md border-slate-200 bg-white shadow-sm">
-                <CardContent className="px-5 py-5">
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                        <div className="space-y-2">
-                            <Label className="text-sm font-medium text-slate-700">
-                                Master Aset <span className="text-red-500">*</span>
-                            </Label>
-                            <Controller
-                                control={control}
-                                name="asset_id"
-                                rules={{ required: 'Pilih master aset', min: { value: 1, message: 'Pilih master aset' } }}
-                                render={({ field, fieldState }) => (
-                                    <>
-                                        <Select
-                                            value={field.value ? String(field.value) : ''}
-                                            onValueChange={(val) => field.onChange(Number(val))}
-                                            disabled={isSaving || isLoadingAssets}
-                                        >
-                                            <SelectTrigger className="h-11 w-full border-slate-200 bg-white text-sm shadow-sm">
-                                                <SelectValue placeholder={isLoadingAssets ? 'Memuat master aset...' : 'Pilih Master Aset'} />
-                                            </SelectTrigger>
-                                            <SelectContent className="max-h-72" showSearch searchPlaceholder="Cari master aset...">
-                                                {assetsList.map((asset) => (
-                                                    <SelectItem key={asset.id} value={String(asset.id)}>
-                                                        {asset.code} - {asset.name}
-                                                    </SelectItem>
-                                                ))}
-                                                {field.value &&
-                                                    !assetsList.find((a) => String(a.id) === String(field.value)) &&
-                                                    initialData?.asset && (
-                                                        <SelectItem value={String(field.value)}>
-                                                            {initialData.asset.code || initialData.code} -{' '}
-                                                            {initialData.asset.name || initialData.name}
-                                                        </SelectItem>
-                                                    )}
-                                            </SelectContent>
-                                        </Select>
-                                        {fieldState.error && (
-                                            <p className="text-xs text-red-500">{fieldState.error.message}</p>
-                                        )}
-                                    </>
-                                )}
-                            />
-                        </div>
+  const isEdit = mode === 'edit';
 
-                        <div className="space-y-2">
-                            <Label htmlFor="purchase_date" className="text-sm font-medium text-slate-700">
-                                Tanggal Beli <span className="text-red-500">*</span>
-                            </Label>
-                            <Controller
-                                control={control}
-                                name="purchase_date"
-                                rules={{ required: 'Tanggal beli wajib diisi' }}
-                                render={({ field }) => (
-                                    <InputDate
-                                        id="purchase_date"
-                                        {...field}
-                                        disabled={isSaving}
-                                        className="h-11 border-slate-200 bg-white text-sm shadow-sm"
-                                    />
-                                )}
-                            />
-                        </div>
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <CollapsibleBox
+          title="Informasi Aset & Perolehan"
+          description="Pilih master aset dan lengkapi informasi perolehan aset."
+          icon={WalletCards}
+          defaultExpanded
+        >
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="asset_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Master Aset <RequiredMark />
+                  </FormLabel>
+                  <FormControl>
+                    <SearchableSelect
+                      value={field.value ? String(field.value) : ''}
+                      onChange={(val) => field.onChange(val ? Number(val) : 0)}
+                      options={assetOptions}
+                      placeholder="Pilih master aset..."
+                      searchPlaceholder="Cari nama atau kode aset..."
+                      loading={isLoadingAssets}
+                      disabled={isEdit || isSaving}
+                      onSearchChange={setAssetSearch}
+                      allowClear={!isEdit}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                        <div className="space-y-2">
-                            <Label className="text-sm font-medium text-slate-700">
-                                Harga Perolehan <span className="text-red-500">*</span>
-                            </Label>
-                            <Controller
-                                control={control}
-                                name="price"
-                                rules={{ required: 'Harga perolehan wajib diisi', min: { value: 1, message: 'Harga perolehan harus lebih dari 0' } }}
-                                render={({ field, fieldState }) => (
-                                    <>
-                                        <MoneyInput
-                                            value={Number(field.value)}
-                                            onChangeValue={field.onChange}
-                                            placeholder="Masukkan Harga Perolehan"
-                                            disabled={isSaving}
-                                            className="h-11 border-slate-200 bg-white text-sm shadow-sm"
-                                        />
-                                        {fieldState.error && (
-                                            <p className="text-xs text-red-500">{fieldState.error.message}</p>
-                                        )}
-                                    </>
-                                )}
-                            />
-                        </div>
+            <FormField
+              control={form.control}
+              name="serial_number"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nomor Seri</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      value={field.value ?? ''}
+                      placeholder="Masukkan nomor seri aset (opsional)"
+                      disabled={isSaving}
+                      className="h-11 border-slate-200 bg-white shadow-sm"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                        <div className="space-y-2">
-                            <Label htmlFor="serial_number" className="text-sm font-medium text-slate-700">
-                                Serial Number
-                            </Label>
-                            <div className="relative">
-                                <Hash className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                <Input
-                                    id="serial_number"
-                                    placeholder="Masukkan serial number"
-                                    {...register('serial_number')}
-                                    disabled={isSaving}
-                                    className="h-11 border-slate-200 bg-white pl-10 text-sm uppercase shadow-sm"
-                                />
-                            </div>
-                        </div>
+            <FormField
+              control={form.control}
+              name="purchase_date"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Tanggal Perolehan <RequiredMark />
+                  </FormLabel>
+                  <FormControl>
+                    <InputDate
+                      value={field.value}
+                      onChange={field.onChange}
+                      disabled={isSaving}
+                      placeholder="Pilih tanggal perolehan"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                        <div className="space-y-2">
-                            <Label htmlFor="economic_age" className="text-sm font-medium text-slate-700">
-                                Umur Ekonomis (Tahun) <span className="text-red-500">*</span>
-                            </Label>
-                            <div className="relative">
-                                <Input
-                                    id="economic_age"
-                                    type="number"
-                                    min="1"
-                                    placeholder="Contoh: 8"
-                                    {...register('economic_age', {
-                                        valueAsNumber: true,
-                                        required: 'Umur ekonomis wajib diisi',
-                                        min: { value: 1, message: 'Umur ekonomis minimal 1 tahun' },
-                                    })}
-                                    disabled={isSaving}
-                                    className="h-11 border-slate-200 bg-white pr-16 text-sm shadow-sm"
-                                />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-                                    Tahun
-                                </span>
-                            </div>
-                        </div>
+            <FormField
+              control={form.control}
+              name="price"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Harga Perolehan <RequiredMark />
+                  </FormLabel>
+                  <FormControl>
+                    <MoneyInput
+                      id="price"
+                      value={field.value}
+                      onChangeValue={(val) => field.onChange(val ?? 0)}
+                      placeholder="Rp 0"
+                      disabled={isSaving}
+                      className="h-11 border-slate-200 bg-white shadow-sm"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                        <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="description" className="text-sm font-medium text-slate-700">
-                                Keterangan / Deskripsi
-                            </Label>
-                            <Textarea
-                                id="description"
-                                placeholder="Masukkan keterangan atau deskripsi aset"
-                                {...register('description')}
-                                disabled={isSaving}
-                                className="min-h-[96px] border-slate-200 bg-white text-sm shadow-sm"
-                            />
-                        </div>
+            <FormField
+              control={form.control}
+              name="economic_age"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Umur Ekonomis (Tahun) <RequiredMark />
+                  </FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <Input
+                        id="economic_age"
+                        type="number"
+                        min={1}
+                        value={field.value || ''}
+                        onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : 0)}
+                        placeholder="0"
+                        disabled={isSaving}
+                        className="h-11 border-slate-200 bg-white pr-16 shadow-sm"
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                        Tahun
+                      </span>
                     </div>
-                </CardContent>
-            </Card>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-            <Card className="overflow-hidden rounded-md border-slate-200 bg-white shadow-sm">
-                <CardHeader className="border-b border-slate-100 bg-slate-50/60 px-5 py-4">
-                    <CardTitle className="text-base text-slate-900">Formula Penyusutan</CardTitle>
-                    <CardDescription>Nilai berikut dihitung otomatis berdasarkan data aset.</CardDescription>
-                </CardHeader>
-                <CardContent className="px-5 py-5">
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                        <div className="space-y-2">
-                            <Label htmlFor="age" className="text-sm font-medium text-slate-700">
-                                Umur (Bulan) <span className="ml-1 text-xs font-normal text-[#1e3a5f]">(Auto Formula)</span>
-                            </Label>
-                            <div className="relative">
-                                <Input
-                                    id="age"
-                                    type="number"
-                                    readOnly
-                                    disabled
-                                    value={ageMonths || 0}
-                                    className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 pr-16 text-sm text-slate-600 shadow-sm"
-                                />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-                                    Bulan
-                                </span>
-                            </div>
-                        </div>
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                  <FormLabel>Keterangan</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      value={field.value ?? ''}
+                      rows={3}
+                      placeholder="Tambahkan catatan atau keterangan aset (opsional)"
+                      disabled={isSaving}
+                      className="border-slate-200 bg-white shadow-sm"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </CollapsibleBox>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="monthly_depreciation" className="text-sm font-medium text-slate-700">
-                                Penyusutan Perbulan <span className="ml-1 text-xs font-normal text-[#1e3a5f]">(Auto Formula)</span>
-                            </Label>
-                            <MoneyInput
-                                id="monthly_depreciation"
-                                value={monthlyDepreciation}
-                                readOnly
-                                disabled
-                                onChangeValue={() => { }}
-                                placeholder="Rp 0"
-                                className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 text-sm text-slate-600 shadow-sm"
-                            />
-                        </div>
+        <CollapsibleBox
+          title="Penyusutan & Nilai Buku"
+          description="Atur nilai penyusutan perbulan secara manual serta lihat ringkasan nilai buku aset."
+          icon={Calculator}
+          defaultExpanded
+        >
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="monthly_depreciation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Penyusutan Perbulan <RequiredMark />
+                  </FormLabel>
+                  <FormControl>
+                    <MoneyInput
+                      id="monthly_depreciation"
+                      value={field.value}
+                      onChangeValue={(val) => field.onChange(val ?? 0)}
+                      placeholder="Rp 0"
+                      disabled={isSaving}
+                      className="h-11 border-slate-200 bg-white shadow-sm"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                        <div className="space-y-2">
-                            <Label htmlFor="months_used" className="text-sm font-medium text-slate-700">
-                                Bulan Terpakai <span className="ml-1 text-xs font-normal text-[#1e3a5f]">(Auto Formula)</span>
-                            </Label>
-                            <div className="relative">
-                                <Input
-                                    id="months_used"
-                                    type="number"
-                                    readOnly
-                                    disabled
-                                    value={monthsUsed || 0}
-                                    className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 pr-16 text-sm text-slate-600 shadow-sm"
-                                />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-                                    Bulan
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="accumulated_depreciation" className="text-sm font-medium text-slate-700">
-                                Akumulasi Penyusutan <span className="ml-1 text-xs font-normal text-[#1e3a5f]">(Auto Formula)</span>
-                            </Label>
-                            <MoneyInput
-                                id="accumulated_depreciation"
-                                value={accumulatedDepreciation}
-                                readOnly
-                                disabled
-                                onChangeValue={() => { }}
-                                placeholder="Rp 0"
-                                className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 text-sm text-slate-600 shadow-sm"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="book_value" className="text-sm font-medium text-slate-700">
-                                Nilai Buku <span className="ml-1 text-xs font-normal text-[#1e3a5f]">(Auto Formula)</span>
-                            </Label>
-                            <MoneyInput
-                                id="book_value"
-                                value={bookValue}
-                                readOnly
-                                disabled
-                                onChangeValue={() => { }}
-                                placeholder="Rp 0"
-                                className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 text-sm text-slate-600 shadow-sm"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label className="text-sm font-medium text-slate-700">
-                                Status <span className="ml-1 text-xs font-normal text-[#1e3a5f]">(Auto Formula)</span>
-                            </Label>
-                            <div className="flex h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3 shadow-sm">
-                                <Badge
-                                    variant="outline"
-                                    className={
-                                        currentStatus.toUpperCase() === 'AKTIF'
-                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold'
-                                            : 'bg-slate-100 text-slate-700 border-slate-200 font-semibold'
-                                    }
-                                >
-                                    {currentStatus}
-                                </Badge>
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-end">
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 min-w-[120px] rounded-md border-slate-200 bg-white px-8 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-                    onClick={onCancel}
-                    disabled={isSaving}
+            <div className="space-y-2">
+              <FormLabel>Status</FormLabel>
+              <div className="flex h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3 shadow-sm">
+                <Badge
+                  variant="outline"
+                  className={
+                    currentStatus.toUpperCase() === 'AKTIF'
+                      ? 'border-emerald-200 bg-emerald-50 font-semibold text-emerald-700'
+                      : 'border-slate-200 bg-slate-100 font-semibold text-slate-700'
+                  }
                 >
-                    Batal
-                </Button>
-                <Button
-                    type="submit"
-                    className="flex h-11 min-w-[140px] items-center gap-2 rounded-md px-8 btn-primary!"
-                    disabled={isSaving}
-                >
-                    {isSaving ? (
-                        <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>Menyimpan...</span>
-                        </>
-                    ) : (
-                        <>
-                            <Save className="h-4 w-4" />
-                            <span>Simpan</span>
-                        </>
-                    )}
-                </Button>
+                  {currentStatus}
+                </Badge>
+              </div>
             </div>
-        </form>
-    );
+
+            <div className="space-y-2">
+              <FormLabel htmlFor="age">Umur Aset</FormLabel>
+              <div className="relative">
+                <Input
+                  id="age"
+                  type="number"
+                  readOnly
+                  disabled
+                  value={ageMonths || 0}
+                  className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 pr-16 text-sm text-slate-600 shadow-sm"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                  Bulan
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <FormLabel htmlFor="months_used">Bulan Terpakai</FormLabel>
+              <div className="relative">
+                <Input
+                  id="months_used"
+                  type="number"
+                  readOnly
+                  disabled
+                  value={monthsUsed || 0}
+                  className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 pr-16 text-sm text-slate-600 shadow-sm"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                  Bulan
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <FormLabel htmlFor="accumulated_depreciation">Akumulasi Penyusutan</FormLabel>
+              <MoneyInput
+                id="accumulated_depreciation"
+                value={accumulatedDepreciation}
+                readOnly
+                disabled
+                onChangeValue={() => {}}
+                placeholder="Rp 0"
+                className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 text-sm text-slate-600 shadow-sm"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <FormLabel htmlFor="book_value">Nilai Buku</FormLabel>
+              <MoneyInput
+                id="book_value"
+                value={bookValue}
+                readOnly
+                disabled
+                onChangeValue={() => {}}
+                placeholder="Rp 0"
+                className="h-11 cursor-not-allowed border-slate-200 bg-slate-50 text-sm text-slate-600 shadow-sm"
+              />
+            </div>
+          </div>
+        </CollapsibleBox>
+
+        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 min-w-[120px] rounded-md border-slate-200 bg-white px-8 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
+            onClick={onCancel}
+            disabled={isSaving}
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            className="flex h-11 min-w-[140px] items-center gap-2 rounded-md px-8 btn-primary!"
+            disabled={isSaving}
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Menyimpan...</span>
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" />
+                <span>Simpan</span>
+              </>
+            )}
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
 }
