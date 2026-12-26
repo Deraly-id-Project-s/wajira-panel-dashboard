@@ -41,6 +41,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { InfoTooltip } from '@/components/ui/info-tooltip';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useAccounts } from '@/hooks/useAccount';
 import {
@@ -531,15 +532,20 @@ export default function LaporanLabaRugiPage() {
     : (labaOperasional + totalPendapatanNonOps - totalBebanNonOperasional);
   const labaPeriodeBerjalanUsd = labaOperasionalUsd + totalPendapatanNonOpsUsd - totalBebanNonOperasionalUsd;
 
-  const taxPercentage = toNumber(taxInput);
-  const taxAmount = reportData.tax_amount !== undefined && reportData.tax_amount !== null
+  const initialTaxPercentage = toNumber(
+    reportData.tax ?? reportData.tax_percentage ?? reportData.template?.tax ?? 0,
+  );
+  const taxPercentage = Math.max(0, toNumber(taxInput));
+  const isTaxOverridden = Math.abs(taxPercentage - initialTaxPercentage) > 0.000001;
+
+  const taxAmount = !isTaxOverridden && reportData.tax_amount !== undefined && reportData.tax_amount !== null
     ? toNumber(reportData.tax_amount)
     : (labaPeriodeBerjalan > 0 ? labaPeriodeBerjalan * (taxPercentage / 100) : 0);
-  const taxAmountUsd = reportData.tax_amount_usd !== undefined && reportData.tax_amount_usd !== null
+  const taxAmountUsd = !isTaxOverridden && reportData.tax_amount_usd !== undefined && reportData.tax_amount_usd !== null
     ? toNumber(reportData.tax_amount_usd)
     : (labaPeriodeBerjalanUsd > 0 ? labaPeriodeBerjalanUsd * (taxPercentage / 100) : 0);
 
-  const profitAfterTax = reportData.profit_loss_after_tax !== undefined && reportData.profit_loss_after_tax !== null
+  const profitAfterTax = !isTaxOverridden && reportData.profit_loss_after_tax !== undefined && reportData.profit_loss_after_tax !== null
     ? toNumber(reportData.profit_loss_after_tax)
     : (labaPeriodeBerjalan - taxAmount);
   const profitAfterTaxUsd = labaPeriodeBerjalanUsd - taxAmountUsd;
@@ -1074,9 +1080,12 @@ export default function LaporanLabaRugiPage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <Label htmlFor="tax-input-field" className="text-sm font-medium text-slate-700 whitespace-nowrap">
-                Pajak (%):
-              </Label>
+              <div className="flex items-center gap-1.5">
+                <InfoTooltip content="Persentase pajak default diambil dari pengaturan konfigurasi template laporan laba rugi. Perubahan nilai pada kolom ini akan langsung memperbarui perhitungan beban pajak dan laba/rugi bersih." />
+                <Label htmlFor="tax-input-field" className="text-sm font-medium text-slate-700 whitespace-nowrap">
+                  Pajak (%):
+                </Label>
+              </div>
               <div className="relative w-36">
                 <Input
                   id="tax-input-field"
@@ -1095,38 +1104,50 @@ export default function LaporanLabaRugiPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Laba / (Rugi) Periode Berjalan (Sebelum Pajak)
-              </p>
-              <AmountSummary
-                idrValue={labaPeriodeBerjalan}
-                usdValue={labaPeriodeBerjalanUsd}
-                className={cn('mt-2 [&>p:first-child]:text-xl', labaPeriodeBerjalan < 0 ? 'text-rose-700' : 'text-slate-900')}
-              />
-            </div>
-
-            <div className="rounded-lg border border-amber-200/80 bg-amber-50/50 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
-                Beban Pajak ({taxPercentage}%)
-              </p>
-              <AmountSummary
-                idrValue={taxAmount}
-                usdValue={taxAmountUsd}
-                className="mt-2 text-amber-800 [&>p:first-child]:text-xl"
-              />
-            </div>
-
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-900">
-                Laba / (Rugi) Bersih Setelah Pajak
-              </p>
-              <AmountSummary
-                idrValue={profitAfterTax}
-                usdValue={profitAfterTaxUsd}
-                className={cn('mt-2 [&>p:first-child]:text-xl', profitAfterTax < 0 ? 'text-rose-700' : 'text-emerald-800')}
-              />
-            </div>
+            {[
+              {
+                label: 'Laba / (Rugi) Periode Berjalan (Sebelum Pajak)',
+                tooltip:
+                  'Laba Operasional + Pendapatan Non Operasional − Biaya Non Operasional (dihitung dari mutasi kas/jurnal berstatus posted pada periode berjalan).',
+                idrValue: labaPeriodeBerjalan,
+                usdValue: labaPeriodeBerjalanUsd,
+                cardClassName: 'border-slate-200 bg-slate-50/60',
+                labelClassName: 'text-slate-500',
+                amountClassName: labaPeriodeBerjalan < 0 ? 'text-rose-700' : 'text-slate-900',
+              },
+              {
+                label: `Beban Pajak (${taxPercentage}%)`,
+                tooltip: `Dihitung sebesar ${taxPercentage}% × Laba Sebelum Pajak. Bernilai Rp 0 apabila perusahaan mengalami rugi atau impas (Laba Sebelum Pajak ≤ 0).`,
+                idrValue: taxAmount,
+                usdValue: taxAmountUsd,
+                cardClassName: 'border-amber-200/80 bg-amber-50/50',
+                labelClassName: 'text-amber-900',
+                amountClassName: 'text-amber-800',
+              },
+              {
+                label: 'Laba / (Rugi) Bersih Setelah Pajak',
+                tooltip: 'Laba / (Rugi) Sebelum Pajak dikurangi Beban Pajak pada periode berjalan.',
+                idrValue: profitAfterTax,
+                usdValue: profitAfterTaxUsd,
+                cardClassName: 'border-emerald-200 bg-emerald-50/60',
+                labelClassName: 'text-emerald-900',
+                amountClassName: profitAfterTax < 0 ? 'text-rose-700' : 'text-emerald-800',
+              },
+            ].map((card) => (
+              <div key={card.label} className={cn('rounded-lg border p-4', card.cardClassName)}>
+                <div className="flex items-start gap-1.5">
+                  <InfoTooltip content={card.tooltip} className="mt-0.5 shrink-0" />
+                  <p className={cn('text-xs font-semibold uppercase tracking-wide', card.labelClassName)}>
+                    {card.label}
+                  </p>
+                </div>
+                <AmountSummary
+                  idrValue={card.idrValue}
+                  usdValue={card.usdValue}
+                  className={cn('mt-2 [&>p:first-child]:text-xl', card.amountClassName)}
+                />
+              </div>
+            ))}
           </div>
         </section>
 
