@@ -115,6 +115,13 @@ export interface DoInvoiceOrderList {
   invFuso?: number | null;
   driver?: string | DoInvoiceDriver | null;
   customer?: DoInvoiceCustomer | null;
+  hasPpn?: boolean;
+  pivot?: {
+    id?: number;
+    doInvoiceId?: number;
+    doOrderlistId?: number;
+    hasPpn?: boolean;
+  } | null;
   tarifs?: DoInvoiceTarif[];
   expeditions?: DoInvoiceExpedition[];
   doOrderListTarifs?: DoInvoiceOrderListTarif[];
@@ -251,6 +258,7 @@ export interface DoInvoice {
   updatedAt?: string;
   customer?: DoInvoiceCustomer | null;
   orderList?: DoInvoiceOrderList | null;
+  orderLists: DoInvoiceOrderList[];
   vehicle?: DoInvoiceVehicle | null;
   driver?: DoInvoiceDriver | null;
   expeditions: DoInvoiceExpedition[];
@@ -291,6 +299,93 @@ export interface CreateFinanceInvoicePaymentPayload {
   do_invoice_id: number;
   cash_id: number;
   amount: number;
+}
+
+export interface DoInvoiceOrderListItemPayload {
+  do_orderlist_id: number;
+  has_ppn: boolean;
+}
+
+export interface CreateDoInvoicePayload {
+  order_lists: DoInvoiceOrderListItemPayload[];
+  date: string;
+  subject?: string;
+  letter_content?: string;
+  description?: string;
+  other_fee?: number;
+  additional_fee?: number;
+  company_id?: string | number;
+}
+
+export type UpdateDoInvoicePayload = Partial<CreateDoInvoicePayload>;
+
+export interface DoInvoicePrintLoadItem {
+  id?: number;
+  loadContent: string;
+  qty: number;
+}
+
+export interface DoInvoicePrintExpedition {
+  id?: number;
+  code?: string;
+  noSuratDo?: string;
+  date?: string;
+  status?: string;
+  destination?: string;
+  loadItems: DoInvoicePrintLoadItem[];
+}
+
+export interface DoInvoicePrintTarif {
+  id?: number;
+  loadingIn?: string;
+  loadingOut?: string;
+  deliveryDestination?: string;
+  vehicle?: DoInvoiceVehicle | null;
+  driver?: DoInvoiceDriver | null;
+  loadItems: DoInvoicePrintLoadItem[];
+  expeditions: DoInvoicePrintExpedition[];
+}
+
+export interface DoInvoicePrintOrderList {
+  id: number;
+  uuid?: string;
+  code: string;
+  status?: string;
+  hasPpn: boolean;
+  billInvoice: number;
+  ppnAmount: number;
+  totalAmount: number;
+  customer?: DoInvoiceCustomer | null;
+  tarifs: DoInvoicePrintTarif[];
+}
+
+export interface DoInvoiceOrderListInformation {
+  invoice: {
+    id: number;
+    uuid?: string;
+    code: string;
+    date: string;
+    subject?: string | null;
+    letterContent?: string | null;
+    description?: string | null;
+    otherFee: number;
+    additionalFee: number;
+    isPaid: boolean;
+    isAlreadyPrint: boolean;
+  };
+  customer: DoInvoiceCustomer | null;
+  orderLists: DoInvoicePrintOrderList[];
+  summary: {
+    totalOrderListAmount: number;
+    otherFee: number;
+    additionalFee: number;
+    totalDppAmount: number;
+    ppnRate: number;
+    totalPpnAmount: number;
+    totalFinalInvoiceAmount: number;
+    paidNominal: number;
+    remainingPayment: number;
+  };
 }
 
 export type DoInvoiceListResponse = PaginatedResult<DoInvoice>;

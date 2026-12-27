@@ -1,15 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  CreateDoInvoicePayload,
   DoInvoiceListParams,
   DoInvoiceBillingHistoryPayload,
   UpdateDoInvoiceBillingPayload,
+  UpdateDoInvoicePayload,
 } from '@/@types/do-invoice.types';
 import type { PaginationParams } from '@/@types/pagination.types';
 import {
+  createDoInvoice,
   createFinanceInvoiceBillingPayment,
+  deleteDoInvoice,
   getDoInvoiceById,
+  getDoInvoiceOrderListInformation,
   getDoInvoicesList,
   createDoInvoiceBillingHistory,
+  updateDoInvoice,
   updateDoInvoiceBillingHistory,
   deleteDoInvoiceBillingHistory,
   updateDoInvoiceBilling,
@@ -33,6 +39,48 @@ export function useDoInvoiceDetail(id?: string | number | null) {
     queryFn: () => getDoInvoiceById(id as string | number),
     enabled: !!id,
     retry: false,
+  });
+}
+
+export function useDoInvoiceOrderListInformation(id?: string | number | null, enabled = true) {
+  return useQuery({
+    queryKey: ['do-invoice', 'order-list-information', id],
+    queryFn: () => getDoInvoiceOrderListInformation(id as string | number),
+    enabled: Boolean(id) && enabled,
+    retry: false,
+  });
+}
+
+export function useCreateDoInvoice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateDoInvoicePayload) => createDoInvoice(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['do-invoice'] });
+      queryClient.invalidateQueries({ queryKey: ['order-list'] });
+    },
+  });
+}
+
+export function useUpdateDoInvoice(invoiceId: string | number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateDoInvoicePayload) => updateDoInvoice(invoiceId, payload),
+    onSuccess: () => {
+      invalidateInvoiceDetail(queryClient, invoiceId);
+      queryClient.invalidateQueries({ queryKey: ['order-list'] });
+    },
+  });
+}
+
+export function useDeleteDoInvoice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string | number) => deleteDoInvoice(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['do-invoice'] });
+      queryClient.invalidateQueries({ queryKey: ['order-list'] });
+    },
   });
 }
 

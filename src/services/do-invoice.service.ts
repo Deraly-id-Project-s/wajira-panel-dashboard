@@ -1,10 +1,13 @@
 import type {
+  CreateDoInvoicePayload,
   DoInvoice,
   DoInvoiceDriver,
   DoInvoiceExpedition,
   DoInvoiceListParams,
   DoInvoiceListResponse,
   DoInvoiceOrderList,
+  DoInvoiceOrderListInformation,
+  DoInvoicePrintLoadItem,
   DoInvoiceTarif,
   DoInvoiceVehicle,
   CreateFinanceInvoicePaymentPayload,
@@ -12,6 +15,7 @@ import type {
   DoInvoiceBillingHistory,
   DoInvoiceBillingHistoryPayload,
   UpdateDoInvoiceBillingPayload,
+  UpdateDoInvoicePayload,
   DoInvoiceCustomer,
   FinanceBillingPayment,
 } from '@/@types/do-invoice.types';
@@ -173,6 +177,15 @@ const mapOrderList = (item: any): DoInvoiceOrderList | null => {
     invFuso: item.inv_fuso != null ? toNumber(item.inv_fuso) : null,
     driver: typeof item.driver === 'object' ? mapDriver(item.driver) : item.driver ?? null,
     customer: mapCustomer(item.customer),
+    hasPpn: toBool(item.has_ppn ?? item.hasPpn ?? item.pivot?.has_ppn ?? item.pivot?.hasPpn),
+    pivot: item.pivot
+      ? {
+          id: item.pivot.id != null ? Number(item.pivot.id) : undefined,
+          doInvoiceId: item.pivot.do_invoice_id != null ? Number(item.pivot.do_invoice_id) : undefined,
+          doOrderlistId: item.pivot.do_orderlist_id != null ? Number(item.pivot.do_orderlist_id) : undefined,
+          hasPpn: toBool(item.pivot.has_ppn ?? item.pivot.hasPpn),
+        }
+      : null,
     tarifs: Array.isArray(item.tarifs) ? item.tarifs.map(mapTarif).filter((t: any): t is DoInvoiceTarif => t !== null) : [],
     expeditions: Array.isArray(item.expeditions) ? item.expeditions.map(mapExpedition) : [],
     createdAt: item.created_at ?? item.createdAt,
@@ -326,14 +339,36 @@ const mapFinanceBillingPayment = (item: any): FinanceBillingPayment | null => {
 };
 
 const mapDoInvoice = (item: any): DoInvoice => {
+  const rawOrderLists = findNested(item, 'order_lists', 'orderLists');
+  const pivotRows: any[] = Array.isArray(item?.do_order_list_invoices) ? item.do_order_list_invoices : [];
+  const pivotByOrderId = new Map<number, boolean>();
+  pivotRows.forEach((p) => {
+    const olId = Number(p?.do_orderlist_id ?? p?.do_order_list_id ?? 0);
+    if (olId > 0) pivotByOrderId.set(olId, toBool(p?.has_ppn ?? p?.hasPpn));
+  });
+
+  const mappedOrderLists: DoInvoiceOrderList[] = Array.isArray(rawOrderLists)
+    ? rawOrderLists
+        .map(mapOrderList)
+        .filter((ol: DoInvoiceOrderList | null): ol is DoInvoiceOrderList => ol !== null)
+        .map((ol) => ({
+          ...ol,
+          hasPpn: pivotByOrderId.has(ol.id) ? Boolean(pivotByOrderId.get(ol.id)) : Boolean(ol.hasPpn),
+        }))
+    : [];
+
   const expeditionsRaw =
     findNested(item, 'expeditions', 'do_expeditions') ??
     findNested(item?.order_list ?? item?.orderList, 'expeditions', 'do_expeditions') ??
     [];
-  const expeditions = Array.isArray(expeditionsRaw) ? expeditionsRaw.map(mapExpedition) : [];
+  const expeditions = Array.isArray(expeditionsRaw) && expeditionsRaw.length > 0
+    ? expeditionsRaw.map(mapExpedition)
+    : mappedOrderLists.flatMap((ol) => ol.expeditions ?? []);
   const firstExpedition = expeditions[0];
-  const orderList = mapOrderList(findNested(item, 'order_list', 'orderList')) ?? firstExpedition?.orderList ?? null;
-  const customer = mapCustomer(findNested(item, 'customer')) ?? firstExpedition?.customer ?? null;
+  const singleOrderList = mapOrderList(findNested(item, 'order_list', 'orderList')) ?? firstExpedition?.orderList ?? null;
+  const orderLists = mappedOrderLists.length > 0 ? mappedOrderLists : (singleOrderList ? [singleOrderList] : []);
+  const orderList = orderLists[0] ?? null;
+  const customer = mapCustomer(findNested(item, 'customer')) ?? orderList?.customer ?? firstExpedition?.customer ?? null;
   const rawBilling = findNested(item, 'do_invoice_billing', 'doInvoiceBilling');
   const billing = mapBilling(rawBilling);
   const nominal = toNumber(item?.nominal);
@@ -375,6 +410,7 @@ const mapDoInvoice = (item: any): DoInvoice => {
     updatedAt: item?.updated_at ?? item?.updatedAt,
     customer,
     orderList,
+    orderLists,
     vehicle: mapVehicle(item?.vehicle),
     driver: mapDriver(item?.driver),
     expeditions,
@@ -433,6 +469,112 @@ export const getDoInvoicesList = async (
 export const getDoInvoiceById = async (id: string | number): Promise<DoInvoice> => {
   const response = await apiClient.get<LaravelApiResponse<any>>(`${basePath}/${encodeURIComponent(String(id))}`);
   return mapDoInvoice(ensureSuccess(response.data));
+};
+
+export const createDoInvoice = async (payload: CreateDoInvoicePayload): Promise<DoInvoice> => {
+  const response = await apiClient.post<LaravelApiResponse<any>>(basePath, payload);
+  return mapDoInvoice(ensureSuccess(response.data));
+};
+
+export const updateDoInvoice = async (id: string | number, payload: UpdateDoInvoicePayload): Promise<DoInvoice> => {
+  const response = await apiClient.put<LaravelApiResponse<any>>(
+    `${basePath}/${encodeURIComponent(String(id))}`,
+    payload,
+  );
+  return mapDoInvoice(ensureSuccess(response.data));
+};
+
+export const deleteDoInvoice = async (id: string | number): Promise<void> => {
+  const response = await apiClient.delete<LaravelApiResponse<any>>(`${basePath}/${encodeURIComponent(String(id))}`);
+  ensureSuccess(response.data);
+};
+
+const mapPrintLoadItems = (items: any): DoInvoicePrintLoadItem[] =>
+  Array.isArray(items)
+    ? items.map((li: any) => ({
+        id: li?.id != null ? Number(li.id) : undefined,
+        loadContent: li?.load_content ?? li?.loadContent ?? '-',
+        qty: toNumber(li?.qty),
+      }))
+    : [];
+
+export const getDoInvoiceOrderListInformation = async (
+  id: string | number,
+): Promise<DoInvoiceOrderListInformation> => {
+  const response = await apiClient.get<LaravelApiResponse<any>>(
+    `${basePath}/${encodeURIComponent(String(id))}/order-list-information`,
+  );
+  const raw = ensureSuccess(response.data);
+  const inv = raw?.invoice ?? {};
+  const sum = raw?.summary ?? {};
+  const rawOrderLists: any[] = Array.isArray(raw?.order_lists) ? raw.order_lists : [];
+
+  return {
+    invoice: {
+      id: Number(inv.id ?? 0),
+      uuid: inv.uuid,
+      code: inv.code ?? '-',
+      date: inv.date ?? '',
+      subject: inv.subject ?? null,
+      letterContent: inv.letter_content ?? inv.letterContent ?? null,
+      description: inv.description ?? null,
+      otherFee: toNumber(inv.other_fee ?? inv.otherFee),
+      additionalFee: toNumber(inv.additional_fee ?? inv.additionalFee),
+      isPaid: toBool(inv.is_paid ?? inv.isPaid),
+      isAlreadyPrint: toBool(inv.is_already_print ?? inv.isAlreadyPrint),
+    },
+    customer: mapCustomer(raw?.customer),
+    orderLists: rawOrderLists.map((ol: any) => {
+      const tarifsRaw: any[] = Array.isArray(ol?.tarifs) ? ol.tarifs : [];
+      return {
+        id: Number(ol?.id ?? 0),
+        uuid: ol?.uuid,
+        code: ol?.code ?? '-',
+        status: ol?.status,
+        hasPpn: toBool(ol?.has_ppn ?? ol?.hasPpn),
+        billInvoice: toNumber(ol?.bill_invoice ?? ol?.billInvoice),
+        ppnAmount: toNumber(ol?.ppn_amount ?? ol?.ppnAmount),
+        totalAmount: toNumber(ol?.total_amount ?? ol?.totalAmount),
+        customer: mapCustomer(ol?.customer),
+        tarifs: tarifsRaw.map((t: any) => {
+          const tarifObj = t?.tarif ?? {};
+          const routes: any[] = Array.isArray(tarifObj?.routes) ? tarifObj.routes : [];
+          const loadingInRoute = routes.find((r) => String(r?.type ?? '').toLowerCase() === 'loading_in');
+          const loadingOutRoute = routes.find((r) => String(r?.type ?? '').toLowerCase() === 'loading_out');
+          const expRaw: any[] = Array.isArray(t?.expeditions) ? t.expeditions : [];
+          return {
+            id: t?.id != null ? Number(t.id) : undefined,
+            loadingIn: t?.loading_in ?? tarifObj?.loading_in ?? loadingInRoute?.address ?? loadingInRoute?.name ?? '',
+            loadingOut: t?.loading_out ?? tarifObj?.loading_out ?? loadingOutRoute?.address ?? loadingOutRoute?.name ?? '',
+            deliveryDestination: t?.delivery_destination ?? t?.deliveryDestination ?? '',
+            vehicle: mapVehicle(t?.vehicle),
+            driver: mapDriver(t?.driver),
+            loadItems: mapPrintLoadItems(t?.load_items),
+            expeditions: expRaw.map((exp: any) => ({
+              id: exp?.id != null ? Number(exp.id) : undefined,
+              code: exp?.code,
+              noSuratDo: exp?.no_surat_do ?? exp?.do_letter_code ?? exp?.code ?? '-',
+              date: exp?.date ?? exp?.created_at ?? '',
+              status: exp?.status,
+              destination: exp?.destination ?? t?.delivery_destination ?? '',
+              loadItems: mapPrintLoadItems(exp?.load_items),
+            })),
+          };
+        }),
+      };
+    }),
+    summary: {
+      totalOrderListAmount: toNumber(sum.total_order_list_amount),
+      otherFee: toNumber(sum.other_fee),
+      additionalFee: toNumber(sum.additional_fee),
+      totalDppAmount: toNumber(sum.total_dpp_amount),
+      ppnRate: toNumber(sum.ppn_rate) || 1.1,
+      totalPpnAmount: toNumber(sum.total_ppn_amount),
+      totalFinalInvoiceAmount: toNumber(sum.total_final_invoice_amount),
+      paidNominal: toNumber(sum.paid_nominal),
+      remainingPayment: toNumber(sum.remaining_payment),
+    },
+  };
 };
 
 export const createFinanceInvoiceBillingPayment = async (payload: CreateFinanceInvoicePaymentPayload): Promise<any> => {

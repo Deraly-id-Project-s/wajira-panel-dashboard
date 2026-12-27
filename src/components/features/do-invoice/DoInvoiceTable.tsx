@@ -16,9 +16,22 @@ interface DoInvoiceTableProps {
   isLoading?: boolean;
   detailHref: (invoice: DoInvoice) => string;
   onDetail: (invoice: DoInvoice) => void;
+  onEdit?: (invoice: DoInvoice) => void;
+  onDelete?: (invoice: DoInvoice) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
-export function DoInvoiceTable({ data, isLoading, detailHref, onDetail }: DoInvoiceTableProps) {
+export function DoInvoiceTable({
+  data,
+  isLoading,
+  detailHref,
+  onDetail,
+  onEdit,
+  onDelete,
+  canEdit = true,
+  canDelete = true,
+}: DoInvoiceTableProps) {
   const router = useRouter();
   const slug = router.query.slug as string;
 
@@ -27,10 +40,32 @@ export function DoInvoiceTable({ data, isLoading, detailHref, onDetail }: DoInvo
       header: 'KODE INVOICE', accessorKey: 'code', sortable: true,
       cell: (item) => <CopyBox text={item.code} href={detailHref(item)} />,
     },
-    { header: 'ORDER LIST', accessorKey: 'orderList.code', cell: (item) => item.orderList?.code ? <CopyBox text={item.orderList?.code} /> : '-' },
     {
-      header: 'CUSTOMER', accessorKey: 'customer.name', cell:
-        (item) => item.orderList?.customer ? <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${item.orderList?.customer?.name}`}>{item.orderList?.customer?.name}</ReferenceLink> : '-'
+      header: 'ORDER LIST',
+      accessorKey: 'orderList.code',
+      cell: (item) => {
+        const list = item.orderLists?.length ? item.orderLists : (item.orderList ? [item.orderList] : []);
+        if (list.length === 0) return '-';
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {list.map((ol) => (
+              <CopyBox key={ol.id} text={ol.code} />
+            ))}
+          </div>
+        );
+      },
+    },
+    {
+      header: 'CUSTOMER',
+      accessorKey: 'customer.name',
+      cell: (item) => {
+        const customer = item.customer ?? item.orderLists?.[0]?.customer ?? item.orderList?.customer;
+        return customer ? (
+          <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${customer.name}`}>
+            {customer.name}
+          </ReferenceLink>
+        ) : '-';
+      },
     },
     { header: 'TANGGAL', accessorKey: 'date', cell: (item) => formatDate(item.date) },
     { header: 'NOMINAL', accessorKey: 'nominal', alignment: 'left', cell: (item) => currenciesFormat('idr', item.nominal) },
@@ -44,11 +79,30 @@ export function DoInvoiceTable({ data, isLoading, detailHref, onDetail }: DoInvo
       cell: (item) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={`Aksi ${item.code}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => onDetail(item)}>Detail</DropdownMenuItem></DropdownMenuContent>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onDetail(item)}>Detail</DropdownMenuItem>
+            {onEdit ? (
+              <DropdownMenuItem
+                disabled={!canEdit || item.isPaid}
+                onSelect={() => onEdit(item)}
+              >
+                Edit
+              </DropdownMenuItem>
+            ) : null}
+            {onDelete ? (
+              <DropdownMenuItem
+                disabled={!canDelete || item.isPaid}
+                onSelect={() => onDelete(item)}
+                className="text-rose-600 focus:text-rose-600"
+              >
+                Hapus
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
         </DropdownMenu>
       ),
     },
-  ], [detailHref, onDetail, slug]);
+  ], [detailHref, onDetail, onEdit, onDelete, canEdit, canDelete, slug]);
 
   return <BaseTable data={data} columns={columns} loading={isLoading} defaultSort={{ key: 'id', direction: 'desc' }} />;
 }

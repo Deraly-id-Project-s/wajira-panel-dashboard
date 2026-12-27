@@ -3,9 +3,11 @@ import { useRouter } from 'next/router';
 import {
   CheckCircle2,
   CreditCard,
+  Edit,
   ExternalLink,
   FileText,
   Image as ImageIcon,
+  ListChecks,
   MoreVertical,
   Printer,
   Receipt,
@@ -14,6 +16,7 @@ import { toast } from 'sonner';
 import type {
   DoInvoiceBillingHistory,
   DoInvoiceBillingHistoryPayload,
+  DoInvoiceOrderList,
 } from '@/@types/do-invoice.types';
 import { DoInvoicePaymentDialog } from '@/components/features/do-invoice/DoInvoicePaymentDialog';
 import { DoInvoicePrintDocument } from '@/components/features/do-invoice/DoInvoicePrintDocument';
@@ -25,6 +28,7 @@ import {
   useCreateDoInvoiceBillingHistory,
   useDeleteDoInvoiceBillingHistory,
   useDoInvoiceDetail,
+  useDoInvoiceOrderListInformation,
   useUpdateDoInvoiceBilling,
   useUpdateDoInvoiceBillingHistory,
 } from '@/hooks/useDoInvoice';
@@ -132,6 +136,7 @@ export default function DoInvoiceDetailPage() {
   const fallbackBackground = getLetterheadByCompanyId(resolvedCompanyId);
   const templatePrint = useReportTemplatePrint(fallbackBackground);
   const detailQuery = useDoInvoiceDetail(id || null);
+  const orderListInfoQuery = useDoInvoiceOrderListInformation(id || null, Boolean(id));
   const createPayment = useCreateDoInvoiceBillingHistory(id);
   const updatePayment = useUpdateDoInvoiceBillingHistory(id);
   const deletePayment = useDeleteDoInvoiceBillingHistory(id);
@@ -333,6 +338,58 @@ export default function DoInvoiceDetailPage() {
     [canEdit],
   );
 
+  const orderListColumns = React.useMemo<ColumnDef<DoInvoiceOrderList>[]>(
+    () => [
+      {
+        header: 'Kode Order List',
+        accessorKey: 'code',
+         alignment: 'left',
+        cell: (ol) => <span className="font-semibold text-slate-900">{ol.code}</span>,
+      },
+      {
+        header: 'Customer',
+         alignment: 'left',
+        cell: (ol) => <span className="text-slate-700">{ol.customer?.name || '-'}</span>,
+      },
+      {
+        header: 'Bill Invoice',
+        accessorKey: 'billInvoice',
+        alignment: 'left',
+        cell: (ol) => currenciesFormat('idr', Number(ol.billInvoice ?? 0)),
+      },
+      {
+        header: 'PPN (1.1%)',
+        alignment: 'left',
+        cell: (ol) => {
+          const hasPpn = Boolean(ol.hasPpn ?? ol.pivot?.hasPpn);
+          return (
+            <Badge
+              variant="outline"
+              className={
+                hasPpn
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border-slate-200 bg-slate-50 text-slate-600'
+              }
+            >
+              {hasPpn ? 'Ya (1.1%)' : 'Tidak'}
+            </Badge>
+          );
+        },
+      },
+      {
+        header: 'Total',
+        alignment: 'left',
+        cell: (ol) => {
+          const bill = Number(ol.billInvoice ?? 0);
+          const hasPpn = Boolean(ol.hasPpn ?? ol.pivot?.hasPpn);
+          const ppn = hasPpn ? Math.round(bill * 0.011) : 0;
+          return <span className="font-semibold text-slate-900">{currenciesFormat('idr', bill + ppn)}</span>;
+        },
+      },
+    ],
+    [],
+  );
+
   const archiveColumns = React.useMemo<ReportArchiveColumn[]>(
     () => [
       { key: 'payment_at', label: 'Tanggal Bayar', width: 18 },
@@ -432,8 +489,12 @@ export default function DoInvoiceDetailPage() {
     },
   ];
 
+  const orderListsDisplay = invoice.orderLists?.length
+    ? invoice.orderLists.map((ol) => ol.code).join(', ')
+    : invoice.orderList?.code;
+
   const invoiceInfo = [
-    { label: 'Kode Order', value: invoice.orderList?.code },
+    { label: 'Kode Order', value: orderListsDisplay },
     { label: 'Customer', value: invoice.customer?.name || invoice.orderList?.customer?.name },
     { label: 'Tanggal', value: formatDate(invoice.date) },
     { label: 'Perihal', value: invoice.subject },
@@ -484,6 +545,16 @@ export default function DoInvoiceDetailPage() {
               >
                 <Printer className="h-4 w-4" />
                 <span>Print</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!canEdit || isPaid}
+                onClick={() => void router.push(`/dashboard/${slug}/do-invoice/edit/${encodeURIComponent(String(invoice.uuid || invoice.id))}`)}
+                className="gap-2"
+              >
+                <Edit className="h-4 w-4" />
+                <span>Edit</span>
               </Button>
               <CustomAndArchiveDocument
                 reportTitle={`DO Invoice - ${invoice.code}`}
@@ -575,6 +646,21 @@ export default function DoInvoiceDetailPage() {
             )}
           </div>
         </CollapsibleBox>
+
+        {/* Daftar Order List */}
+        {(invoice.orderLists?.length ?? 0) > 0 && (
+          <CollapsibleBox
+            title="Daftar DO Order List"
+            description="Order list yang terhubung ke DO invoice ini"
+            icon={ListChecks}
+            defaultExpanded
+          >
+            <BaseTable<DoInvoiceOrderList>
+              data={invoice.orderLists}
+              columns={orderListColumns}
+            />
+          </CollapsibleBox>
+        )}
 
         {/* Riwayat Pembayaran */}
         <CollapsibleBox
@@ -673,6 +759,7 @@ export default function DoInvoiceDetailPage() {
 
       <DoInvoicePrintDocument
         invoice={invoice}
+        orderListInfo={orderListInfoQuery.data}
         template={templatePrint.selectedTemplate}
         fallbackBackground={fallbackBackground}
         companyName={getCompanyName(resolvedCompanyId)}

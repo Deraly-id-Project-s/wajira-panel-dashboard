@@ -107,7 +107,7 @@ export function DoInvoicePaymentDialog({ open, billingId, remainingPayment = 0, 
       <DialogContent closeOnInteractOutside={!isSubmitting} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{history ? 'Edit Pembayaran' : 'Tambah Pembayaran'}</DialogTitle>
-          <DialogDescription>Catat pembayaran kas, BCA IDR, atau BCA USD pada billing invoice.</DialogDescription>
+          <DialogDescription>Masukkan rincian pembayaran untuk melunasi sisa tagihan</DialogDescription>
         </DialogHeader>
         {maxAllowed > 0 && (
           <div className="rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs flex justify-between items-center">
@@ -118,8 +118,7 @@ export function DoInvoicePaymentDialog({ open, billingId, remainingPayment = 0, 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2"><Label htmlFor="cash-payment">Kas Tunai (IDR)</Label><MoneyInput id="cash-payment" value={cash} onChangeValue={handleCashChange} /></div>
           <div className="space-y-2"><Label htmlFor="bca-payment">BCA (IDR)</Label><MoneyInput id="bca-payment" value={bca} onChangeValue={handleBcaChange} /></div>
-          <div className="space-y-2"><Label htmlFor="usd-payment">BCA (USD)</Label><MoneyInput id="usd-payment" currency="USD" value={usd} onChangeValue={setUsd} /></div>
-          <div className="space-y-2"><Label htmlFor="payment-at">Tanggal Pembayaran</Label><Input id="payment-at" type="date" value={paymentAt} max="9999-12-31" onChange={(event) => setPaymentAt(event.target.value)} /></div>
+          <div className="space-y-2 sm:col-span-2"><Label htmlFor="payment-at">Tanggal Pembayaran</Label><Input id="payment-at" type="date" value={paymentAt} max="9999-12-31" onChange={(event) => setPaymentAt(event.target.value)} /></div>
           <div className="space-y-2 sm:col-span-2"><Label htmlFor="payment-note">Catatan</Label><Textarea id="payment-note" value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} /></div>
           <div className="space-y-2 sm:col-span-2"><Label htmlFor="payment-proof">Bukti Bayar</Label><FileInput id="payment-proof" name="payment_proof" accept="image/jpeg,image/png,application/pdf" value={proof} onFileChange={handleProof} helperText="JPG, PNG, atau PDF maksimal 2MB" /></div>
         </div>
