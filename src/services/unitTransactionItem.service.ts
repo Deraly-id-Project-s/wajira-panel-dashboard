@@ -15,6 +15,7 @@ import {
 
 type UnitTransactionItemApiModel = {
   id?: number | string;
+  uuid?: string;
   unit_transaction_id?: number | string;
   unit_type_id?: number | string;
   sparepart_id?: number | string;
@@ -135,6 +136,7 @@ const mapItem = (item: UnitTransactionItemApiModel): UnitTransactionItem => {
 
   return {
     id: String(item.id ?? ''),
+    uuid: item.uuid ? String(item.uuid) : undefined,
     unit_transaction_id: String(item.unit_transaction_id ?? ''),
     unit_type_id:
       item.unit_type_id !== undefined
@@ -591,7 +593,7 @@ export const unitTransactionItemService = {
     if (normalizedIds.length === 0) return;
 
     await apiClient.delete(`${basePath}/bulk-delete`, {
-      params: {
+      data: {
         ids: normalizedIds,
       },
     });

@@ -39,7 +39,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { CopyBox } from '@/components/ui/copy-box';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
-import { cn, isValidParamId } from '@/lib/utils';
+import { cn, isValidParamId, resolveFirstResourceUuid, resolveResourceUuid } from '@/lib/utils';
 import { useRefundList } from '@/hooks/useRefundAdministrasi';
 import type { UnitTransactionRefund } from '@/@types/refund.type';
 import { UnitTypeDetailTable } from '@/components/features/unit-transaksi/UnitTypeDetailTable';
@@ -168,7 +168,7 @@ export default function SalesDetailPage() {
     return found?.name ? found.name.toUpperCase() : getCompanyName(resolvedCompanyId);
   }, [companies, resolvedCompanyId, slug]);
 
-  const detailsQuery = useUnitTransactionTypeDetails(sales?.id ? String(sales.id) : (salesId ? String(salesId) : undefined), { page: 1, perPage: 1000 });
+  const detailsQuery = useUnitTransactionTypeDetails(resolveResourceUuid(sales) || (salesId ? String(salesId) : undefined), { page: 1, perPage: 1000 });
   const detailsList = useMemo(() => {
     const list = detailsQuery.data?.data ?? [];
     return list.map((item) => ({
@@ -272,7 +272,7 @@ export default function SalesDetailPage() {
     if (!sales?.id) return;
     try {
       await updateDocArchive.mutateAsync({
-        id: String(sales.id),
+        id: String(sales.uuid),
         documentArchiveId: Number(archive.id),
       });
       toast.success(`Arsip dokumen berhasil disimpan dan ditautkan ke transaksi (ID Arsip: ${archive.id})`);
@@ -456,7 +456,7 @@ export default function SalesDetailPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[150px] rounded-md border-slate-200 p-1.5 shadow-lg">
               <DropdownMenuItem
-                onClick={() => router.push(`/dashboard/${slug}/transaksi/penjualan-unit/${sales?.id}/refund/${refund.id}`)}
+                onClick={() => router.push(`/dashboard/${slug}/transaksi/penjualan-unit/${encodeURIComponent(resolveResourceUuid(sales) || String(salesId || ''))}/refund/${encodeURIComponent(resolveResourceUuid(refund))}`)}
                 className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer"
               >
                 Detail
@@ -466,7 +466,7 @@ export default function SalesDetailPage() {
         ),
       },
     ],
-    [currencyCode, sales?.id, router, slug]
+    [currencyCode, router, sales, salesId, slug]
   );
 
   const handleCreateUnit = () => {
@@ -478,7 +478,11 @@ export default function SalesDetailPage() {
   };
 
   const handleMarkAsPaid = async () => {
-    const targetBillingId = String(currentBilling?.id || sales?.unit_transaction_billing?.id || billings[0]?.id || '');
+    const targetBillingId = resolveFirstResourceUuid(
+      currentBilling,
+      sales?.unit_transaction_billing,
+      billings[0],
+    );
     if (!targetBillingId) {
       toast.error('Data billing tidak ditemukan pada transaksi ini.');
       return;
@@ -556,7 +560,7 @@ export default function SalesDetailPage() {
       const description = String(`Pengiriman Stok Transaksi beli ${sales?.code} Sebanyak ${detailIds?.length} Unit`);
 
       const activityId = await warehouseActivityService.createIssueActivity({
-        unitTransactionId: String(sales.id),
+        unitTransactionId: String(sales.uuid),
         warehouseId,
         personId,
         description,
@@ -566,9 +570,9 @@ export default function SalesDetailPage() {
 
       await warehouseActivityService.dispatchStock(activityId, detailIds);
 
-      await queryClient.invalidateQueries({ queryKey: ['sales-by-id', companyId, sales.id] });
+      await queryClient.invalidateQueries({ queryKey: ['sales-by-id', companyId, sales.uuid] });
       await queryClient.invalidateQueries({ queryKey: ['sales-transactions'] });
-      await queryClient.invalidateQueries({ queryKey: ['sales-unit-items', sales.id] });
+      await queryClient.invalidateQueries({ queryKey: ['sales-unit-items', sales.uuid] });
       await queryClient.invalidateQueries({ queryKey: ['stock-units'] });
 
       await refetchSales();
@@ -740,7 +744,7 @@ export default function SalesDetailPage() {
                     size="sm"
                     variant="outline"
                     className="border-amber-300 text-amber-700 hover:bg-amber-50"
-                    onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-jual?unit_transaction_id=${sales.id}`)}
+                    onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-jual?unit_transaction_id=${encodeURIComponent(resolveResourceUuid(sales))}`)}
                   >
                     <RotateCcw className="mr-2 h-4 w-4" />
                     Refund
@@ -765,7 +769,7 @@ export default function SalesDetailPage() {
           data={salesData}
           billingHistories={resolvedBillingHistories}
           billingLock={{
-            billingId: billingId || sales?.unit_transaction_billing?.id,
+            billingId: resolveFirstResourceUuid(currentBilling, sales?.unit_transaction_billing, billings[0]),
             isTotalLocked: Boolean(
               currentBilling?.is_total_locked ??
               sales?.billing_summary?.is_total_locked ??
@@ -785,7 +789,7 @@ export default function SalesDetailPage() {
 
         <SalesUnitTable
           lineItems={salesData.lineItems}
-          salesId={sales.id}
+          salesId={resolveResourceUuid(sales)}
           onAddUnit={handleCreateUnit}
           canEdit={canEdit}
           canDelete={canDelete}
@@ -795,7 +799,7 @@ export default function SalesDetailPage() {
         />
 
         <UnitTypeDetailTable
-          transactionId={sales.id}
+          transactionId={resolveResourceUuid(sales)}
           transactionCode={sales.code}
           transactionType="sales"
         />

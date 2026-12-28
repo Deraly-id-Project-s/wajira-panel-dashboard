@@ -23,6 +23,7 @@ import {
   getHistoryTotalIdrEquivalent,
 } from '@/utils/payment-helpers';
 import type { UnitBillingHistory } from '@/@types/unit-billing.types';
+import { resolveResourceUuid } from '@/lib/utils';
 
 export interface BillingHistoryTableProps {
   isUsd: boolean;
@@ -127,7 +128,7 @@ export function BillingHistoryTable({
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setDeleteTargetId(item.id)}
+            onClick={() => setDeleteTargetId(resolveResourceUuid(item))}
             disabled={loading || isPaid}
             type="button"
             className="h-8 w-8 text-rose-500 hover:bg-rose-50 hover:text-rose-700"

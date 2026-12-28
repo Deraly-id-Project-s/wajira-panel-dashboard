@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   ListChecks,
   MoreVertical,
+  Package,
   Printer,
   Receipt,
 } from 'lucide-react';
@@ -44,6 +45,8 @@ import { Badge } from '@/components/ui/badge';
 import BaseTable, { type ColumnDef } from '@/components/ui/base-table';
 import { Button } from '@/components/ui/button';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
+import { CopyBox } from '@/components/ui/copy-box';
+import { ReferenceLink } from '@/components/ui/reference-link';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -87,6 +90,7 @@ import { CustomAndArchiveDocument } from '@/components/ui/CustomAndArchiveDocume
 import type { ReportArchiveColumn, ReportArchiveTotal } from '@/lib/report-archive';
 import { ReportTemplatePrintDialog } from '@/components/ui/report-template-print-dialog';
 import { getObjectStorageUrl } from '@/components/ui/storage-image';
+import { resolveResourceUuid } from '@/lib/utils';
 
 interface PaymentProofLinkProps {
   path?: string | null;
@@ -171,7 +175,7 @@ export default function DoInvoiceDetailPage() {
   const submitPayment = async (payload: DoInvoiceBillingHistoryPayload) => {
     try {
       if (editingHistory) {
-        await updatePayment.mutateAsync({ id: editingHistory.id, payload });
+        await updatePayment.mutateAsync({ id: resolveResourceUuid(editingHistory), payload });
       } else {
         await createPayment.mutateAsync(payload);
       }
@@ -191,7 +195,7 @@ export default function DoInvoiceDetailPage() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await deletePayment.mutateAsync(deleteTarget.id);
+      await deletePayment.mutateAsync(resolveResourceUuid(deleteTarget));
       toast.success('Riwayat pembayaran berhasil dihapus');
       setDeleteTarget(null);
       await detailQuery.refetch();
@@ -206,7 +210,7 @@ export default function DoInvoiceDetailPage() {
     if (billing.isPaid || remaining > 0) return;
     try {
       await updateBilling.mutateAsync({
-        id: billing.id,
+        id: resolveResourceUuid(billing),
         payload: {
           is_paid: true,
           last_payment_at: new Date().toISOString().slice(0, 10),
@@ -343,13 +347,31 @@ export default function DoInvoiceDetailPage() {
       {
         header: 'Kode Order List',
         accessorKey: 'code',
-         alignment: 'left',
-        cell: (ol) => <span className="font-semibold text-slate-900">{ol.code}</span>,
+        alignment: 'left',
+        cell: (ol) => {
+          const targetId = ol.uuid || ol.id;
+          return (
+            <CopyBox
+              text={ol.code || '-'}
+              href={slug && targetId ? `/dashboard/${slug}/order-list/detail/${encodeURIComponent(String(targetId))}` : undefined}
+            />
+          );
+        },
       },
       {
         header: 'Customer',
-         alignment: 'left',
-        cell: (ol) => <span className="text-slate-700">{ol.customer?.name || '-'}</span>,
+        alignment: 'left',
+        cell: (ol) => {
+          const customerName = ol.customer?.name || '-';
+          if (slug && customerName !== '-') {
+            return (
+              <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${encodeURIComponent(customerName)}`}>
+                {customerName}
+              </ReferenceLink>
+            );
+          }
+          return <span className="text-slate-700">{customerName}</span>;
+        },
       },
       {
         header: 'Bill Invoice',
@@ -387,7 +409,144 @@ export default function DoInvoiceDetailPage() {
         },
       },
     ],
-    [],
+    [slug],
+  );
+
+  interface DoInvoiceCargoRow {
+    id: string;
+    orderListCode: string;
+    orderListTargetId: string;
+    routeLabel: string;
+    routeSearch: string;
+    vehicleRegistration: string;
+    driverId: string;
+    driverName: string;
+    loadContent: string;
+    qty: number;
+  }
+
+  const cargoRows = React.useMemo<DoInvoiceCargoRow[]>(() => {
+    const rows: DoInvoiceCargoRow[] = [];
+    const orderLists = invoice?.orderLists ?? [];
+    orderLists.forEach((ol) => {
+      const targetId = String(ol.uuid || ol.id || '');
+      (ol.doOrderListTarifs ?? []).forEach((tarifItem) => {
+        const routeParts = [
+          tarifItem.tarif?.loadingIn,
+          tarifItem.deliveryDestination || tarifItem.tarif?.destination,
+          tarifItem.tarif?.loadingOut,
+        ].filter(Boolean);
+        const routeLabel = routeParts.length > 0 ? routeParts.join(' → ') : '-';
+        const routeSearch = String(
+          tarifItem.tarif?.loadingIn ||
+          tarifItem.deliveryDestination ||
+          tarifItem.tarif?.destination ||
+          tarifItem.tarif?.loadingOut ||
+          '',
+        ).trim();
+        const vehicleRegistration =
+          tarifItem.vehicle?.registrationNumber && tarifItem.vehicle.registrationNumber !== '-'
+            ? tarifItem.vehicle.registrationNumber
+            : '';
+        const driverId = tarifItem.driver?.id ? String(tarifItem.driver.id) : '';
+        const driverName =
+          tarifItem.driver?.name && tarifItem.driver.name !== '-'
+            ? tarifItem.driver.name
+            : '';
+
+        (tarifItem.doOrderListTarifItems ?? []).forEach((item, idx) => {
+          rows.push({
+            id: `${ol.id}-${tarifItem.id}-${item.id || idx}`,
+            orderListCode: ol.code || '-',
+            orderListTargetId: targetId,
+            routeLabel,
+            routeSearch,
+            vehicleRegistration,
+            driverId,
+            driverName,
+            loadContent: item.loadContent || '-',
+            qty: Number(item.qty ?? 0),
+          });
+        });
+      });
+    });
+    return rows;
+  }, [invoice?.orderLists]);
+
+  const cargoColumns = React.useMemo<ColumnDef<DoInvoiceCargoRow>[]>(
+    () => [
+      {
+        header: 'Kode Order List',
+        accessorKey: 'orderListCode',
+        alignment: 'left',
+        cell: (row) => (
+          <CopyBox
+            text={row.orderListCode}
+            href={slug && row.orderListTargetId ? `/dashboard/${slug}/order-list/detail/${encodeURIComponent(row.orderListTargetId)}` : undefined}
+          />
+        ),
+      },
+      {
+        header: 'Rute / Tujuan',
+        accessorKey: 'routeLabel',
+        alignment: 'left',
+        cell: (row) =>
+          slug && row.routeLabel !== '-' && row.routeSearch ? (
+            <ReferenceLink href={`/dashboard/${slug}/master/tarif?search=${encodeURIComponent(row.routeSearch)}`}>
+              {row.routeLabel}
+            </ReferenceLink>
+          ) : (
+            <span className="text-slate-700">{row.routeLabel}</span>
+          ),
+      },
+      {
+        header: 'Armada / Driver',
+        accessorKey: 'vehicleRegistration',
+        alignment: 'left',
+        cell: (row) => {
+          if (!row.vehicleRegistration && !row.driverName) {
+            return <span className="text-slate-700">-</span>;
+          }
+
+          return (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {row.vehicleRegistration ? (
+                slug ? (
+                  <ReferenceLink href={`/dashboard/${slug}/master/armada?search=${encodeURIComponent(row.vehicleRegistration)}`}>
+                    {row.vehicleRegistration}
+                  </ReferenceLink>
+                ) : (
+                  <span className="text-slate-700">{row.vehicleRegistration}</span>
+                )
+              ) : null}
+              {row.vehicleRegistration && row.driverName ? <span className="text-slate-400">/</span> : null}
+              {row.driverName ? (
+                slug && row.driverId ? (
+                  <ReferenceLink href={`/dashboard/${slug}/master/driver/${encodeURIComponent(row.driverId)}`}>
+                    {row.driverName}
+                  </ReferenceLink>
+                ) : (
+                  <span className="text-slate-700">{row.driverName}</span>
+                )
+              ) : null}
+            </div>
+          );
+        },
+      },
+      {
+        header: 'Muatan',
+        accessorKey: 'loadContent',
+        alignment: 'left',
+        cell: (row) => <span className="font-medium text-slate-900">{row.loadContent}</span>,
+      },
+      {
+        header: 'Qty',
+        accessorKey: 'qty',
+        alignment: 'left',
+        cell: (row) => <span className="font-semibold text-slate-900">{row.qty}</span>,
+      },
+    ],
+    [slug],
   );
 
   const archiveColumns = React.useMemo<ReportArchiveColumn[]>(
@@ -489,13 +648,65 @@ export default function DoInvoiceDetailPage() {
     },
   ];
 
-  const orderListsDisplay = invoice.orderLists?.length
-    ? invoice.orderLists.map((ol) => ol.code).join(', ')
-    : invoice.orderList?.code;
+  const linkedOrderLists = invoice.orderLists?.length
+    ? invoice.orderLists
+    : invoice.orderList
+      ? [invoice.orderList]
+      : [];
 
-  const invoiceInfo = [
-    { label: 'Kode Order', value: orderListsDisplay },
-    { label: 'Customer', value: invoice.customer?.name || invoice.orderList?.customer?.name },
+  const uniqueCustomerNames = Array.from(
+    new Set(
+      [
+        ...linkedOrderLists.map((ol) => ol.customer?.name),
+        invoice.customer?.name,
+        invoice.orderList?.customer?.name,
+      ]
+        .map((name) => (typeof name === 'string' ? name.trim() : ''))
+        .filter((name) => Boolean(name) && name !== '-'),
+    ),
+  );
+  const customerNamesLabel = uniqueCustomerNames.join(', ');
+
+  const invoiceInfo: Array<{ label: string; value: React.ReactNode }> = [
+    {
+      label: 'Kode Order',
+      value:
+        linkedOrderLists.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {linkedOrderLists.map((ol) => {
+              const targetId = ol.uuid || ol.id;
+              return (
+                <CopyBox
+                  key={ol.id || ol.code}
+                  text={ol.code || '-'}
+                  href={slug && targetId ? `/dashboard/${slug}/order-list/detail/${encodeURIComponent(String(targetId))}` : undefined}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          '-'
+        ),
+    },
+    {
+      label: 'Customer',
+      value:
+        uniqueCustomerNames.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {uniqueCustomerNames.map((name) =>
+              slug ? (
+                <ReferenceLink key={name} href={`/dashboard/${slug}/master/customer?search=${encodeURIComponent(name)}`}>
+                  {name}
+                </ReferenceLink>
+              ) : (
+                <span key={name}>{name}</span>
+              ),
+            )}
+          </div>
+        ) : (
+          '-'
+        ),
+    },
     { label: 'Tanggal', value: formatDate(invoice.date) },
     { label: 'Perihal', value: invoice.subject },
     { label: 'Biaya Lain', value: currenciesFormat('idr', invoice.otherFee) },
@@ -561,7 +772,7 @@ export default function DoInvoiceDetailPage() {
                 archiveSourceLabel={`DO Invoice ${invoice.code}`}
                 defaultDocumentCode={invoice.code}
                 defaultArchiveName={`DO Invoice - ${invoice.code}`}
-                defaultNotes={`Diarsipkan dari Detail DO Invoice ${invoice.code} (${invoice.customer?.name || invoice.orderList?.customer?.name || '-'})`}
+                defaultNotes={`Diarsipkan dari Detail DO Invoice ${invoice.code} (${customerNamesLabel || '-'})`}
                 periodLabel={invoice.date ? formatDate(invoice.date) : '-'}
                 data={archiveRows}
                 columns={archiveColumns}
@@ -658,6 +869,21 @@ export default function DoInvoiceDetailPage() {
             <BaseTable<DoInvoiceOrderList>
               data={invoice.orderLists}
               columns={orderListColumns}
+            />
+          </CollapsibleBox>
+        )}
+
+        {/* Daftar Muatan */}
+        {cargoRows.length > 0 && (
+          <CollapsibleBox
+            title="Daftar Muatan"
+            description="Rincian item muatan dari DO order list tarif"
+            icon={Package}
+            defaultExpanded
+          >
+            <BaseTable<DoInvoiceCargoRow>
+              data={cargoRows}
+              columns={cargoColumns}
             />
           </CollapsibleBox>
         )}

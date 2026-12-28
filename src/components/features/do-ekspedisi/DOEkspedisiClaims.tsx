@@ -40,6 +40,7 @@ import { TextTruncate } from '@/components/ui/text-truncate';
 import { useCreateExpeditionClaimDocumentation, useDoDetailResourceMutation } from '@/hooks/useDoEkspedisi';
 import { formatCurrency } from '@/lib/utils/currency';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { resolveResourceUuid } from '@/lib/utils';
 import { CLAIM_DOCUMENT_ACCEPT, validateClaimDocument } from './DOEkspedisiClaimForm';
 
 interface DOEkspedisiClaimsProps {
@@ -109,9 +110,9 @@ function ClaimMetric({ label, value, tone = 'default' }: { label: string; value:
 export function DOEkspedisiClaims({ data, onRefresh }: DOEkspedisiClaimsProps) {
   const router = useRouter();
   const { slug } = router.query;
-  const claimMutations = useDoDetailResourceMutation('claim', data.id);
-  const documentationMutations = useDoDetailResourceMutation('documentation', data.id);
-  const createDocumentation = useCreateExpeditionClaimDocumentation(data.id);
+  const claimMutations = useDoDetailResourceMutation('claim', resolveResourceUuid(data));
+  const documentationMutations = useDoDetailResourceMutation('documentation', resolveResourceUuid(data));
+  const createDocumentation = useCreateExpeditionClaimDocumentation(resolveResourceUuid(data));
   const canManageClaims = data.status === 'done' && Boolean(data.driverId);
 
   const [detailDialogOpen, setDetailDialogOpen] = React.useState(false);
@@ -150,13 +151,13 @@ export function DOEkspedisiClaims({ data, onRefresh }: DOEkspedisiClaimsProps) {
 
   const openCreateClaim = () => {
     if (!slug) return;
-    void router.push(`/dashboard/${slug}/do-ekspedisi/detail/${data.id}/claim/create`);
+    void router.push(`/dashboard/${slug}/do-ekspedisi/detail/${encodeURIComponent(resolveResourceUuid(data))}/claim/create`);
   };
 
   const confirmDeleteClaim = async () => {
     if (!deleteClaimTarget) return;
     try {
-      await claimMutations.remove.mutateAsync(deleteClaimTarget.id);
+      await claimMutations.remove.mutateAsync(resolveResourceUuid(deleteClaimTarget));
       toast.success('Claim berhasil dihapus');
       if (selectedClaimId === deleteClaimTarget.id) {
         setSelectedClaimId(null);

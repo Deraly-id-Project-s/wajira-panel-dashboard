@@ -22,6 +22,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import { formatDate } from '@/components/ui/format-date';
 import { useSalesById } from '@/hooks/useSales';
 import { isUnitUsdTransaction } from '@/utils/payment-helpers';
+import { resolveFirstResourceUuid, resolveResourceUuid } from '@/lib/utils';
 
 export default function SalesRefundDetailPageContent({ transactionId, refundId }: { transactionId: string; refundId: string }) {
   const router = useRouter();
@@ -36,8 +37,15 @@ export default function SalesRefundDetailPageContent({ transactionId, refundId }
   const refundQuery = useRefundDetail(refundId);
   const refund = refundQuery.data;
 
-  const targetSalesId = transactionId || refund?.unit_transaction_id || '';
+  const targetSalesId =
+    resolveFirstResourceUuid(refund?.transaction, refund?.unit_transaction, transactionId) ||
+    refund?.unit_transaction_id ||
+    '';
   const { data: sales } = useSalesById(targetSalesId);
+  const transactionRouteId =
+    resolveFirstResourceUuid(sales, refund?.transaction, refund?.unit_transaction, transactionId) ||
+    refund?.unit_transaction_id ||
+    '';
   const isUsdTransaction = isUnitUsdTransaction(refund?.transaction ?? (refund as any)?.unit_transaction ?? refund ?? sales);
   const currencyCode = isUsdTransaction ? 'usd' : 'idr';
 
@@ -50,7 +58,7 @@ export default function SalesRefundDetailPageContent({ transactionId, refundId }
     if (!refund) return;
     try {
       await updatePaidStatusMutation.mutateAsync({
-        id: refund.id,
+        id: resolveResourceUuid(refund),
         payload: {
           is_paid: !refund.is_paid,
           note: !refund.is_paid ? 'Pelunasan penuh refund unit' : 'Batal pelunasan refund unit',
@@ -173,7 +181,7 @@ export default function SalesRefundDetailPageContent({ transactionId, refundId }
     if (!deletingPayment) return;
 
     try {
-      await deletePaymentMutation.mutateAsync(deletingPayment.id);
+      await deletePaymentMutation.mutateAsync(resolveResourceUuid(deletingPayment));
       toast.success('Detail refund penjualan berhasil dihapus');
       setDeletingPayment(null);
     } catch (error: any) {
@@ -202,11 +210,11 @@ export default function SalesRefundDetailPageContent({ transactionId, refundId }
       <div className="space-y-6">
         {/* BREADCRUMB HEADER */}
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <span className="hover:text-slate-800 cursor-pointer" onClick={() => router.push(`/dashboard/${slug}/transaksi/penjualan-unit/${transactionId || refund.unit_transaction_id}`)}>
+          <span className="hover:text-slate-800 cursor-pointer" onClick={() => router.push(`/dashboard/${slug}/transaksi/penjualan-unit/${encodeURIComponent(String(transactionRouteId))}`)}>
             Penjualan Unit
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-          <span className="hover:text-slate-800 cursor-pointer" onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-jual?unit_transaction_id=${transactionId || refund.unit_transaction_id}`)}>
+          <span className="hover:text-slate-800 cursor-pointer" onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-jual?unit_transaction_id=${encodeURIComponent(String(transactionRouteId))}`)}>
             Data Refund Penjualan
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
@@ -216,7 +224,7 @@ export default function SalesRefundDetailPageContent({ transactionId, refundId }
         {/* HEADLINE & ACTIONS */}
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
-            <Button onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-jual?unit_transaction_id=${transactionId || refund.unit_transaction_id}`)} variant="ghost" size="sm" className="h-9 w-9 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer p-0">
+            <Button onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-jual?unit_transaction_id=${encodeURIComponent(String(transactionRouteId))}`)} variant="ghost" size="sm" className="h-9 w-9 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer p-0">
               <ArrowLeft className="h-4 w-4 text-slate-700" />
             </Button>
             <div className="space-y-1">

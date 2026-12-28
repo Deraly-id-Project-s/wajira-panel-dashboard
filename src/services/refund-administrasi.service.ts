@@ -42,6 +42,7 @@ const mapItemDetail = (item: any): UnitTransactionItemDetail => ({
 
 const mapRefundPayment = (payment: any) => ({
   id: toString(payment.id),
+  uuid: payment.uuid ? toString(payment.uuid) : undefined,
   code: payment.code ? String(payment.code) : undefined,
   unit_transaction_refund_id: toString(payment.unit_transaction_refund_id),
   cash_id: payment.cash_id ? toString(payment.cash_id) : undefined,
@@ -81,6 +82,7 @@ const mapRefund = (item: any): UnitTransactionRefund => ({
   transaction: item.transaction ?? item.unit_transaction
     ? {
       id: (item.transaction ?? item.unit_transaction).id ? toString((item.transaction ?? item.unit_transaction).id) : undefined,
+      uuid: (item.transaction ?? item.unit_transaction).uuid ? toString((item.transaction ?? item.unit_transaction).uuid) : undefined,
       code: (item.transaction ?? item.unit_transaction).code || undefined,
       type: (item.transaction ?? item.unit_transaction).type || undefined,
       person: (item.transaction ?? item.unit_transaction).person

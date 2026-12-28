@@ -14,6 +14,7 @@ import { SearchableSelect } from '@/components/features/vehicle-data/SearchableS
 import { formatCurrency } from '@/lib/utils/currency';
 import { formatDate } from '@/lib/utils/format';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { resolveResourceUuid } from '@/lib/utils';
 import type { DoEkspedisi } from '@/@types/do-ekspedisi.types';
 import type { DriverCashAdvance, DriverCashAdvanceClaim } from '@/@types/driver-cash-advance.types';
 import {
@@ -88,9 +89,9 @@ export function DOEkspedisiCashAdvanceClaims({ data, onRefresh }: DOEkspedisiCas
     is_approve: true,
     enabled: canManage && open && !editingClaim,
   });
-  const applyCashAdvance = useApplyDriverCashAdvance(data.id);
-  const updateCashAdvanceClaim = useUpdateDriverCashAdvanceClaim(data.id);
-  const deleteCashAdvanceClaim = useDeleteDriverCashAdvanceClaim(data.id);
+  const applyCashAdvance = useApplyDriverCashAdvance(resolveResourceUuid(data));
+  const updateCashAdvanceClaim = useUpdateDriverCashAdvanceClaim(resolveResourceUuid(data));
+  const deleteCashAdvanceClaim = useDeleteDriverCashAdvanceClaim(resolveResourceUuid(data));
 
   const availableItems = React.useMemo(
     () => availableCashAdvances.data?.data ?? [],

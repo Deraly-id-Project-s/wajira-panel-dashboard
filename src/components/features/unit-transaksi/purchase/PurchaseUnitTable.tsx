@@ -17,6 +17,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { getUsdCostsFromItem } from '@/utils/payment-helpers';
+import { resolveResourceUuid } from '@/lib/utils';
 import UnitTransactionSummaryFooter from '../UnitTransactionSummaryFooter';
 
 interface Props {
@@ -43,6 +44,7 @@ export default function PurchaseUnitTable({
   hideWrapper = false,
 }: Props) {
   const router = useRouter();
+  const routePurchaseId = typeof router.query.id === 'string' ? router.query.id : purchaseId;
   const { data, isLoading, isError } = usePurchaseUnitItems(initialItems ? undefined : purchaseId);
   const { data: typeUnits } = useTypeUnits();
   const { data: allDetails = [] } = useUnitItemDetailsByTransactionId(readOnly ? undefined : purchaseId);
@@ -92,7 +94,10 @@ export default function PurchaseUnitTable({
   };
 
   const handleBulkDeleteConfirm = async () => {
-    const ids = Array.from(selectedIds);
+    const ids = items
+      .filter((item) => selectedIds.has(String(item.id)))
+      .map((item) => resolveResourceUuid(item))
+      .filter(Boolean);
     if (ids.length === 0) {
       toast.error('Pilih minimal satu item untuk dihapus');
       return;
@@ -109,12 +114,12 @@ export default function PurchaseUnitTable({
 
   // ACTIONS
   const handleDetail = useCallback((unitId: string) => {
-    router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${purchaseId}/unit/${unitId}`);
-  }, [router, slug, purchaseId]);
+    router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(routePurchaseId)}/unit/${encodeURIComponent(unitId)}`);
+  }, [router, slug, routePurchaseId]);
 
   const handleEdit = useCallback((unitId: string) => {
-    router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${purchaseId}/unit/${unitId}/edit`);
-  }, [router, slug, purchaseId]);
+    router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(routePurchaseId)}/unit/${encodeURIComponent(unitId)}/edit`);
+  }, [router, slug, routePurchaseId]);
 
   const isUsd = Boolean(
     isUsdTransaction ??
@@ -362,15 +367,15 @@ export default function PurchaseUnitTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => !isPaid && handleEdit(item.id)} disabled={!canEdit || isPaid}>
+              <DropdownMenuItem onClick={() => !isPaid && handleEdit(resolveResourceUuid(item))} disabled={!canEdit || isPaid}>
                 Edit
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleDetail(item.id)}>
+              <DropdownMenuItem onClick={() => handleDetail(resolveResourceUuid(item))}>
                 Detail / Kelola Unit
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="text-red-600 focus:text-red-600 focus:bg-red-50"
-                onClick={() => !isPaid && setUnitToDelete(item.id)}
+                onClick={() => !isPaid && setUnitToDelete(resolveResourceUuid(item))}
                 disabled={!canDelete || isPaid}
               >
                 Hapus
@@ -428,7 +433,7 @@ export default function PurchaseUnitTable({
               Bulk Delete ({selectedIds.size})
             </Button>
             <Button
-              onClick={() => !isPaid && router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${purchaseId}/create-unit`)}
+              onClick={() => !isPaid && router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(routePurchaseId)}/create-unit`)}
               className="btn-primary!"
               disabled={isPaid || !canEdit}>
               <Plus className="h-4 w-4 mr-2" />

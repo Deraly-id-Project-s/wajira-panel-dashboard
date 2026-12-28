@@ -19,6 +19,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { useUpdateUnitTransactionDocumentTemplate } from '@/hooks/useUnitTransaction';
 import { isUnitUsdTransaction } from '@/utils/payment-helpers';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { resolveResourceUuid } from '@/lib/utils';
 
 export default function EditSalesUnitPage() {
     const router = useRouter();
@@ -29,7 +30,8 @@ export default function EditSalesUnitPage() {
 
     const { companyId } = useCompany();
     const { data: salesDetail, isLoading: salesLoading } = useSalesDetail(salesId);
-    const { data: itemResponse, isLoading: itemLoading } = useSalesUnitItems(salesId);
+    const numericSalesId = salesDetail?.raw?.id ? String(salesDetail.raw.id) : undefined;
+    const { data: itemResponse, isLoading: itemLoading } = useSalesUnitItems(numericSalesId);
     const { data: singleUnitItem, isLoading: isSingleItemLoading } = useUnitTransactionItemById(selectedUnitId ? String(selectedUnitId) : '');
     const { data: unitTypes, isLoading: typeUnitLoading } = useTypeUnits({
         sort_by: 'created_at',
@@ -40,7 +42,7 @@ export default function EditSalesUnitPage() {
     const updateMutation = useUpdateUnitItem();
     const updateTemplateMutation = useUpdateUnitTransactionDocumentTemplate();
 
-    const item = singleUnitItem ?? (itemResponse?.data ?? []).find((row) => String(row.id) === String(selectedUnitId ?? ''));
+    const item = singleUnitItem ?? (itemResponse?.data ?? []).find((row) => resolveResourceUuid(row) === String(selectedUnitId ?? '') || String(row.id) === String(selectedUnitId ?? ''));
     const invoiceCode = salesDetail?.raw?.code ?? '-';
     const isUsd = isUnitUsdTransaction(salesDetail?.raw ?? salesDetail?.ui ?? (item as any)?.unit_transaction ?? item);
 

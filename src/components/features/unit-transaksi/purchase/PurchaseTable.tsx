@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { PaginationMeta } from '@/@types/pagination.types';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { cn, resolveResourceUuid } from '@/lib/utils';
 import SearchVehicleModal from '@/components/features/vehicle/SearchVehicleModal';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { CopyBox } from '@/components/ui/copy-box';
@@ -224,7 +224,7 @@ export default function PurchaseTable({
                   </Tooltip>
                 </TooltipProvider>
               )}
-              <CopyBox text={item.code} href={`/dashboard/${slug}/transaksi/pembelian-unit/${item.id}`} />
+              <CopyBox text={item.code} href={`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(resolveResourceUuid(item))}`} />
             </div>
           );
         },
@@ -363,12 +363,12 @@ export default function PurchaseTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${item.id}`)}>
+              <DropdownMenuItem onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(resolveResourceUuid(item))}`)}>
                 Detail
               </DropdownMenuItem>
               {canEdit && (
                 <>
-                  <DropdownMenuItem onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${item.id}/edit`)}>
+                  <DropdownMenuItem onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(resolveResourceUuid(item))}/edit`)}>
                     Edit
                   </DropdownMenuItem>
                   {(() => {
@@ -395,7 +395,7 @@ export default function PurchaseTable({
                       );
                     }
                     return (
-                      <DropdownMenuItem onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-beli?unit_transaction_id=${item.id}`)}>
+                      <DropdownMenuItem onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-beli?unit_transaction_id=${encodeURIComponent(resolveResourceUuid(item))}`)}>
                         Refund Beli
                       </DropdownMenuItem>
                     );
@@ -406,7 +406,7 @@ export default function PurchaseTable({
                         <span className="block">
                           <DropdownMenuItem
                             disabled={!item.documentTemplateId}
-                            onClick={() => item.documentTemplateId && window.open(`/dashboard/${slug}/transaksi/pembelian-unit/print/${item.id}`, '_blank')}
+                            onClick={() => item.documentTemplateId && window.open(`/dashboard/${slug}/transaksi/pembelian-unit/print/${encodeURIComponent(resolveResourceUuid(item))}`, '_blank')}
                           >
                             Print
                           </DropdownMenuItem>
@@ -429,7 +429,7 @@ export default function PurchaseTable({
                       e.preventDefault();
                       return;
                     }
-                    onDelete(item.id);
+                    onDelete(resolveResourceUuid(item));
                   }}
                 >
                   Hapus

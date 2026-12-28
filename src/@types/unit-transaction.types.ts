@@ -85,6 +85,7 @@ export interface UnitTransactionBillingSummary {
 
 export interface UnitTransaction {
   id: string;
+  uuid?: string;
   code: string;
   created_at: string;
   supplier: string;
@@ -148,6 +149,7 @@ export interface WarehouseSubBlock {
 
 export interface UnitTransactionItemDetail {
   id: string;
+  uuid?: string;
   unit_transaction_item_id: string;
   code: string;
   created_at: string | undefined;
@@ -199,6 +201,7 @@ export interface UnitTransactionItemDetail {
 
 export interface UnitTransactionDetail {
   id: string;
+  uuid?: string;
   code: string;
   created_at: string;
   stock_state: string;
@@ -275,6 +278,7 @@ export interface UsdCostItem {
 
 export interface UnitTransactionItem {
   id: string;
+  uuid?: string;
   unit_transaction_id: string;
   unit_type_id?: string;
   sparepart_id?: string;

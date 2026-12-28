@@ -27,6 +27,7 @@ import { purchaseService } from '@/services/purchase.service';
 import { generateSalesCode } from '@/lib/utils/sales';
 import { isUnitUsdTransaction } from '@/utils/payment-helpers';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { resolveResourceUuid } from '@/lib/utils';
 import {
   usePurchaseById,
   useUpdateUnitTransactionDocumentTemplate,
@@ -224,7 +225,8 @@ export function UnitTransactionCreatePage({ type, mode }: UnitTransactionCreateP
       const response = await createPurchase.mutateAsync(payload);
       const code = response?.code || generatedCode;
       toast.success(`Transaksi Pembelian Unit Tipe berhasil ditambahkan dengan kode transaksi ${code}`);
-      router.push(`${transactionPath}/${response?.id}`);
+      const targetId = resolveResourceUuid(response);
+      router.push(targetId ? `${transactionPath}/${encodeURIComponent(targetId)}` : transactionPath);
     } catch (error) {
       hideLoading();
       const err = error as any;
@@ -318,7 +320,8 @@ export function UnitTransactionCreatePage({ type, mode }: UnitTransactionCreateP
       const response = await createSales.mutateAsync(payload);
       const code = response?.code || generatedCode;
       toast.success(`Transaksi Penjualan Unit Tipe berhasil ditambahkan dengan kode transaksi ${code}`);
-      router.push(response?.id ? `${transactionPath}/${response.id}` : transactionPath);
+      const targetId = resolveResourceUuid(response);
+      router.push(targetId ? `${transactionPath}/${encodeURIComponent(targetId)}` : transactionPath);
     } catch (error) {
       hideLoading();
       const message = readApiErrorMessage(error, 'Gagal menambahkan penjualan unit');
@@ -374,7 +377,7 @@ export function UnitTransactionCreatePage({ type, mode }: UnitTransactionCreateP
       }
 
       const payload = {
-        unit_transaction_id: transactionId,
+        unit_transaction_id: String(transactionDetail?.id ?? transactionId),
         unit_type_id: unitTypeId,
         qty_total: qty,
         price,
@@ -413,7 +416,8 @@ export function UnitTransactionCreatePage({ type, mode }: UnitTransactionCreateP
 
       const code = (response as { code?: string } | undefined)?.code || transactionDetail?.code || transactionId;
       toast.success(`Transaksi ${isPurchase ? 'Pembelian' : 'Penjualan'} Unit Tipe berhasil ditambahkan dengan kode transaksi ${code}`);
-      router.push(`${transactionPath}/${transactionId}`);
+      const targetId = resolveResourceUuid(transactionDetail) || transactionId;
+      router.push(`${transactionPath}/${encodeURIComponent(targetId)}`);
     } catch (error: any) {
       hideLoading();
       const message = getApiErrorMessage(error) || readApiErrorMessage(error, 'Gagal menambahkan unit.');

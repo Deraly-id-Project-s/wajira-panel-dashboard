@@ -29,6 +29,7 @@ export interface UnitTransactionRefund {
   payments?: UnitTransactionRefundPayment[];
   transaction?: {
     id?: string;
+    uuid?: string;
     code?: string;
     type?: string;
     is_usd_transaction?: boolean;
@@ -39,6 +40,7 @@ export interface UnitTransactionRefund {
   } | null;
   unit_transaction?: {
     id?: string;
+    uuid?: string;
     code?: string;
     type?: string;
     is_usd_transaction?: boolean;
@@ -51,6 +53,7 @@ export interface UnitTransactionRefund {
 
 export interface UnitTransactionRefundPayment {
   id: string;
+  uuid?: string;
   code?: string;
   unit_transaction_refund_id: string;
   cash_id?: string;

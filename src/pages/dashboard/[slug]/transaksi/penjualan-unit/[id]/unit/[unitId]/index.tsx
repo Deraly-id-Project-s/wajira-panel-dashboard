@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { CheckCircle2, ListTodo as ListTodoIcon } from 'lucide-react';
-import { cn, isValidParamId } from '@/lib/utils';
+import { cn, isValidParamId, resolveResourceUuid } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -118,7 +118,9 @@ export default function SalesUnitDetailPage() {
 
   const fallbackUnitItemFromSales = useMemo(() => {
     const rows = salesData?.raw?.unit_transaction_items ?? [];
-    const hit = rows.find((item) => String(item?.id ?? '') === String(selectedUnitId ?? ''));
+    const hit = rows.find(
+      (item) => resolveResourceUuid(item) === String(selectedUnitId ?? '') || String(item?.id ?? '') === String(selectedUnitId ?? ''),
+    );
     if (!hit) return null;
 
     const soldDetails = hit.unit_type_sold_details ?? [];
@@ -498,7 +500,7 @@ export default function SalesUnitDetailPage() {
         onOpenChange={setIsAddModalOpen}
         unitTypeId={currentUnitTypeId}
         unitTypeName={unitTypeData?.name ?? effectiveUnitItem?.unit_type?.name}
-        unitTransactionItemId={selectedUnitId ?? ''}
+        unitTransactionItemId={resolveResourceUuid(effectiveUnitItem) || selectedUnitId || ''}
         companyId={companyId}
         remainingQty={remainingQty}
         onSuccess={() => setSelectedSalesIds(new Set())}

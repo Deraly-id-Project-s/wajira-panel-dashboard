@@ -16,6 +16,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { UnitTransactionSummaryFooter } from '@/components/features/unit-transaksi/UnitTransactionSummaryFooter';
+import { resolveResourceUuid } from '@/lib/utils';
 
 interface Props {
   lineItems: SalesLineItem[];
@@ -42,6 +43,7 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
 
   const slugQuery = router.query.slug;
   const slug = Array.isArray(slugQuery) ? slugQuery[0] : slugQuery || '';
+  const routeSalesId = typeof router.query.id === 'string' ? router.query.id : salesId;
   const basePath = slug ? `/dashboard/${slug}/transaksi/penjualan-unit` : '/transaksi/penjualan-unit';
 
   const items = useMemo(() => {
@@ -97,7 +99,10 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
   };
 
   const handleBulkDeleteConfirm = async () => {
-    const ids = Array.from(selectedIds);
+    const ids = items
+      .filter((item) => selectedIds.has(String(item.id)))
+      .map((item) => resolveResourceUuid(item))
+      .filter(Boolean);
     if (ids.length === 0) {
       toast.error('Pilih minimal satu item');
       return;
@@ -224,17 +229,17 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {!isPaid && (
-                  <DropdownMenuItem onClick={() => router.push(`${basePath}/${salesId}/unit/${item.id}/edit`)} disabled={!canEdit && isPaid}>
+                  <DropdownMenuItem onClick={() => router.push(`${basePath}/${encodeURIComponent(routeSalesId)}/unit/${encodeURIComponent(resolveResourceUuid(item))}/edit`)} disabled={!canEdit && isPaid}>
                     Edit
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => router.push(`${basePath}/${salesId}/unit/${item.id}`)}>
+                <DropdownMenuItem onClick={() => router.push(`${basePath}/${encodeURIComponent(routeSalesId)}/unit/${encodeURIComponent(resolveResourceUuid(item))}`)}>
                   Detail
                 </DropdownMenuItem>
                 {!isPaid && (
                   <DropdownMenuItem
                     className="text-red-600 focus:bg-red-50 focus:text-red-600"
-                    onClick={() => !isPaid && setDeleteId(item.id)}
+                    onClick={() => !isPaid && setDeleteId(resolveResourceUuid(item))}
                     disabled={!canDelete && isPaid}
                   >
                     Hapus
@@ -335,17 +340,17 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {!isPaid && (
-                <DropdownMenuItem onClick={() => router.push(`${basePath}/${salesId}/unit/${item.id}/edit`)} disabled={!canEdit && isPaid}>
+                <DropdownMenuItem onClick={() => router.push(`${basePath}/${encodeURIComponent(routeSalesId)}/unit/${encodeURIComponent(resolveResourceUuid(item))}/edit`)} disabled={!canEdit && isPaid}>
                   Edit
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={() => router.push(`${basePath}/${salesId}/unit/${item.id}`)}>
+              <DropdownMenuItem onClick={() => router.push(`${basePath}/${encodeURIComponent(routeSalesId)}/unit/${encodeURIComponent(resolveResourceUuid(item))}`)}>
                 Detail
               </DropdownMenuItem>
               {!isPaid && (
                 <DropdownMenuItem
                   className="text-red-600 focus:bg-red-50 focus:text-red-600"
-                  onClick={() => !isPaid && setDeleteId(item.id)}
+                  onClick={() => !isPaid && setDeleteId(resolveResourceUuid(item))}
                   disabled={!canDelete && isPaid}
                 >
                   Hapus
@@ -356,7 +361,7 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
         ),
       },
     ];
-  }, [isUsd, slug, canEdit, canDelete, basePath, salesId, router, getUnitTypeName, isPaid]);
+  }, [isUsd, slug, canEdit, canDelete, basePath, routeSalesId, router, getUnitTypeName, isPaid]);
 
   return (
     <div className="space-y-4">

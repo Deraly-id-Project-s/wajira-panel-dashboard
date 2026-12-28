@@ -13,6 +13,7 @@ import { useDrivers } from '@/hooks/useDriver';
 import { useVehicleFleetLookups } from '@/hooks/useVehicleFleetLookups';
 import { ApiValidationError } from '@/lib/api/response';
 import { formatTarifRouteName } from '@/lib/tarif-route-helper';
+import { resolveResourceUuid } from '@/lib/utils';
 
 export default function CreateOrderListPage() {
   const router = useRouter();
@@ -108,7 +109,7 @@ export default function CreateOrderListPage() {
       }
 
       toast.success('Order list berhasil ditambahkan');
-      await router.push(`/dashboard/${slug}/order-list/detail/${created.id}`);
+      await router.push(`/dashboard/${slug}/order-list/detail/${encodeURIComponent(resolveResourceUuid(created))}`);
     } catch (error: any) {
       if (error instanceof ApiValidationError) {
         toast.error(error.message || 'Validasi data order list gagal');

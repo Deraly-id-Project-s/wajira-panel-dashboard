@@ -22,6 +22,7 @@ import {
   useUpdateExpeditionClaimApplication,
 } from '@/hooks/useDoEkspedisi';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { resolveResourceUuid } from '@/lib/utils';
 import type { DoEkspedisi, DoEkspedisiClaim, DoEkspedisiClaimApplication } from '@/@types/do-ekspedisi.types';
 import { CopyBox } from '@/components/ui/copy-box';
 import { useRouter } from 'next/router';
@@ -101,9 +102,9 @@ export function DOEkspedisiClaimApplications({ data, onRefresh }: DOEkspedisiCla
   const canManageClaims = ['draft', 'pending'].includes(String(data.status).toLowerCase()) && Boolean(data.driverId);
   const canApplyClaims = canManageClaims && data.ujNominal > 0;
   const availableClaims = useAvailableExpeditionClaims(data.driverId, canManageClaims && applyOpen);
-  const applyClaim = useApplyExpeditionClaim(data.id);
-  const updateClaim = useUpdateExpeditionClaimApplication(data.id);
-  const deleteClaim = useDeleteExpeditionClaimApplication(data.id);
+  const applyClaim = useApplyExpeditionClaim(resolveResourceUuid(data));
+  const updateClaim = useUpdateExpeditionClaimApplication(resolveResourceUuid(data));
+  const deleteClaim = useDeleteExpeditionClaimApplication(resolveResourceUuid(data));
 
   const router = useRouter();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';

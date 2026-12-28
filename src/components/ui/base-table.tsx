@@ -540,6 +540,10 @@ export default function BaseTable<T>({
     const next = new Set<string>(selectedIds || new Set<string>());
     sortedData.forEach((item) => {
       const id = getRowIdInternal(item);
+      if (isCheckboxDisabled?.(item)) {
+        next.delete(id);
+        return;
+      }
       if (checked) {
         next.add(id);
       } else {
@@ -629,16 +633,19 @@ export default function BaseTable<T>({
     });
   }, [data, activeSort, onSortChange]);
 
+  const selectableRows = useMemo(() => {
+    if (!isCheckboxDisabled) return sortedData;
+    return sortedData.filter((item) => !isCheckboxDisabled(item));
+  }, [sortedData, isCheckboxDisabled]);
+
+  const isAllSelectableChecked = useMemo(() => {
+    return selectableRows.length > 0 && selectableRows.every((item) => selectedIds?.has(getRowIdInternal(item)));
+  }, [selectableRows, selectedIds, getRowIdInternal]);
+
   const isMasterCheckboxDisabled = useMemo(() => {
     if (!selectedIds || !isCheckboxDisabled) return false;
-    const allChecked = sortedData.length > 0 && sortedData.every((item) => selectedIds.has(getRowIdInternal(item)));
-    if (allChecked) return false;
-
-    return sortedData.some((item) => {
-      const isChecked = selectedIds.has(getRowIdInternal(item));
-      return !isChecked && isCheckboxDisabled(item);
-    });
-  }, [sortedData, selectedIds, isCheckboxDisabled, getRowIdInternal]);
+    return selectableRows.length === 0;
+  }, [selectableRows.length, selectedIds, isCheckboxDisabled]);
 
   const currentPage = meta?.currentPage ?? 1;
   const itemsPerPage = meta?.perPage ?? perPage;
@@ -1027,7 +1034,7 @@ export default function BaseTable<T>({
                       )}
                     >
                       <Checkbox
-                        checked={sortedData.length > 0 && sortedData.every((item) => selectedIds?.has(getRowIdInternal(item)))}
+                        checked={isAllSelectableChecked}
                         onCheckedChange={handleToggleAll}
                         disabled={isMasterCheckboxDisabled}
                         aria-label="Pilih semua"
@@ -1070,7 +1077,7 @@ export default function BaseTable<T>({
                   {showCheckbox && (
                     <TableHead className={cn("sticky left-0 z-10 w-[44px] min-w-[44px] max-w-[44px] border-r border-slate-200 px-3 py-3 text-center shadow-[4px_0_6px_-4px_rgba(0,0,0,0.05)] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] sm:px-4 sm:py-4", headerRowClassName)}>
                       <Checkbox
-                        checked={sortedData.length > 0 && sortedData.every((item) => selectedIds?.has(getRowIdInternal(item)))}
+                        checked={isAllSelectableChecked}
                         onCheckedChange={handleToggleAll}
                         disabled={isMasterCheckboxDisabled}
                         aria-label="Pilih semua"

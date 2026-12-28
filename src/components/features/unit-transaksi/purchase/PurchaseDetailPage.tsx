@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { CopyBox } from '@/components/ui/copy-box';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
-import { cn } from '@/lib/utils';
+import { cn, resolveFirstResourceUuid, resolveResourceUuid } from '@/lib/utils';
 import { useRefundList } from '@/hooks/useRefundAdministrasi';
 import type { UnitTransactionRefund } from '@/@types/refund.type';
 import type { DocumentArchive } from '@/@types/document-archive.types';
@@ -80,15 +80,15 @@ export default function PurchaseDetailPage() {
   const { slug, id } = router.query;
   const { data: purchase, isLoading, isError, refetch: refetchPurchase } = usePurchaseById(id as string);
   const { data: documentTemplate } = useDocumentTemplate(purchase?.documentTemplateId ?? null);
-  const { data: billings = [] } = useUnitBillings(purchase?.id);
-  const { data: currentBilling, isLoading: billingLoading } = useCurrentBilling(String(purchase?.id ?? ''));
+  const { data: billings = [] } = useUnitBillings(purchase?.uuid);
+  const { data: currentBilling, isLoading: billingLoading } = useCurrentBilling(String(purchase?.uuid ?? ''));
   const billingId = String(currentBilling?.id ?? '');
-  const { data: billingHistories = [], isLoading: historyLoading } = useBillingHistory(billingId || undefined, String(purchase?.id ?? ''));
-  const { data: unitItemsResponse, isLoading: unitItemsLoading } = usePurchaseUnitItems(purchase?.id);
+  const { data: billingHistories = [], isLoading: historyLoading } = useBillingHistory(billingId || undefined, String(purchase?.uuid ?? ''));
+  const { data: unitItemsResponse, isLoading: unitItemsLoading } = usePurchaseUnitItems(purchase?.uuid);
   const updateBillingIsPaid = useUpdateBillingIsPaid();
   const { data: typeUnits } = useTypeUnits();
   const { data: refundResponse, isLoading: refundLoading } = useRefundList({
-    unit_transaction_id: String(purchase?.id ?? id ?? ''),
+    unit_transaction_id: String(purchase?.uuid ?? id ?? ''),
     perPage: 50,
   });
   const refundList = useMemo(() => {
@@ -136,7 +136,7 @@ export default function PurchaseDetailPage() {
       : (purchase?.unit_transaction_billing?.unit_transaction_billing_histories ?? []).map((history) => ({
         id: String(history.id ?? ''),
         unit_transaction_billing_id: String(history.unit_transaction_billing_id ?? purchase?.unit_transaction_billing?.id ?? ''),
-        unit_transaction_id: purchase?.id,
+        unit_transaction_id: purchase?.uuid,
         payment_proof: history.payment_proof ?? null,
         bca_payment_amount: Number((history as any).bca_payment_amount ?? (history as any).bca_payment ?? 0),
         cash_payment_amount: Number((history as any).cash_payment_amount ?? (history as any).cash_payment ?? 0),
@@ -158,7 +158,7 @@ export default function PurchaseDetailPage() {
     return found?.name ? found.name.toUpperCase() : getCompanyName(resolvedCompanyId);
   }, [companies, resolvedCompanyId, slug]);
 
-  const detailsQuery = useUnitTransactionTypeDetails(purchase?.id ? String(purchase.id) : (id ? String(id) : undefined), { page: 1, perPage: 1000 });
+  const detailsQuery = useUnitTransactionTypeDetails(resolveResourceUuid(purchase) || (id ? String(id) : undefined), { page: 1, perPage: 1000 });
   const detailsList = useMemo(() => {
     const list = detailsQuery.data?.data ?? [];
     return list.map((item) => ({
@@ -261,10 +261,11 @@ export default function PurchaseDetailPage() {
   );
 
   const handleArchiveSuccess = async (archive: DocumentArchive) => {
-    if (!purchase?.id) return;
+    const targetId = resolveResourceUuid(purchase) || (id ? String(id) : '');
+    if (!targetId) return;
     try {
       await updateDocArchive.mutateAsync({
-        id: String(purchase.id),
+        id: targetId,
         documentArchiveId: Number(archive.id),
       });
       toast.success(`Arsip dokumen berhasil disimpan dan ditautkan ke transaksi (ID Arsip: ${archive.id})`);
@@ -431,7 +432,7 @@ export default function PurchaseDetailPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[150px] rounded-md border-slate-200 p-1.5 shadow-lg">
               <DropdownMenuItem
-                onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${purchase?.id}/refund/${refund.id}`)}
+                onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(resolveResourceUuid(purchase) || String(id || ''))}/refund/${encodeURIComponent(resolveResourceUuid(refund))}`)}
                 className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer"
               >
                 Detail
@@ -441,11 +442,15 @@ export default function PurchaseDetailPage() {
         ),
       },
     ],
-    [currencyCode, purchase?.id, router, slug]
+    [currencyCode, id, purchase, router, slug]
   );
 
   const handleMarkAsPaid = async () => {
-    const targetBillingId = String(currentBilling?.id || purchase?.unit_transaction_billing?.id || billings[0]?.id || '');
+    const targetBillingId = resolveFirstResourceUuid(
+      currentBilling,
+      purchase?.unit_transaction_billing,
+      billings[0],
+    );
     if (!targetBillingId) {
       toast.error('Data billing tidak ditemukan pada transaksi ini.');
       return;
@@ -461,7 +466,7 @@ export default function PurchaseDetailPage() {
   };
 
   const handleReceipt = async () => {
-    if (!purchase?.id) return;
+    if (!purchase?.uuid) return;
     if (purchase.warehouse_activity) {
       setIsReceiveDialogOpen(false);
       return;
@@ -471,7 +476,7 @@ export default function PurchaseDetailPage() {
     try {
       const warehouseId = String(purchase.warehouse?.id ?? '').trim();
       const personId = String(purchase.person?.id ?? '').trim();
-      const purchaseId = String(purchase?.id);
+      const purchaseId = String(purchase?.uuid);
 
       if (!warehouseId) {
         toast.error('warehouse_id belum tersedia pada transaksi ini.');
@@ -530,7 +535,7 @@ export default function PurchaseDetailPage() {
       const description = String(`Penerimaan Stok Transaksi beli ${purchase?.code} Sebanyak ${detailIds?.length} Unit`);
 
       const activityId = await warehouseActivityService.createReceiptActivity({
-        unitTransactionId: String(purchase.id),
+        unitTransactionId: String(purchase.uuid),
         warehouseId,
         description,
         personId,
@@ -613,7 +618,7 @@ export default function PurchaseDetailPage() {
                 size="sm"
                 disabled={isPaid ? false : !canEdit}
                 variant="default"
-                onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${purchase.id}/payment`)}>
+                onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${purchase.uuid}/payment`)}>
                 <CreditCard className="mr-2 h-4 w-4" />
                 {isPaid ? 'Sudah Dibayar' : 'Bayar'}
               </Button>
@@ -671,7 +676,7 @@ export default function PurchaseDetailPage() {
                 size="sm"
                 variant="outline"
                 disabled={!canEdit || isPaid}
-                onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/edit/${purchase?.id}`)}>
+                onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/edit/${purchase?.uuid}`)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Data
               </Button>
@@ -706,7 +711,7 @@ export default function PurchaseDetailPage() {
                     size="sm"
                     variant="outline"
                     className="border-amber-300 text-amber-700 hover:bg-amber-50"
-                    onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-beli?unit_transaction_id=${purchase.id}`)}
+                    onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-beli?unit_transaction_id=${encodeURIComponent(resolveResourceUuid(purchase))}`)}
                   >
                     <RotateCcw className="mr-2 h-4 w-4" />
                     Refund
@@ -732,7 +737,7 @@ export default function PurchaseDetailPage() {
           billingHistories={resolvedBillingHistories}
           unitItems={unitItems}
           billingLock={{
-            billingId: billingId || purchase?.unit_transaction_billing?.id,
+            billingId: resolveFirstResourceUuid(currentBilling, purchase?.unit_transaction_billing, billings[0]),
             isTotalLocked: Boolean(
               currentBilling?.is_total_locked ??
               purchase?.billing_summary?.is_total_locked ??
@@ -750,10 +755,10 @@ export default function PurchaseDetailPage() {
           }}
         />
 
-        <PurchaseUnitTable purchaseId={purchase.id} slug={slug as string} isPaid={isPaid} canEdit={canEdit} canDelete={canDelete} isUsdTransaction={isUsdTransaction} />
+        <PurchaseUnitTable purchaseId={resolveResourceUuid(purchase)} slug={slug as string} isPaid={isPaid} canEdit={canEdit} canDelete={canDelete} isUsdTransaction={isUsdTransaction} />
 
         <UnitTypeDetailTable
-          transactionId={purchase.id}
+          transactionId={resolveResourceUuid(purchase)}
           transactionCode={purchase.code}
           transactionType="purchase"
         />

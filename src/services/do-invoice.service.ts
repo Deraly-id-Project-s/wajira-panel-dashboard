@@ -7,6 +7,8 @@ import type {
   DoInvoiceListResponse,
   DoInvoiceOrderList,
   DoInvoiceOrderListInformation,
+  DoInvoiceOrderListTarif,
+  DoInvoiceOrderListTarifItem,
   DoInvoicePrintLoadItem,
   DoInvoiceTarif,
   DoInvoiceVehicle,
@@ -149,6 +151,42 @@ const mapTarif = (item: any): DoInvoiceTarif | null => {
   };
 };
 
+const mapOrderListTarifItem = (item: any): DoInvoiceOrderListTarifItem | null => {
+  if (!item || typeof item !== 'object') return null;
+  return {
+    id: Number(item.id ?? 0),
+    uuid: item.uuid,
+    doOrderListTarifId: item.do_order_list_tarif_id != null ? Number(item.do_order_list_tarif_id) : (item.doOrderListTarifId != null ? Number(item.doOrderListTarifId) : undefined),
+    loadContent: item.load_content ?? item.loadContent ?? '',
+    qty: toNumber(item.qty),
+    createdAt: item.created_at ?? item.createdAt,
+    updatedAt: item.updated_at ?? item.updatedAt,
+  };
+};
+
+const mapOrderListTarif = (item: any): DoInvoiceOrderListTarif | null => {
+  if (!item || typeof item !== 'object') return null;
+  const rawItems = item.do_order_list_tarif_items ?? item.doOrderListTarifItems ?? [];
+  return {
+    id: Number(item.id ?? 0),
+    uuid: item.uuid,
+    doOrderlistId: item.do_orderlist_id != null ? Number(item.do_orderlist_id) : (item.doOrderlistId != null ? Number(item.doOrderlistId) : undefined),
+    tarifId: item.tarif_id != null ? Number(item.tarif_id) : (item.tarifId != null ? Number(item.tarifId) : undefined),
+    vehicleType: item.vehicle_type ?? item.vehicleType,
+    deliveryDestination: item.delivery_destination ?? item.deliveryDestination,
+    vehicleId: item.vehicle_id != null ? Number(item.vehicle_id) : (item.vehicleId != null ? Number(item.vehicleId) : undefined),
+    driverId: item.driver_id != null ? Number(item.driver_id) : (item.driverId != null ? Number(item.driverId) : undefined),
+    vehicle: mapVehicle(item.vehicle),
+    driver: mapDriver(item.driver),
+    tarif: mapTarif(item.tarif),
+    doOrderListTarifItems: Array.isArray(rawItems)
+      ? rawItems.map(mapOrderListTarifItem).filter((li: any): li is DoInvoiceOrderListTarifItem => li !== null)
+      : [],
+    createdAt: item.created_at ?? item.createdAt,
+    updatedAt: item.updated_at ?? item.updatedAt,
+  };
+};
+
 const mapOrderList = (item: any): DoInvoiceOrderList | null => {
   if (!item || typeof item !== 'object') return null;
   return {
@@ -187,6 +225,11 @@ const mapOrderList = (item: any): DoInvoiceOrderList | null => {
         }
       : null,
     tarifs: Array.isArray(item.tarifs) ? item.tarifs.map(mapTarif).filter((t: any): t is DoInvoiceTarif => t !== null) : [],
+    doOrderListTarifs: Array.isArray(item.do_order_list_tarifs ?? item.doOrderListTarifs)
+      ? (item.do_order_list_tarifs ?? item.doOrderListTarifs)
+          .map(mapOrderListTarif)
+          .filter((t: any): t is DoInvoiceOrderListTarif => t !== null)
+      : [],
     expeditions: Array.isArray(item.expeditions) ? item.expeditions.map(mapExpedition) : [],
     createdAt: item.created_at ?? item.createdAt,
     updatedAt: item.updated_at ?? item.updatedAt,

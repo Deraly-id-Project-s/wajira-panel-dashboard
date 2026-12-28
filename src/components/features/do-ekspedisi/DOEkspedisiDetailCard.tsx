@@ -18,6 +18,7 @@ import { SearchableSelect } from '@/components/features/vehicle-data/SearchableS
 import RequiredMark from '@/components/ui/required-mark';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { resolveResourceUuid } from '@/lib/utils';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { DOEkspedisiRealtimeTracking } from './DOEkspedisiRealtimeTracking';
 
@@ -256,7 +257,7 @@ export function DOEkspedisiDetailCard({ data }: DOEkspedisiDetailCardProps) {
 
     try {
       await updateMutation.mutateAsync({
-        id: data.id,
+        id: resolveResourceUuid(data),
         payload: {
           driver_id: Number(selectedDriverId),
         },
@@ -271,7 +272,7 @@ export function DOEkspedisiDetailCard({ data }: DOEkspedisiDetailCardProps) {
   const handleUpdateTarget = async ({ start, end }: { start: Date; end: Date }) => {
     try {
       await updateMutation.mutateAsync({
-        id: data.id,
+        id: resolveResourceUuid(data),
         payload: {
           target_start_date: format(start, 'yyyy-MM-dd HH:mm:ss'),
           target_end_date: format(end, 'yyyy-MM-dd HH:mm:ss'),
