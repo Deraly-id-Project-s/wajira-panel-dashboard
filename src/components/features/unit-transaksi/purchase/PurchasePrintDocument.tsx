@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
 import jsPDF from 'jspdf';
 import { Download, Printer } from 'lucide-react';
 import { useReactToPrint } from 'react-to-print';
 import type { UnitTransactionDetail, UnitTransactionItemDetail } from '@/@types/unit-transaction.types';
+import { mergeUnitPrintRows } from '@/components/features/unit-transaksi/unit-print-rows';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { DocumentTemplate } from '@/@types/document-template.types';
@@ -64,7 +65,7 @@ const translations = {
     dibuatOleh: 'Dibuat Oleh,',
     disetujuiOleh: 'Disetujui Oleh,',
     administrasiPembelian: 'Administrasi Pembelian',
-    tableHeaders: ['NO', 'TIPE UNIT', 'WARNA', 'NO RANGKA', 'NO MESIN', 'HARGA'],
+    tableHeaders: ['NO', 'TYPE UNIT', 'QTY', 'WARNA', 'HARGA', 'JUMLAH'],
     total: 'TOTAL',
     closing: 'Hormat kami,',
     lembar: 'Lembar',
@@ -82,7 +83,7 @@ const translations = {
     dibuatOleh: 'Created By,',
     disetujuiOleh: 'Approved By,',
     administrasiPembelian: 'Purchase Administration',
-    tableHeaders: ['NO', 'UNIT TYPE', 'COLOR', 'FRAME NO', 'ENGINE NO', 'PRICE'],
+    tableHeaders: ['NO', 'UNIT TYPE', 'QTY', 'COLOR', 'PRICE', 'AMOUNT'],
     total: 'TOTAL',
     closing: 'Sincerely yours,',
     lembar: 'Sheet',
@@ -112,6 +113,7 @@ export default function PurchasePrintDocument({
   const totalBruto = Number(purchase.unit_transaction_bruto_total ?? purchase.unit_transaction_item_bruto_total ?? 0);
   const totalDpp = Number(purchase.unit_transaction_item_total_dpp ?? 0);
   const totalPpn = Number(purchase.unit_transaction_item_total_ppn ?? 0);
+  const mergedItems = useMemo(() => mergeUnitPrintRows(items), [items]);
   const backgroundUrl = documentTemplate.documentTemplate ? getObjectStorageUrl(documentTemplate.documentTemplate) : letterheadUrl;
   const signatureUrl = documentTemplate.personSignature ? getObjectStorageUrl(documentTemplate.personSignature) : null;
 
@@ -189,12 +191,12 @@ export default function PurchasePrintDocument({
 
     const drawTableHeader = (y: number) => {
       const columns: { label: string; width: number; align: 'left' | 'center' | 'right' }[] = [
-        { label: 'NO', width: 10, align: 'center' },
-        { label: t.tableHeaders[1], width: 45, align: 'left' },
-        { label: t.tableHeaders[2], width: 28, align: 'left' },
-        { label: t.tableHeaders[3], width: 45, align: 'left' },
-        { label: t.tableHeaders[4], width: 35, align: 'left' },
-        { label: t.tableHeaders[5], width: 32, align: 'center' },
+        { label: t.tableHeaders[0], width: 10, align: 'center' },
+        { label: t.tableHeaders[1], width: 55, align: 'left' },
+        { label: t.tableHeaders[2], width: 18, align: 'center' },
+        { label: t.tableHeaders[3], width: 32, align: 'left' },
+        { label: t.tableHeaders[4], width: 40, align: 'center' },
+        { label: t.tableHeaders[5], width: 40, align: 'center' },
       ];
 
       let x = 10;
@@ -221,7 +223,7 @@ export default function PurchasePrintDocument({
       await drawLetterhead();
 
       const page1Subject = (localizedSubject || 'PURCHASE ORDER').toUpperCase();
-      const page1Lembar = items.length > 5 ? `1 / 2` : '1';
+      const page1Lembar = mergedItems.length > 5 ? `1 / 2` : '1';
       drawHeaderInfo(page1Subject, page1Lembar);
 
       pdf.setFont('helvetica', 'normal');
@@ -236,21 +238,23 @@ export default function PurchasePrintDocument({
       pdf.setFontSize(8);
       pdf.setFont('helvetica', 'normal');
 
-      const page1Items = items.slice(0, 5);
+      const page1Items = mergedItems.slice(0, 5);
       for (let index = 0; index < page1Items.length; index += 1) {
         const row = page1Items[index];
-        const priceUsdVal = Number((row as any).price_usd || 0);
-        const priceDisplay = priceUsdVal > 0
-          ? `${formatCurrency(row.price ?? 0)} / ${formatCurrency(priceUsdVal, 'USD')}`
-          : formatCurrency(row.price ?? 0);
+        const priceDisplay = row.price_usd > 0
+          ? `${formatCurrency(row.price)} / ${formatCurrency(row.price_usd, 'USD')}`
+          : formatCurrency(row.price);
+        const totalDisplay = row.total_usd > 0
+          ? `${formatCurrency(row.total)} / ${formatCurrency(row.total_usd, 'USD')}`
+          : formatCurrency(row.total);
 
         const values = [
           String(index + 1),
           row.unit_type_name || '-',
+          String(row.qty),
           row.color || '-',
-          row.chassis_number || '-',
-          row.machine_number || '-',
           priceDisplay,
+          totalDisplay,
         ];
 
         const rowHeight = 8;
@@ -265,7 +269,7 @@ export default function PurchasePrintDocument({
         tableY += rowHeight;
       }
 
-      if (items.length <= 5) {
+      if (mergedItems.length <= 5) {
         // Draw totals on Page 1
         pdf.setFont('helvetica', 'bold');
         pdf.rect(130, tableY + 2, 70, 7);
@@ -280,7 +284,7 @@ export default function PurchasePrintDocument({
         pdf.text('TOTAL BRUTO', 133, tableY + 20.5);
         pdf.text(formatCurrency(totalBruto), 182.5, tableY + 20.5, { align: 'center' });
 
-        const totalPriceUsd = items.reduce((sum, item) => sum + Number((item as any).price_usd || 0), 0);
+        const totalPriceUsd = mergedItems.reduce((sum, item) => sum + item.total_usd, 0);
         if (totalPriceUsd > 0) {
           pdf.rect(130, tableY + 23, 70, 7);
           pdf.text('TOTAL BRUTO (USD)', 133, tableY + 27.5);
@@ -333,21 +337,23 @@ export default function PurchasePrintDocument({
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'normal');
 
-        const page2Items = items.slice(5);
+        const page2Items = mergedItems.slice(5);
         for (let index = 0; index < page2Items.length; index += 1) {
           const row = page2Items[index];
-          const priceUsdVal = Number((row as any).price_usd || 0);
-          const priceDisplay = priceUsdVal > 0
-            ? `${formatCurrency(row.price ?? 0)} / ${formatCurrency(priceUsdVal, 'USD')}`
-            : formatCurrency(row.price ?? 0);
+          const priceDisplay = row.price_usd > 0
+            ? `${formatCurrency(row.price)} / ${formatCurrency(row.price_usd, 'USD')}`
+            : formatCurrency(row.price);
+          const totalDisplay = row.total_usd > 0
+            ? `${formatCurrency(row.total)} / ${formatCurrency(row.total_usd, 'USD')}`
+            : formatCurrency(row.total);
 
           const values = [
             String(index + 6),
             row.unit_type_name || '-',
+            String(row.qty),
             row.color || '-',
-            row.chassis_number || '-',
-            row.machine_number || '-',
             priceDisplay,
+            totalDisplay,
           ];
 
           const rowHeight = 8;
@@ -376,7 +382,7 @@ export default function PurchasePrintDocument({
         pdf.text('TOTAL BRUTO', 133, tableY2 + 20.5);
         pdf.text(formatCurrency(totalBruto), 182.5, tableY2 + 20.5, { align: 'center' });
 
-        const totalPriceUsd = items.reduce((sum, item) => sum + Number((item as any).price_usd || 0), 0);
+        const totalPriceUsd = mergedItems.reduce((sum, item) => sum + item.total_usd, 0);
         if (totalPriceUsd > 0) {
           pdf.rect(130, tableY2 + 23, 70, 7);
           pdf.text('TOTAL BRUTO (USD)', 133, tableY2 + 27.5);
@@ -463,7 +469,7 @@ export default function PurchasePrintDocument({
                     <span className="inline-block w-[28mm]">{t.destinationWarehouse}</span>: {purchase.warehouse?.name || '-'}
                   </div>
                   <div>
-                    <span className="inline-block w-[28mm]">{t.lembar}</span>: <strong>{items.length > 5 ? '1 / 2' : '1'}</strong>
+                    <span className="inline-block w-[28mm]">{t.lembar}</span>: <strong>{mergedItems.length > 5 ? '1 / 2' : '1'}</strong>
                   </div>
                 </div>
                 <div>Yogyakarta, {formatLongDate(purchase.created_at, currentLang)}</div>
@@ -492,31 +498,38 @@ export default function PurchasePrintDocument({
                     <tr style={{ backgroundColor: documentTemplate.tableColor || '#1f4163' }} className="text-white">
                       <th className="border border-white/20 px-2 py-2.5 text-center font-semibold w-[40px]">{t.tableHeaders[0]}</th>
                       <th className="border border-white/20 px-3 py-2.5 text-left font-semibold">{t.tableHeaders[1]}</th>
-                      <th className="border border-white/20 px-3 py-2.5 text-left font-semibold">{t.tableHeaders[2]}</th>
+                      <th className="border border-white/20 px-3 py-2.5 text-center font-semibold w-[56px]">{t.tableHeaders[2]}</th>
                       <th className="border border-white/20 px-3 py-2.5 text-left font-semibold">{t.tableHeaders[3]}</th>
-                      <th className="border border-white/20 px-3 py-2.5 text-left font-semibold">{t.tableHeaders[4]}</th>
+                      <th className="border border-white/20 px-3 py-2.5 text-center font-semibold">{t.tableHeaders[4]}</th>
                       <th className="border border-white/20 px-3 py-2.5 text-center font-semibold">{t.tableHeaders[5]}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {items.slice(0, 5).map((row, index) => (
+                    {mergedItems.slice(0, 5).map((row, index) => (
                       <tr key={row.id ?? index} className="border-slate-200">
                         <td className="border border-slate-200 px-2 py-2 text-center">{index + 1}</td>
                         <td className="border border-slate-200 px-3 py-2">{row.unit_type_name || '-'}</td>
+                        <td className="border border-slate-200 px-3 py-2 text-center font-semibold">{row.qty}</td>
                         <td className="border border-slate-200 px-3 py-2">{row.color || '-'}</td>
-                        <td className="border border-slate-200 px-3 py-2 font-mono">{row.chassis_number || '-'}</td>
-                        <td className="border border-slate-200 px-3 py-2 font-mono">{row.machine_number || '-'}</td>
                         <td className="border border-slate-200 px-3 py-2 text-center">
-                          <div>{formatCurrency(row.price ?? 0)}</div>
-                          {(row as any).price_usd ? (
+                          <div>{formatCurrency(row.price)}</div>
+                          {row.price_usd > 0 ? (
                             <div className="text-[7.5pt] text-amber-700 font-semibold mt-0.5" title="Harga USD">
-                              {formatCurrency(Number((row as any).price_usd), 'USD')}
+                              {formatCurrency(row.price_usd, 'USD')}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="border border-slate-200 px-3 py-2 text-center font-semibold">
+                          <div>{formatCurrency(row.total)}</div>
+                          {row.total_usd > 0 ? (
+                            <div className="text-[7.5pt] text-amber-700 font-semibold mt-0.5" title="Jumlah USD">
+                              {formatCurrency(row.total_usd, 'USD')}
                             </div>
                           ) : null}
                         </td>
                       </tr>
                     ))}
-                    {items.length <= 5 && (
+                    {mergedItems.length <= 5 && (
                       <>
                         <tr className="font-semibold bg-slate-50">
                           <td colSpan={5} className="border border-slate-200 px-3 py-2 text-right">TOTAL DPP</td>
@@ -531,7 +544,7 @@ export default function PurchasePrintDocument({
                           <td className="border border-slate-200 px-3 py-2.5 text-center">{formatCurrency(totalBruto)}</td>
                         </tr>
                         {(() => {
-                          const totalPriceUsd = items.reduce((sum, item) => sum + Number((item as any).price_usd || 0), 0);
+                          const totalPriceUsd = mergedItems.reduce((sum, item) => sum + item.total_usd, 0);
                           return totalPriceUsd > 0 ? (
                             <tr className="font-bold text-amber-900 bg-amber-50/50">
                               <td colSpan={5} className="border border-slate-200 px-3 py-2.5 text-right">TOTAL BRUTO (USD)</td>
@@ -545,12 +558,12 @@ export default function PurchasePrintDocument({
                 </table>
               </div>
 
-              {items.length <= 5 && localizedFooter && (
+              {mergedItems.length <= 5 && localizedFooter && (
                 <div className="mt-4 rounded border border-slate-200 p-3 text-[9pt] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: localizedFooter }} />
               )}
             </div>
 
-            {items.length <= 5 ? (
+            {mergedItems.length <= 5 ? (
               <div className="text-end text-sm mb-1">
                 <p className='mr-12'>{t.closing}</p>
                 <div className="flex mr-[12.3px] items-center justify-end">
@@ -567,7 +580,7 @@ export default function PurchasePrintDocument({
         </div>
 
         {/* Page 2 (Lampiran) */}
-        {items.length > 5 && (
+        {mergedItems.length > 5 && (
           <div
             className="relative mx-auto overflow-hidden bg-white shadow-md border print-letter-page print:shadow-none print:border-none print:m-0 print:break-before-page"
             style={{ width: '210mm', height: '297mm' }}
@@ -618,25 +631,32 @@ export default function PurchasePrintDocument({
                       <tr style={{ backgroundColor: documentTemplate.tableColor || '#1f4163' }} className="text-white">
                         <th className="border border-white/20 px-2 py-2.5 text-center font-semibold w-[40px]">{t.tableHeaders[0]}</th>
                         <th className="border border-white/20 px-3 py-2.5 text-left font-semibold">{t.tableHeaders[1]}</th>
-                        <th className="border border-white/20 px-3 py-2.5 text-left font-semibold">{t.tableHeaders[2]}</th>
+                        <th className="border border-white/20 px-3 py-2.5 text-center font-semibold w-[56px]">{t.tableHeaders[2]}</th>
                         <th className="border border-white/20 px-3 py-2.5 text-left font-semibold">{t.tableHeaders[3]}</th>
-                        <th className="border border-white/20 px-3 py-2.5 text-left font-semibold">{t.tableHeaders[4]}</th>
+                        <th className="border border-white/20 px-3 py-2.5 text-center font-semibold">{t.tableHeaders[4]}</th>
                         <th className="border border-white/20 px-3 py-2.5 text-center font-semibold">{t.tableHeaders[5]}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {items.slice(5).map((row, index) => (
+                      {mergedItems.slice(5).map((row, index) => (
                         <tr key={row.id ?? index} className="border-slate-200">
                           <td className="border border-slate-200 px-2 py-2 text-center">{index + 6}</td>
                           <td className="border border-slate-200 px-3 py-2">{row.unit_type_name || '-'}</td>
+                          <td className="border border-slate-200 px-3 py-2 text-center font-semibold">{row.qty}</td>
                           <td className="border border-slate-200 px-3 py-2">{row.color || '-'}</td>
-                          <td className="border border-slate-200 px-3 py-2 font-mono">{row.chassis_number || '-'}</td>
-                          <td className="border border-slate-200 px-3 py-2 font-mono">{row.machine_number || '-'}</td>
                           <td className="border border-slate-200 px-3 py-2 text-center">
-                            <div>{formatCurrency(row.price ?? 0)}</div>
-                            {(row as any).price_usd ? (
+                            <div>{formatCurrency(row.price)}</div>
+                            {row.price_usd > 0 ? (
                               <div className="text-[7.5pt] text-amber-700 font-semibold mt-0.5" title="Harga USD">
-                                {formatCurrency(Number((row as any).price_usd), 'USD')}
+                                {formatCurrency(row.price_usd, 'USD')}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className="border border-slate-200 px-3 py-2 text-center font-semibold">
+                            <div>{formatCurrency(row.total)}</div>
+                            {row.total_usd > 0 ? (
+                              <div className="text-[7.5pt] text-amber-700 font-semibold mt-0.5" title="Jumlah USD">
+                                {formatCurrency(row.total_usd, 'USD')}
                               </div>
                             ) : null}
                           </td>
@@ -655,7 +675,7 @@ export default function PurchasePrintDocument({
                         <td className="border border-slate-200 px-3 py-2.5 text-center">{formatCurrency(totalBruto)}</td>
                       </tr>
                       {(() => {
-                        const totalPriceUsd = items.reduce((sum, item) => sum + Number((item as any).price_usd || 0), 0);
+                        const totalPriceUsd = mergedItems.reduce((sum, item) => sum + item.total_usd, 0);
                         return totalPriceUsd > 0 ? (
                           <tr className="font-bold text-amber-900 bg-amber-50/50">
                             <td colSpan={5} className="border border-slate-200 px-3 py-2.5 text-right">TOTAL BRUTO (USD)</td>

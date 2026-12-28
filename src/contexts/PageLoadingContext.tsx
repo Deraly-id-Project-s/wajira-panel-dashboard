@@ -59,7 +59,7 @@ export function PageLoadingProvider({ children }: { children: React.ReactNode })
       {loadingCount > 0 && (
         <LoadingState
           variant="fullscreen"
-          loaderType="bounce"
+          loaderType="sliding-squares"
           text={loadingText}
           className="z-[9999]"
         />

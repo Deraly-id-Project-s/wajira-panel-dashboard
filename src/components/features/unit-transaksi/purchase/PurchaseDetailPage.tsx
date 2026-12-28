@@ -54,6 +54,7 @@ import { ReportArchiveAction } from '@/components/features/report-archive/Report
 import type { ReportArchiveColumn } from '@/lib/report-archive';
 import { resolveCompanyId, getLetterheadByCompanyId, getCompanyName } from '@/lib/print-letterhead';
 import PurchasePrintDocument from '@/components/features/unit-transaksi/purchase/PurchasePrintDocument';
+import { getUnitPrintArchiveColumns, mergeUnitPrintRows } from '@/components/features/unit-transaksi/unit-print-rows';
 import { getUnitTransactionRemainingAmount, isUnitUsdTransaction } from '@/utils/payment-helpers';
 
 const readApiError = (error: any): string => {
@@ -217,40 +218,30 @@ export default function PurchaseDetailPage() {
   const updateDocArchive = useUpdateUnitTransactionDocumentArchive();
 
   const archiveColumns = useMemo<ReportArchiveColumn[]>(
-    () => [
-      { key: 'unit_type_name', label: 'Tipe Unit', width: 22 },
-      { key: 'color', label: 'Warna', width: 14 },
-      { key: 'chassis_number', label: 'No Rangka', width: 22 },
-      { key: 'machine_number', label: 'No Mesin', width: 22 },
-      {
-        key: 'price',
-        label: isUsdTransaction ? 'Harga (USD)' : 'Harga',
-        align: 'right',
-        format: isUsdTransaction ? 'number' : 'currency',
-        width: 20,
-      },
-    ],
+    () => getUnitPrintArchiveColumns(isUsdTransaction),
     [isUsdTransaction]
   );
 
   const archiveRows = useMemo(() => {
     if (detailsList.length > 0) {
-      return detailsList;
+      return mergeUnitPrintRows(detailsList);
     }
-    return unitItems.map((item: any, idx: number) => ({
-      id: item.id || idx,
-      unit_type_name: item.unit_type?.name ?? '-',
-      color: '-',
-      chassis_number: '-',
-      machine_number: '-',
-      price: Number(item.price || 0),
-    }));
+    return mergeUnitPrintRows(
+      unitItems.map((item: any, idx: number) => ({
+        id: item.id || idx,
+        unit_type_name: item.unit_type?.name ?? '-',
+        color: '-',
+        qty: Number(item.qty_total ?? 1),
+        price: Number(item.price || 0),
+        price_usd: Number(item.price_per_unit_usd ?? item.price_usd ?? 0),
+      }))
+    );
   }, [detailsList, unitItems]);
 
   const archiveTotals = useMemo(
     () => [
       {
-        key: 'price',
+        key: 'total',
         value: totalTagihan,
         format: (isUsdTransaction ? 'number' : 'currency') as 'currency' | 'number',
         label: 'Total',

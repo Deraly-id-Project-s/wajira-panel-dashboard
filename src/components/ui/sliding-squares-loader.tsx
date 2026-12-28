@@ -41,7 +41,7 @@ export function SlidingSquaresLoader({
     left: 0,
     width: squareSize,
     height: squareSize,
-    borderRadius: Math.max(2, Math.round(squareSize * 0.15)),
+    borderRadius: '9999px',
     backgroundColor: color,
     animation: `sliding-squares-loader-anim ${duration} infinite ease-in-out`,
   };
