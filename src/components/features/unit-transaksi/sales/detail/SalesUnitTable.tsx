@@ -229,17 +229,17 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {!isPaid && (
-                  <DropdownMenuItem onClick={() => router.push(`${basePath}/${salesId}/unit/${item.id}/edit`)} disabled={!canEdit && isPaid}>
+                  <DropdownMenuItem onClick={() => router.push(`${basePath}/${encodeURIComponent(routeSalesId)}/unit/${encodeURIComponent(resolveResourceUuid(item))}/edit`)} disabled={!canEdit && isPaid}>
                     Edit
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => router.push(`${basePath}/${salesId}/unit/${item.id}`)}>
+                <DropdownMenuItem onClick={() => router.push(`${basePath}/${encodeURIComponent(routeSalesId)}/unit/${encodeURIComponent(resolveResourceUuid(item))}`)}>
                   Detail
                 </DropdownMenuItem>
                 {!isPaid && (
                   <DropdownMenuItem
                     className="text-red-600 focus:bg-red-50 focus:text-red-600"
-                    onClick={() => !isPaid && setDeleteId(item.id)}
+                    onClick={() => !isPaid && setDeleteId(resolveResourceUuid(item))}
                     disabled={!canDelete && isPaid}
                   >
                     Hapus

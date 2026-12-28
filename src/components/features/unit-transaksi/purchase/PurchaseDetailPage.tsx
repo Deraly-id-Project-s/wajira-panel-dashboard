@@ -755,7 +755,7 @@ export default function PurchaseDetailPage() {
           }}
         />
 
-        <PurchaseUnitTable purchaseId={purchase.uuid} slug={slug as string} isPaid={isPaid} canEdit={canEdit} canDelete={canDelete} isUsdTransaction={isUsdTransaction} />
+        <PurchaseUnitTable purchaseId={resolveResourceUuid(purchase)} slug={slug as string} isPaid={isPaid} canEdit={canEdit} canDelete={canDelete} isUsdTransaction={isUsdTransaction} />
 
         <UnitTypeDetailTable
           transactionId={resolveResourceUuid(purchase)}

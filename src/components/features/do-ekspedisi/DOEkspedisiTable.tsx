@@ -9,7 +9,7 @@ import { CopyBox } from '@/components/ui/copy-box';
 import { useRouter } from 'next/router';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { cn, resolveResourceUuid } from '@/lib/utils';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getDoEkspedisiStatusBadgeClassName, getDoEkspedisiStatusLabel } from './do-ekspedisi-status';
@@ -94,7 +94,7 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
       {
         header: 'Kode Order',
         alignment: 'left',
-        cell: (item) => item?.orderCode ? <CopyBox text={item?.orderCode} href={item.orderList?.id ? `/dashboard/${slug}/order-list/detail/${item.orderList.id}` : undefined} /> : '-',
+        cell: (item) => item?.orderCode ? <CopyBox text={item?.orderCode} href={item.orderList ? `/dashboard/${slug}/order-list/detail/${encodeURIComponent(resolveResourceUuid(item.orderList))}` : undefined} /> : '-',
       },
       {
         header: 'Status',

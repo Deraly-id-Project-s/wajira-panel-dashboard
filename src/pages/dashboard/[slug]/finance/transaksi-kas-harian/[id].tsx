@@ -1029,11 +1029,10 @@ export default function KasHarianDetailPage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="grid gap-6 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3 xl:grid-cols-5">
+          <CardContent className="grid gap-6 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3 xl:grid-cols-4">
             <DetailItem label="Kode Transaksi" icon={<ReceiptText className="h-4 w-4" />}><CopyBox text={cashFlowDetail.code || '-'} /></DetailItem>
             <DetailItem label="Tanggal Transaksi" icon={<CalendarDays className="h-4 w-4" />}>{formatDate(cashFlowDetail.date)}</DetailItem>
-            <DetailItem label="Perusahaan" icon={<Building2 className="h-4 w-4" />}>{cashFlowDetail.company?.name || '-'}</DetailItem>
-            <DetailItem label="Nomor Invoice" icon={<FileCheck2 className="h-4 w-4" />}>{cashFlowDetail.invoice_number || '-'}</DetailItem>
+            <DetailItem label="Nomor Invoice" icon={<FileCheck2 className="h-4 w-4" />}>{cashFlowDetail.invoice_number ? <CopyBox text={unitTransaction?.code ?? '-'} /> : '-'}</DetailItem>
             <DetailItem label="Jenis Transaksi" icon={transactionOfConfig ? transactionOfConfig.icon : <ReceiptText className="h-4 w-4" />}>
               {transactionOfConfig ? transactionOfConfig.label : '-'}
             </DetailItem>

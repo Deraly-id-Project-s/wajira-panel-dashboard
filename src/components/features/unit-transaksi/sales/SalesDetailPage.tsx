@@ -789,7 +789,7 @@ export default function SalesDetailPage() {
 
         <SalesUnitTable
           lineItems={salesData.lineItems}
-          salesId={sales.uuid}
+          salesId={resolveResourceUuid(sales)}
           onAddUnit={handleCreateUnit}
           canEdit={canEdit}
           canDelete={canDelete}

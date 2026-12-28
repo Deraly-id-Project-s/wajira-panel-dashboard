@@ -417,7 +417,10 @@ export default function DoInvoiceDetailPage() {
     orderListCode: string;
     orderListTargetId: string;
     routeLabel: string;
-    armadaLabel: string;
+    routeSearch: string;
+    vehicleRegistration: string;
+    driverId: string;
+    driverName: string;
     loadContent: string;
     qty: number;
   }
@@ -434,11 +437,22 @@ export default function DoInvoiceDetailPage() {
           tarifItem.tarif?.loadingOut,
         ].filter(Boolean);
         const routeLabel = routeParts.length > 0 ? routeParts.join(' → ') : '-';
-        const armadaParts = [
-          tarifItem.vehicle?.registrationNumber,
-          tarifItem.driver?.name,
-        ].filter((v) => v && v !== '-');
-        const armadaLabel = armadaParts.length > 0 ? armadaParts.join(' / ') : '-';
+        const routeSearch = String(
+          tarifItem.tarif?.loadingIn ||
+          tarifItem.deliveryDestination ||
+          tarifItem.tarif?.destination ||
+          tarifItem.tarif?.loadingOut ||
+          '',
+        ).trim();
+        const vehicleRegistration =
+          tarifItem.vehicle?.registrationNumber && tarifItem.vehicle.registrationNumber !== '-'
+            ? tarifItem.vehicle.registrationNumber
+            : '';
+        const driverId = tarifItem.driver?.id ? String(tarifItem.driver.id) : '';
+        const driverName =
+          tarifItem.driver?.name && tarifItem.driver.name !== '-'
+            ? tarifItem.driver.name
+            : '';
 
         (tarifItem.doOrderListTarifItems ?? []).forEach((item, idx) => {
           rows.push({
@@ -446,7 +460,10 @@ export default function DoInvoiceDetailPage() {
             orderListCode: ol.code || '-',
             orderListTargetId: targetId,
             routeLabel,
-            armadaLabel,
+            routeSearch,
+            vehicleRegistration,
+            driverId,
+            driverName,
             loadContent: item.loadContent || '-',
             qty: Number(item.qty ?? 0),
           });
@@ -473,13 +490,48 @@ export default function DoInvoiceDetailPage() {
         header: 'Rute / Tujuan',
         accessorKey: 'routeLabel',
         alignment: 'left',
-        cell: (row) => <span className="text-slate-700">{row.routeLabel}</span>,
+        cell: (row) =>
+          slug && row.routeLabel !== '-' && row.routeSearch ? (
+            <ReferenceLink href={`/dashboard/${slug}/master/tarif?search=${encodeURIComponent(row.routeSearch)}`}>
+              {row.routeLabel}
+            </ReferenceLink>
+          ) : (
+            <span className="text-slate-700">{row.routeLabel}</span>
+          ),
       },
       {
         header: 'Armada / Driver',
-        accessorKey: 'armadaLabel',
+        accessorKey: 'vehicleRegistration',
         alignment: 'left',
-        cell: (row) => <span className="text-slate-700">{row.armadaLabel}</span>,
+        cell: (row) => {
+          if (!row.vehicleRegistration && !row.driverName) {
+            return <span className="text-slate-700">-</span>;
+          }
+
+          return (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {row.vehicleRegistration ? (
+                slug ? (
+                  <ReferenceLink href={`/dashboard/${slug}/master/armada?search=${encodeURIComponent(row.vehicleRegistration)}`}>
+                    {row.vehicleRegistration}
+                  </ReferenceLink>
+                ) : (
+                  <span className="text-slate-700">{row.vehicleRegistration}</span>
+                )
+              ) : null}
+              {row.vehicleRegistration && row.driverName ? <span className="text-slate-400">/</span> : null}
+              {row.driverName ? (
+                slug && row.driverId ? (
+                  <ReferenceLink href={`/dashboard/${slug}/master/driver/${encodeURIComponent(row.driverId)}`}>
+                    {row.driverName}
+                  </ReferenceLink>
+                ) : (
+                  <span className="text-slate-700">{row.driverName}</span>
+                )
+              ) : null}
+            </div>
+          );
+        },
       },
       {
         header: 'Muatan',
@@ -602,7 +654,18 @@ export default function DoInvoiceDetailPage() {
       ? [invoice.orderList]
       : [];
 
-  const customerName = invoice.customer?.name || invoice.orderList?.customer?.name || '';
+  const uniqueCustomerNames = Array.from(
+    new Set(
+      [
+        ...linkedOrderLists.map((ol) => ol.customer?.name),
+        invoice.customer?.name,
+        invoice.orderList?.customer?.name,
+      ]
+        .map((name) => (typeof name === 'string' ? name.trim() : ''))
+        .filter((name) => Boolean(name) && name !== '-'),
+    ),
+  );
+  const customerNamesLabel = uniqueCustomerNames.join(', ');
 
   const invoiceInfo: Array<{ label: string; value: React.ReactNode }> = [
     {
@@ -628,12 +691,20 @@ export default function DoInvoiceDetailPage() {
     {
       label: 'Customer',
       value:
-        slug && customerName ? (
-          <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${encodeURIComponent(customerName)}`}>
-            {customerName}
-          </ReferenceLink>
+        uniqueCustomerNames.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {uniqueCustomerNames.map((name) =>
+              slug ? (
+                <ReferenceLink key={name} href={`/dashboard/${slug}/master/customer?search=${encodeURIComponent(name)}`}>
+                  {name}
+                </ReferenceLink>
+              ) : (
+                <span key={name}>{name}</span>
+              ),
+            )}
+          </div>
         ) : (
-          customerName || '-'
+          '-'
         ),
     },
     { label: 'Tanggal', value: formatDate(invoice.date) },
@@ -701,7 +772,7 @@ export default function DoInvoiceDetailPage() {
                 archiveSourceLabel={`DO Invoice ${invoice.code}`}
                 defaultDocumentCode={invoice.code}
                 defaultArchiveName={`DO Invoice - ${invoice.code}`}
-                defaultNotes={`Diarsipkan dari Detail DO Invoice ${invoice.code} (${invoice.customer?.name || invoice.orderList?.customer?.name || '-'})`}
+                defaultNotes={`Diarsipkan dari Detail DO Invoice ${invoice.code} (${customerNamesLabel || '-'})`}
                 periodLabel={invoice.date ? formatDate(invoice.date) : '-'}
                 data={archiveRows}
                 columns={archiveColumns}
