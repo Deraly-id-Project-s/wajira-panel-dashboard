@@ -96,11 +96,25 @@ export default function TransactionListPage() {
                     <div className="flex items-center gap-4 flex-1">
                         <div className="relative max-w-sm w-full">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input placeholder="Search here..." className="pl-9 bg-white" value={localSearch} onChange={(e) => setLocalSearch(e.target.value)} />
+                            <Input
+                                placeholder="Search here..."
+                                className="pl-9 bg-white"
+                                value={localSearch}
+                                onChange={(e) => {
+                                    setLocalSearch(e.target.value);
+                                    setPage(1);
+                                }}
+                            />
                         </div>
                         <div className="flex items-center gap-2 text-sm whitespace-nowrap">
                             <span>Show</span>
-                            <Select value={String(limit)} onValueChange={(v) => setLimit(Number(v))}>
+                            <Select
+                                value={String(limit)}
+                                onValueChange={(v) => {
+                                    setLimit(Number(v));
+                                    setPage(1);
+                                }}
+                            >
                                 <SelectTrigger className="h-9 w-[70px] bg-white">
                                     <SelectValue placeholder="25" />
                                 </SelectTrigger>

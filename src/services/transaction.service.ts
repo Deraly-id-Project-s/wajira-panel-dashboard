@@ -53,7 +53,8 @@ type TransactionFlowApiModel = {
 type PaginatedResponse = LaravelApiResponse<{
   current_page: number;
   data: TransactionFlowApiModel[];
-  perPage: number;
+  per_page?: number;
+  perPage?: number;
   total: number;
 }>;
 
@@ -128,7 +129,7 @@ export const getTransactions = async (companyId: string, page = 1, limit = 25, s
     params: {
       company_id: companyId,
       page,
-      perPage: limit,
+      per_page: limit,
       description: search || undefined,
       start_date: startDate || undefined,
       end_date: endDate || undefined,
@@ -142,7 +143,7 @@ export const getTransactions = async (companyId: string, page = 1, limit = 25, s
     data: list.map(mapTransaction),
     total: Number(payload.total ?? list.length),
     page: Number(payload.current_page ?? page),
-    limit: Number(payload.perPage ?? limit),
+    limit: Number(payload.per_page ?? payload.perPage ?? limit),
   };
 };
 
