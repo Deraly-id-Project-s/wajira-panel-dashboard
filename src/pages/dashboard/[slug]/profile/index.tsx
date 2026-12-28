@@ -1,308 +1,337 @@
 import { useEffect, useState } from 'react';
+import Head from 'next/head';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { AtSign, Camera, Mail, Save, Shield, UserCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { CollapsibleBox } from '@/components/ui/collapsible-box';
+import { CopyBox } from '@/components/ui/copy-box';
 import { FileInput } from '@/components/ui/file-input';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { LoadingState } from '@/components/ui/loading-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { ParsedImage } from '@/components/ui/parsed-image';
+import RequiredMark from '@/components/ui/required-mark';
 import { useAuthMe } from '@/features/auth/hooks/use-auth-me';
 import { AuthService } from '@/features/auth/services/auth.service';
+import { applyApiFormErrors } from '@/utils/apiErrorHandler';
+
+const profileSchema = z.object({
+  firstname: z.string().trim().min(1, 'Nama depan wajib diisi'),
+  lastname: z.string().trim().optional(),
+  username: z.string().trim().min(1, 'Username wajib diisi'),
+});
+
+type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export default function ProfilePage() {
-    const { data: profileData, isLoading, refetch } = useAuthMe();
-    const user = profileData?.data;
+  const { data: profileData, isLoading, refetch } = useAuthMe();
+  const user = profileData?.data;
 
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [formData, setFormData] = useState({
-        firstname: '',
-        lastname: '',
-        username: '',
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  const form = useForm<ProfileFormValues>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      firstname: '',
+      lastname: '',
+      username: '',
+    },
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    form.reset({
+      firstname: user.firstname || '',
+      lastname: user.lastname || '',
+      username: user.username || '',
     });
-    const [avatarFile, setAvatarFile] = useState<File | null>(null);
-    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    setAvatarFile(null);
+    setAvatarPreview(null);
+  }, [user, form]);
 
-    useEffect(() => {
-        if (!user) return;
-
-        setFormData({
-            firstname: user.firstname || '',
-            lastname: user.lastname || '',
-            username: user.username || '',
-        });
-        setAvatarFile(null);
-        setAvatarPreview(null);
-    }, [user]);
-
-    useEffect(() => {
-        return () => {
-            if (avatarPreview?.startsWith('blob:')) {
-                URL.revokeObjectURL(avatarPreview);
-            }
-        };
-    }, [avatarPreview]);
-
-    const displayName = user?.name || [formData.firstname, formData.lastname].filter(Boolean).join(' ') || 'Pengguna';
-    const initials = displayName
-        .split(' ')
-        .filter(Boolean)
-        .map((part) => part[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase() || 'US';
-
-    const roleName = user?.roles?.[0]?.name
-        ? user.roles[0].name.charAt(0).toUpperCase() + user.roles[0].name.slice(1)
-        : 'User';
-
-    const handleAvatarChange = (file: File | null) => {
-        if (file && file.size > 2 * 1024 * 1024) {
-            toast.error('Ukuran file gambar maksimal 2MB');
-            return;
-        }
-
-        if (avatarPreview?.startsWith('blob:')) {
-            URL.revokeObjectURL(avatarPreview);
-        }
-
-        setAvatarFile(file);
-        setAvatarPreview(file ? URL.createObjectURL(file) : null);
+  useEffect(() => {
+    return () => {
+      if (avatarPreview?.startsWith('blob:')) {
+        URL.revokeObjectURL(avatarPreview);
+      }
     };
+  }, [avatarPreview]);
 
-    const handleSave = async (event: React.FormEvent) => {
-        event.preventDefault();
-        if (!user?.id) return;
+  const watchedFirstname = form.watch('firstname');
+  const watchedLastname = form.watch('lastname');
+  const displayName =
+    [watchedFirstname, watchedLastname].filter(Boolean).join(' ').trim() ||
+    user?.name ||
+    'Pengguna';
 
-        if (!formData.firstname.trim()) {
-            toast.error('Nama depan tidak boleh kosong');
-            return;
-        }
-        if (!formData.username.trim()) {
-            toast.error('Username tidak boleh kosong');
-            return;
-        }
+  const initials =
+    displayName
+      .split(' ')
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'US';
 
-        setIsSubmitting(true);
-        try {
-            await AuthService.updateProfile(user.id, {
-                name: [formData.firstname.trim(), formData.lastname.trim()].filter(Boolean).join(' '),
-                firstname: formData.firstname.trim(),
-                lastname: formData.lastname.trim(),
-                username: formData.username.trim(),
-                avatar: avatarFile,
-            });
-            toast.success('Profil berhasil diperbarui!');
-            refetch();
-        } catch (error: any) {
-            toast.error(error.message || 'Gagal memperbarui profil');
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
+  const roleName = user?.roles?.[0]?.name
+    ? user.roles[0].name.charAt(0).toUpperCase() + user.roles[0].name.slice(1)
+    : 'User';
 
-    if (isLoading) {
-        return (
-            <DashboardLayout>
-                <LoadingState variant="page" />
-            </DashboardLayout>
-        );
+  const handleAvatarChange = (file: File | null) => {
+    if (file && file.size > 2 * 1024 * 1024) {
+      toast.error('Ukuran file gambar maksimal 2MB');
+      return;
     }
 
+    if (avatarPreview?.startsWith('blob:')) {
+      URL.revokeObjectURL(avatarPreview);
+    }
+
+    setAvatarFile(file);
+    setAvatarPreview(file ? URL.createObjectURL(file) : null);
+  };
+
+  const handleSave = async (values: ProfileFormValues) => {
+    if (!user?.id) return;
+
+    setIsSubmitting(true);
+    try {
+      const firstname = values.firstname.trim();
+      const lastname = (values.lastname ?? '').trim();
+      const username = values.username.trim();
+
+      await AuthService.updateProfile(user.id, {
+        name: [firstname, lastname].filter(Boolean).join(' '),
+        firstname,
+        lastname,
+        username,
+        avatar: avatarFile,
+      });
+      toast.success('Profil berhasil diperbarui!');
+      await refetch();
+    } catch (error) {
+      toast.error(
+        applyApiFormErrors(error, form.setError, {
+          knownFields: Object.keys(form.getValues()),
+        }) || 'Gagal memperbarui profil',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isLoading) {
     return (
-        <DashboardLayout>
-            <div className="space-y-6">
-                <title>
-                    Profil Pengguna
-                </title>
-                <div className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white px-5 py-5 shadow-sm md:flex-row md:items-center md:justify-between">
-                    <div className="flex items-center gap-4">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[#1e3a5f]/10 text-[#1e3a5f]">
-                            <UserCircle className="h-7 w-7" />
-                        </div>
-                        <div className="space-y-1">
-                            <h1 className="text-2xl font-semibold text-slate-900">Profil Saya</h1>
-                            <p className="text-sm text-muted-foreground">Kelola identitas pengguna dan foto profil akun.</p>
-                        </div>
-                    </div>
-                    <Badge variant="outline" className="w-fit border-[#1e3a5f]/20 bg-[#1e3a5f]/5 px-3 py-1 text-[#1e3a5f]">
-                        {roleName}
-                    </Badge>
-                </div>
-
-                <form onSubmit={handleSave} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-                    <Card className="overflow-hidden rounded-md border-slate-200 shadow-sm lg:col-span-1">
-                        <CardHeader className="border-b border-slate-100 bg-slate-50/60 px-5 py-4">
-                            <CardTitle className="flex items-center gap-2 text-base text-slate-900">
-                                <Camera className="h-4 w-4 text-[#1e3a5f]" />
-                                Foto Profil
-                            </CardTitle>
-                            <CardDescription>Unggah foto terbaru untuk akun Anda.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-5 px-5 py-5">
-                            <div className="flex flex-col items-center gap-3">
-                                <div className="relative">
-                                    {avatarPreview || user?.avatar ? (
-                                        <ParsedImage
-                                            src={avatarPreview || user?.avatar}
-                                            alt="Foto profil"
-                                            className="h-32 w-32 rounded-full border-4 border-white bg-slate-100 object-cover shadow-md ring-1 ring-slate-200"
-                                            referrerPolicy="no-referrer"
-                                        />
-                                    ) : (
-                                        <div className="flex h-32 w-32 items-center justify-center rounded-full border-4 border-white bg-[#1e3a5f]/10 text-3xl font-semibold text-[#1e3a5f] shadow-md ring-1 ring-slate-200">
-                                            {initials}
-                                        </div>
-                                    )}
-                                    <div className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#1e3a5f] text-white shadow-sm">
-                                        <Camera className="h-4 w-4" />
-                                    </div>
-                                </div>
-                                <div className="max-w-full text-center">
-                                    <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
-                                    <p className="truncate text-xs text-muted-foreground">{user?.email || '-'}</p>
-                                </div>
-                            </div>
-
-                            <FileInput
-                                id="avatar"
-                                accept="image/jpeg,image/png,image/webp"
-                                value={avatarFile}
-                                onFileChange={handleAvatarChange}
-                                disabled={isSubmitting}
-                                helperText="JPG, PNG, atau WebP maksimal 2 MB"
-                            />
-                        </CardContent>
-                    </Card>
-
-                    <div className="space-y-6 lg:col-span-2">
-                        <Card className="overflow-hidden rounded-md border-slate-200 shadow-sm">
-                            <CardHeader className="border-b border-slate-100 bg-slate-50/60 px-5 py-4">
-                                <CardTitle className="text-base text-slate-900">Detail Pribadi</CardTitle>
-                                <CardDescription>Perbarui nama dan username yang tampil di sistem.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="px-5 py-5">
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="firstname" className="text-sm font-medium text-slate-700">
-                                            Nama Depan <span className="text-rose-500">*</span>
-                                        </Label>
-                                        <Input
-                                            id="firstname"
-                                            placeholder="Masukkan nama depan"
-                                            value={formData.firstname}
-                                            onChange={(event) => setFormData({ ...formData, firstname: event.target.value })}
-                                            disabled={isSubmitting}
-                                            className="h-11 bg-white text-sm"
-                                        />
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="lastname" className="text-sm font-medium text-slate-700">
-                                            Nama Belakang
-                                        </Label>
-                                        <Input
-                                            id="lastname"
-                                            placeholder="Masukkan nama belakang"
-                                            value={formData.lastname}
-                                            onChange={(event) => setFormData({ ...formData, lastname: event.target.value })}
-                                            disabled={isSubmitting}
-                                            className="h-11 bg-white text-sm"
-                                        />
-                                    </div>
-
-                                    <div className="space-y-2 sm:col-span-2">
-                                        <Label htmlFor="username" className="text-sm font-medium text-slate-700">
-                                            Username <span className="text-rose-500">*</span>
-                                        </Label>
-                                        <div className="relative">
-                                            <AtSign className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                            <Input
-                                                id="username"
-                                                placeholder="Masukkan username"
-                                                value={formData.username}
-                                                onChange={(event) => setFormData({ ...formData, username: event.target.value })}
-                                                disabled={isSubmitting}
-                                                className="h-11 bg-white pl-10 text-sm"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        <Card className="overflow-hidden rounded-md border-slate-200 shadow-sm">
-                            <CardHeader className="border-b border-slate-100 bg-slate-50/60 px-5 py-4">
-                                <CardTitle className="text-base text-slate-900">Informasi Akun</CardTitle>
-                                <CardDescription>Data akun yang dikelola oleh sistem.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="px-5 py-5">
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="email" className="text-sm font-medium text-slate-700">
-                                            Alamat Email
-                                        </Label>
-                                        <div className="relative">
-                                            <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                            <Input
-                                                id="email"
-                                                value={user?.email || '-'}
-                                                disabled
-                                                className="h-11 cursor-not-allowed bg-slate-50 pl-10 text-sm text-slate-500"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="role" className="text-sm font-medium text-slate-700">
-                                            Hak Akses / Role
-                                        </Label>
-                                        <div className="relative">
-                                            <Shield className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                            <Input
-                                                id="role"
-                                                value={roleName}
-                                                disabled
-                                                className="h-11 cursor-not-allowed bg-slate-50 pl-10 text-sm text-slate-500"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        <div className="flex justify-end">
-                            <Button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="h-11 min-w-[168px] cursor-pointer rounded-md px-6 btn-primary-orange!"
-                            >
-                                {isSubmitting ? (
-                                    <>
-                                        <LoadingState variant="inline" text={null} />
-                                        Menyimpan...
-                                    </>
-                                ) : (
-                                    <>
-                                        <Save className="h-4 w-4" />
-                                        Simpan Perubahan
-                                    </>
-                                )}
-                            </Button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </DashboardLayout>
+      <DashboardLayout>
+        <LoadingState variant="page" text="Memuat profil pengguna..." />
+      </DashboardLayout>
     );
+  }
+
+  return (
+    <DashboardLayout>
+      <Head>
+        <title>Profil Saya - Wajira Dashboard</title>
+      </Head>
+
+      <div className="space-y-6">
+        <PageHeader
+          title="Profil Saya"
+          subtitle={
+            <div className="flex flex-wrap items-center gap-2">
+              <span>Kelola identitas pengguna dan foto profil akun Anda.</span>
+              <Badge
+                variant="outline"
+                className="border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-700"
+              >
+                {roleName}
+              </Badge>
+            </div>
+          }
+        />
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSave)} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            {/* Kolom Kiri: Foto Profil */}
+            <div className="lg:col-span-4">
+              <CollapsibleBox
+                title="Foto Profil"
+                description="Unggah foto terbaru untuk akun Anda."
+                icon={Camera}
+                defaultExpanded
+              >
+                <div className="space-y-5">
+                  <div className="flex flex-col items-center gap-3 rounded-md border border-slate-100 bg-slate-50/70 p-5">
+                    <div className="relative">
+                      {avatarPreview || user?.avatar ? (
+                        <ParsedImage
+                          src={avatarPreview || user?.avatar}
+                          alt="Foto profil"
+                          className="h-28 w-28 rounded-full border-4 border-white bg-slate-100 object-cover shadow-md ring-1 ring-slate-200"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-orange-100 text-2xl font-bold text-orange-700 shadow-md ring-1 ring-slate-200">
+                          {initials}
+                        </div>
+                      )}
+                    </div>
+                    <div className="max-w-full text-center">
+                      <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
+                      <p className="truncate text-xs text-slate-500">{user?.email || '-'}</p>
+                    </div>
+                  </div>
+
+                  <FileInput
+                    id="avatar"
+                    accept="image/jpeg,image/png,image/webp"
+                    value={avatarFile}
+                    onFileChange={handleAvatarChange}
+                    disabled={isSubmitting}
+                    helperText="JPG, PNG, atau WebP maksimal 2 MB"
+                  />
+                </div>
+              </CollapsibleBox>
+            </div>
+
+            {/* Kolom Kanan: Detail Pribadi & Informasi Akun */}
+            <div className="space-y-6 lg:col-span-8">
+              <CollapsibleBox
+                title="Detail Pribadi"
+                description="Perbarui nama dan username yang tampil di sistem."
+                icon={UserCircle}
+                defaultExpanded
+              >
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="firstname"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Nama Depan <RequiredMark />
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="Masukkan nama depan"
+                            disabled={isSubmitting}
+                            className="h-11 bg-white"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="lastname"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nama Belakang</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value ?? ''}
+                            placeholder="Masukkan nama belakang"
+                            disabled={isSubmitting}
+                            className="h-11 bg-white"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="username"
+                    render={({ field }) => (
+                      <FormItem className="sm:col-span-2">
+                        <FormLabel>
+                          Username <RequiredMark />
+                        </FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <AtSign className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Input
+                              {...field}
+                              placeholder="Masukkan username"
+                              disabled={isSubmitting}
+                              className="h-11 bg-white pl-10"
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CollapsibleBox>
+
+              <CollapsibleBox
+                title="Informasi Akun"
+                description="Data akun dan hak akses yang dikelola oleh sistem."
+                icon={Shield}
+                defaultExpanded
+              >
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <FormLabel className="flex items-center gap-1.5 text-slate-700">
+                      <Mail className="h-3.5 w-3.5 text-slate-400" />
+                      <span>Alamat Email</span>
+                    </FormLabel>
+                    {user?.email ? (
+                      <CopyBox text={user.email} className="w-full" />
+                    ) : (
+                      <Input value="-" disabled className="h-11 cursor-not-allowed bg-slate-50 text-slate-500" />
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <FormLabel className="flex items-center gap-1.5 text-slate-700">
+                      <Shield className="h-3.5 w-3.5 text-slate-400" />
+                      <span>Hak Akses / Role</span>
+                    </FormLabel>
+                    <div className="flex h-11 items-center rounded-md border border-slate-200 bg-slate-50 px-3">
+                      <Badge variant="outline" className="border-slate-200 bg-white font-semibold text-slate-700">
+                        {roleName}
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+              </CollapsibleBox>
+
+              <div className="flex justify-end pt-1">
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="h-11 min-w-[168px] cursor-pointer rounded-md px-6 btn-primary!"
+                >
+                  {isSubmitting ? (
+                    <LoadingState variant="inline" text="Menyimpan..." iconClassName="text-white" />
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      <span>Simpan Perubahan</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </Form>
+      </div>
+    </DashboardLayout>
+  );
 }

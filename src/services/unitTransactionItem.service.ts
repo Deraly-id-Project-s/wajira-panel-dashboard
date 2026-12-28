@@ -593,7 +593,7 @@ export const unitTransactionItemService = {
     if (normalizedIds.length === 0) return;
 
     await apiClient.delete(`${basePath}/bulk-delete`, {
-      params: {
+      data: {
         ids: normalizedIds,
       },
     });
