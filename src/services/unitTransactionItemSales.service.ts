@@ -43,7 +43,7 @@ export const unitTransactionItemSalesService = {
     const response = await apiClient.post<LaravelApiResponse<any>>(
       `/wapi/transaction/unit-transaction/unit-transaction-item-sales`,
       {
-        unit_transaction_item_id: Number(payload.unitTransactionItemId),
+        unit_transaction_item_id: String(payload.unitTransactionItemId),
         unit_transaction_details: payload.unitTransactionDetails,
       }
     );
