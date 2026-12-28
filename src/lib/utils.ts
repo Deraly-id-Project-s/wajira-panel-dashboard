@@ -60,5 +60,17 @@ export function isReturnedOrRefundedStatus(status?: string | null): boolean {
   return normalized === 'returned' || normalized === 'refunded';
 }
 
+export function isWarehouseUnitDetailCheckboxDisabled(
+  item: { status?: string | null } | null | undefined,
+  activityState?: string | null,
+  isRefundActivity = false,
+): boolean {
+  if (String(activityState ?? '').toLowerCase() === 'done') {
+    return true;
+  }
+  const isReturnedOrRefunded = isReturnedOrRefundedStatus(item?.status);
+  return isRefundActivity ? !isReturnedOrRefunded : isReturnedOrRefunded;
+}
+
 // Currency helpers have moved to `@/lib/utils/currency`
 export { formatCurrency, formatCurrencyCompact } from './utils/currency';

@@ -225,6 +225,7 @@ export default function PenerimaanUnitDetailPage() {
         <div className="bg-white rounded-md border sm:p-5 space-y-4">
           <PenerimaanUnitDetailTable
             data={details}
+            isRefundActivity={detailData?.isRefundActivity}
             activityState={detailData?.state}
             isLoading={isLoading}
           />
