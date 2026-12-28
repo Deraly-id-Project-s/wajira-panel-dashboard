@@ -29,7 +29,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import RequiredMark from '@/components/ui/required-mark';
 import { isKasDisabledForTransaction } from '@/utils/payment-helpers';
 import { applyApiFormErrors } from '@/utils/apiErrorHandler';
-import { cn } from '@/lib/utils';
+import { cn, resolveResourceUuid } from '@/lib/utils';
 
 const refundFormSchema = z.object({
   unit_transaction_id: z.string().min(1, 'Transaksi harus dipilih'),
@@ -143,7 +143,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
   useEffect(() => {
     if (mode === 'edit' && existingRefund) {
       form.reset({
-        unit_transaction_id: String(existingRefund.unit_transaction_id ?? existingRefund.transaction?.id ?? ''),
+        unit_transaction_id: resolveResourceUuid(existingRefund.transaction) || resolveResourceUuid(existingRefund.unit_transaction) || String(existingRefund.unit_transaction_id ?? ''),
         refund_date: existingRefund.refund_date?.slice(0, 10) || new Date().toISOString().slice(0, 10),
         refund_amount: Number(existingRefund.refund_amount || 0),
         note: existingRefund.note || '',
@@ -211,10 +211,11 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
     }
 
     let newRefundId = null;
+    const payloadTransactionId = String(parentPurchase?.id ?? values.unit_transaction_id);
     try {
       if (mode === 'create') {
         const response = await createMutation.mutateAsync({
-          unit_transaction_id: values.unit_transaction_id,
+          unit_transaction_id: payloadTransactionId,
           refund_date: values.refund_date,
           refund_amount: values.refund_amount,
           note: values.note,
@@ -222,13 +223,13 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
           cash_id: values.cash_id || undefined,
         });
         toast.success('Data refund berhasil dibuat');
-        newRefundId = response.id;
+        newRefundId = resolveResourceUuid(response);
       } else {
         if (!refundId) return;
         await updateMutation.mutateAsync({
           id: refundId,
           payload: {
-            unit_transaction_id: values.unit_transaction_id,
+            unit_transaction_id: payloadTransactionId,
             refund_date: values.refund_date,
             refund_amount: values.refund_amount,
             note: values.note,
@@ -240,7 +241,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
         newRefundId = refundId;
       }
 
-      router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${values.unit_transaction_id}/refund/${newRefundId}`);
+      router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(values.unit_transaction_id)}/refund/${encodeURIComponent(String(newRefundId))}`);
     } catch (error: any) {
       toast.error(
         applyApiFormErrors(error, form.setError, {

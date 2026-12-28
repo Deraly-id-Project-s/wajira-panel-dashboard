@@ -20,6 +20,7 @@ import { getObjectStorageUrl } from '@/components/ui/storage-image';
 import { useApproveDoExpeditionReject, useDoEkspedisiDriverLookup, useDoEkspedisiVehicleLookup } from '@/hooks/useDoEkspedisi';
 import { formatDate } from '@/lib/utils/format';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import { resolveResourceUuid } from '@/lib/utils';
 
 interface DOEkspedisiRejectApprovalProps {
   data: DoEkspedisi;
@@ -53,7 +54,7 @@ export function DOEkspedisiRejectApproval({ data, onApproved }: DOEkspedisiRejec
 
   const vehicleLookup = useDoEkspedisiVehicleLookup(vehicleSearch, open);
   const driverLookup = useDoEkspedisiDriverLookup(driverSearch, open);
-  const approveMutation = useApproveDoExpeditionReject(data.id);
+  const approveMutation = useApproveDoExpeditionReject(resolveResourceUuid(data));
 
   React.useEffect(() => {
     if (!open) {

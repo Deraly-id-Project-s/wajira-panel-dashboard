@@ -104,8 +104,8 @@ export default function UnitPurchaseDetailPage() {
 
   const { data: purchase, isLoading: purchaseLoading } = usePurchaseById(purchaseId);
   const { data: unitItem, isLoading: unitItemLoading, isError: unitItemError } = useUnitTransactionItemById(unitItemId);
-  const { data: detailResponse } = useUnitItemDetails(unitItemId);
-  const { data: unitItemsResponse } = usePurchaseUnitItems(purchaseId);
+  const { data: detailResponse } = useUnitItemDetails(unitItem?.id ? String(unitItem.id) : '');
+  const { data: unitItemsResponse } = usePurchaseUnitItems(purchase?.id);
   const { data: currentBilling } = useCurrentBilling(String(purchase?.id ?? ''));
   const billingId = String(currentBilling?.id ?? '');
   const { data: billingHistories = [] } = useBillingHistory(billingId || undefined, String(purchase?.id ?? ''));

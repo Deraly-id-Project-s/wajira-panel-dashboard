@@ -11,7 +11,7 @@ import { CopyBox } from '@/components/ui/copy-box';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { PaginationMeta } from '@/@types/pagination.types';
 import { UnitTransaction } from '@/@types/unit-transaction.types';
-import { cn } from '@/lib/utils';
+import { cn, resolveResourceUuid } from '@/lib/utils';
 import {
   isUnitUsdTransaction,
   getUnitTransactionBrutoUsd,
@@ -240,7 +240,7 @@ export function SalesTable({
                   </Tooltip>
                 </TooltipProvider>
               )}
-              <CopyBox text={item.code} href={`/dashboard/${slug}/transaksi/penjualan-unit/${item.id}`} />
+              <CopyBox text={item.code} href={`/dashboard/${slug}/transaksi/penjualan-unit/${encodeURIComponent(resolveResourceUuid(item))}`} />
             </div>
           );
         },
@@ -381,7 +381,7 @@ export function SalesTable({
             <DropdownMenuContent align="end" className="min-w-[150px] rounded-md border-slate-200 p-1.5 shadow-lg">
               <DropdownMenuItem
                 className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer"
-                onClick={() => router.push(slug ? `/dashboard/${slug}/transaksi/penjualan-unit/${item.id}` : `/transaksi/penjualan-unit/${item.id}`)}
+                onClick={() => router.push(slug ? `/dashboard/${slug}/transaksi/penjualan-unit/${encodeURIComponent(resolveResourceUuid(item))}` : `/transaksi/penjualan-unit/${encodeURIComponent(resolveResourceUuid(item))}`)}
               >
                 Detail
               </DropdownMenuItem>
@@ -390,7 +390,7 @@ export function SalesTable({
                   <DropdownMenuItem
                     disabled={!canEdit}
                     className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer"
-                    onClick={() => router.push(slug ? `/dashboard/${slug}/transaksi/penjualan-unit/edit/${item.id}` : `/transaksi/penjualan-unit/edit/${item.id}`)}
+                    onClick={() => router.push(slug ? `/dashboard/${slug}/transaksi/penjualan-unit/edit/${encodeURIComponent(resolveResourceUuid(item))}` : `/transaksi/penjualan-unit/edit/${encodeURIComponent(resolveResourceUuid(item))}`)}
                   >
                     Edit
                   </DropdownMenuItem>
@@ -420,7 +420,7 @@ export function SalesTable({
                     return (
                       <DropdownMenuItem
                         className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer"
-                        onClick={() => router.push(slug ? `/dashboard/${slug}/transaksi/refund-jual?unit_transaction_id=${item.id}` : `/transaksi/refund-jual?unit_transaction_id=${item.id}`)}
+                        onClick={() => router.push(slug ? `/dashboard/${slug}/transaksi/refund-jual?unit_transaction_id=${encodeURIComponent(resolveResourceUuid(item))}` : `/transaksi/refund-jual?unit_transaction_id=${encodeURIComponent(resolveResourceUuid(item))}`)}
                         disabled={isRefunded(item) || !canEdit}
                       >
                         Refund Jual
@@ -431,7 +431,7 @@ export function SalesTable({
                     className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer"
                     disabled={!item.documentTemplateId}
                     title={!item.documentTemplateId ? 'Document template belum dipilih.' : undefined}
-                    onClick={() => item.documentTemplateId && window.open(slug ? `/dashboard/${slug}/transaksi/penjualan-unit/print/${item.id}` : `/transaksi/penjualan-unit/print/${item.id}`, '_blank')}
+                    onClick={() => item.documentTemplateId && window.open(slug ? `/dashboard/${slug}/transaksi/penjualan-unit/print/${encodeURIComponent(resolveResourceUuid(item))}` : `/transaksi/penjualan-unit/print/${encodeURIComponent(resolveResourceUuid(item))}`, '_blank')}
                   >
                     Print
                   </DropdownMenuItem>
@@ -444,7 +444,7 @@ export function SalesTable({
                       e.preventDefault();
                       return;
                     }
-                    onDelete(item.id);
+                    onDelete(resolveResourceUuid(item));
                   }}
                   disabled={item.isPaid || !canDelete}
                   className={cn(

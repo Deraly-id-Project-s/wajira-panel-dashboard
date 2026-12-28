@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
+import { cn, resolveResourceUuid } from '@/lib/utils';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import {
   getOrderStatusBadgeClassName,
@@ -57,7 +57,7 @@ export const OrderListTable = React.memo(function OrderListTable({
         header: 'KODE ORDER',
         accessorKey: 'code',
         sortable: true,
-        cell: (item) => <CopyBox text={item.code || '-'} href={`/dashboard/${slugStr}/order-list/detail/${item.id}`} />
+        cell: (item) => <CopyBox text={item.code || '-'} href={`/dashboard/${slugStr}/order-list/detail/${encodeURIComponent(resolveResourceUuid(item))}`} />
       },
       {
         header: 'STATUS',

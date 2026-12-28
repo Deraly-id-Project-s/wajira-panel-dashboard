@@ -22,6 +22,7 @@ import { useCompany } from '@/contexts/CompanyContext';
 import { useQueryParamsTable } from '@/hooks/useQueryParamsTable';
 import { useReportTemplatePrint } from '@/hooks/useReportTemplatePrint';
 import { getCompanyName, getLetterheadByCompanyId, resolveCompanyId } from '@/lib/print-letterhead';
+import { resolveResourceUuid } from '@/lib/utils';
 
 export default function OrderListPage() {
   const router = useRouter();
@@ -86,7 +87,7 @@ export default function OrderListPage() {
     if (!selectedItem) return;
 
     try {
-      await deleteMutation.mutateAsync(selectedItem.id);
+      await deleteMutation.mutateAsync(resolveResourceUuid(selectedItem));
       toast.success('Order list berhasil dihapus');
       setDeleteOpen(false);
       setSelectedItem(null);
@@ -106,7 +107,7 @@ export default function OrderListPage() {
 
     try {
       await updateMutation.mutateAsync({
-        id: item.id,
+        id: resolveResourceUuid(item),
         payload: { status: newStatus },
       });
       toast.success('Status berhasil diperbarui');
@@ -132,14 +133,14 @@ export default function OrderListPage() {
 
   const handleDetail = React.useCallback(
     (item: OrderList) => {
-      navigateTo(`/dashboard/${slug}/order-list/detail/${item.id}`);
+      navigateTo(`/dashboard/${slug}/order-list/detail/${encodeURIComponent(resolveResourceUuid(item))}`);
     },
     [navigateTo, slug],
   );
 
   const handleEdit = React.useCallback(
     (item: OrderList) => {
-      navigateTo(`/dashboard/${slug}/order-list/edit/${item.id}`);
+      navigateTo(`/dashboard/${slug}/order-list/edit/${encodeURIComponent(resolveResourceUuid(item))}`);
     },
     [navigateTo, slug],
   );
@@ -155,7 +156,7 @@ export default function OrderListPage() {
   const handleProcessInvoice = React.useCallback(async () => {
     if (!invoiceTarget) return;
     try {
-      const result = await processInvoiceMutation.mutateAsync(invoiceTarget.id);
+      const result = await processInvoiceMutation.mutateAsync(resolveResourceUuid(invoiceTarget));
       toast.success('DO invoice dan billing berhasil dibuat');
       setInvoiceTarget(null);
       const invoiceId = result.invoice.uuid || result.invoice.id;

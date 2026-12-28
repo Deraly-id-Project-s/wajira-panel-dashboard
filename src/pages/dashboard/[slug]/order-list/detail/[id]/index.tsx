@@ -6,6 +6,7 @@ import { OrderListDetailView } from '@/components/features/order-list/OrderListD
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useOrderListDetail, useProcessOrderListInvoice, useUpdateOrderListState } from '@/hooks/useOrderList';
 import { LoadingState } from '@/components/ui/loading-state';
+import { isValidParamId } from '@/lib/utils';
 import type { OrderListStatus } from '@/@types/order-list.types';
 import { OrderStatusConfirmDialog } from '@/components/features/order-list/OrderStatusConfirmDialog';
 import { ProcessDoInvoiceDialog } from '@/components/features/order-list/ProcessDoInvoiceDialog';
@@ -14,7 +15,7 @@ import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 export default function OrderListDetailPage() {
   const router = useRouter();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
-  const id = router.isReady && typeof router.query.id === 'string' ? Number(router.query.id) : null;
+  const id = router.isReady && isValidParamId(router.query.id) ? router.query.id : null;
   const { hasPermission } = usePermissionGuard();
   const canEdit = hasPermission('transaction:edit');
   const [nextStatus, setNextStatus] = React.useState<OrderListStatus | null>(null);

@@ -18,7 +18,7 @@ import {
 import { useBulkUpdateUnitItemDetails } from '@/hooks/useUnitItemDetail';
 import { WarehouseSubBlockSelect } from '@/components/features/stock-unit/WarehouseSubBlockSelect';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
+import { cn, isReturnedOrRefundedStatus } from '@/lib/utils';
 
 interface Props {
   data?: WarehouseActivityUnitDetail[];
@@ -381,7 +381,9 @@ export default function PenerimaanUnitDetailTable({ data, activityState, isRefun
         selectedIds={stringSelectedIds}
         onSelectedIdsChange={handleSelectedIdsChange}
         getRowId={(item) => String(item.id)}
-        isCheckboxDisabled={(item) => activityState?.toLowerCase() === 'done'}
+        isCheckboxDisabled={(item) =>
+          activityState?.toLowerCase() === 'done' || isReturnedOrRefundedStatus(item?.status)
+        }
         meta={{
           currentPage: safePage,
           perPage: itemsPerPage,

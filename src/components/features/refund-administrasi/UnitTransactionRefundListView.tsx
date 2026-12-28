@@ -19,6 +19,7 @@ import { usePurchaseById } from '@/hooks/usePurchase';
 import { useDeleteRefund, useRefundList } from '@/hooks/useRefundAdministrasi';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { formatDate } from '@/lib/utils/format';
+import { resolveResourceUuid } from '@/lib/utils';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import type { UnitTransactionRefund } from '@/@types/refund.type';
 
@@ -55,20 +56,22 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
 
   const getDetailHref = useCallback(
     (item: UnitTransactionRefund) => {
-      const trxId = item.unit_transaction_id || item.transaction?.id;
-      if (!trxId) return undefined;
+      const trxId = resolveResourceUuid(item.transaction) || item.unit_transaction_id;
+      const refundId = resolveResourceUuid(item);
+      if (!trxId || !refundId) return undefined;
       return isPurchase
-        ? `/dashboard/${slug}/transaksi/pembelian-unit/${trxId}/refund/${item.id}`
-        : `/dashboard/${slug}/transaksi/penjualan-unit/${trxId}/refund/${item.id}`;
+        ? `/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(String(trxId))}/refund/${encodeURIComponent(refundId)}`
+        : `/dashboard/${slug}/transaksi/penjualan-unit/${encodeURIComponent(String(trxId))}/refund/${encodeURIComponent(refundId)}`;
     },
     [isPurchase, slug],
   );
 
   const handleEdit = useCallback(
     (item: UnitTransactionRefund) => {
-      const trxId = item.unit_transaction_id || item.transaction?.id || '';
+      const trxId = resolveResourceUuid(item.transaction) || item.unit_transaction_id || '';
+      const refundId = resolveResourceUuid(item);
       const basePath = isPurchase ? 'refund-beli' : 'refund-jual';
-      void router.push(`/dashboard/${slug}/transaksi/${basePath}/${item.id}/edit?unit_transaction_id=${trxId}`);
+      void router.push(`/dashboard/${slug}/transaksi/${basePath}/${encodeURIComponent(refundId)}/edit?unit_transaction_id=${encodeURIComponent(String(trxId))}`);
     },
     [isPurchase, router, slug],
   );
@@ -76,7 +79,7 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await deleteMutation.mutateAsync({ id: deleteTarget.id, deleteFinanceRefund });
+      await deleteMutation.mutateAsync({ id: resolveResourceUuid(deleteTarget), deleteFinanceRefund });
       toast.success('Data berhasil dihapus');
       setDeleteTarget(null);
     } catch (error) {

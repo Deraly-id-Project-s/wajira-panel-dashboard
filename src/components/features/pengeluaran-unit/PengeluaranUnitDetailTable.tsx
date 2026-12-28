@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { useBulkUpdateUnitItemDetails } from '@/hooks/useUnitItemDetail';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
+import { cn, isReturnedOrRefundedStatus } from '@/lib/utils';
 
 interface Props {
   data?: WarehouseActivityUnitDetail[];
@@ -379,7 +379,9 @@ export default function PengeluaranUnitDetailTable({ data, isRefundActivity, act
         selectedIds={stringSelectedIds}
         onSelectedIdsChange={handleSelectedIdsChange}
         getRowId={(item) => String(item.id)}
-        isCheckboxDisabled={(item) => activityState?.toLowerCase() === 'done'}
+        isCheckboxDisabled={(item) =>
+          activityState?.toLowerCase() === 'done' || isReturnedOrRefundedStatus(item?.status)
+        }
         meta={{
           currentPage: safePage,
           perPage: itemsPerPage,

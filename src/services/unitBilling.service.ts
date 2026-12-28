@@ -62,6 +62,7 @@ type UnitBillingApiModel = {
 
 type UnitBillingHistoryApiModel = {
   id?: string | number;
+  uuid?: string;
   unit_transaction_billing_id?: string | number;
   payment_proof?: string | null;
   bca_payment_amount?: string | number;
@@ -92,6 +93,7 @@ type UnitBillingHistoryApiModel = {
 
 type UnitTransactionBillingSnapshotApiModel = {
   id?: string | number;
+  uuid?: string;
   unit_transaction_id?: string | number;
   grand_total?: string | number;
   total_paid?: string | number;
@@ -262,6 +264,7 @@ const mapBillingHistory = (raw: UnitBillingHistoryApiModel): UnitBillingHistory 
 
   return {
     id: String(item.id ?? ''),
+    uuid: item.uuid ? String(item.uuid) : undefined,
     unit_transaction_billing_id: String(item.unit_transaction_billing_id ?? item.unit_transaction_billing?.id ?? ''),
     unit_transaction_id: item.unit_transaction_billing?.unit_transaction_id ? String(item.unit_transaction_billing.unit_transaction_id) : undefined,
     payment_proof: item.payment_proof ?? null,
@@ -297,6 +300,7 @@ const mapBillingFromTransactionDetail = (
 
   return {
     id: String(billing?.id ?? ''),
+    uuid: billing?.uuid ? String(billing.uuid) : undefined,
     company_id: '',
     unit_transaction_id: String(billing?.unit_transaction_id ?? detail?.id ?? transactionId),
     grand_total: toSafeNumber(billing?.grand_total ?? summary?.grand_total),
@@ -346,20 +350,6 @@ const toBillingCreateData = (companyId: string | number, unitTransactionId: stri
   return form;
 };
 
-const getBillingSnapshotFromTransaction = async (unitTransactionId: string): Promise<UnitTransactionDetailBillingApiModel | null> => {
-  try {
-    const response = await apiClient.get<LaravelApiResponse<UnitTransactionDetailBillingApiModel>>(`/wapi/transaction/unit-transaction/unit-transaction/${unitTransactionId}`);
-    return ensureSuccess(response.data) as UnitTransactionDetailBillingApiModel;
-  } catch {
-    try {
-      const response = await apiClient.get<LaravelApiResponse<UnitTransactionDetailBillingApiModel>>(`/wapi/transaction/unit-transaction/${unitTransactionId}`);
-      return ensureSuccess(response.data) as UnitTransactionDetailBillingApiModel;
-    } catch {
-      return null;
-    }
-  }
-};
-
 export const unitBillingService = {
   async checkRightAmount(companyId: string, unitTransactionId: string): Promise<void> {
     const response = await apiClient.get<LaravelApiResponse<any>>(`${basePath}/check-right-amount`, {
@@ -375,8 +365,7 @@ export const unitBillingService = {
   async getCurrentBilling(unitTransactionId: string): Promise<UnitBilling | null> {
     const billings = await this.getBillings(unitTransactionId);
     if (billings.length === 0) {
-      const snapshot = await getBillingSnapshotFromTransaction(unitTransactionId);
-      return mapBillingFromTransactionDetail(unitTransactionId, snapshot);
+      return null;
     }
 
     const sorted = [...billings].sort((a, b) => {
@@ -418,20 +407,12 @@ export const unitBillingService = {
       mapped = toPaginatedResult(payload.data, mapBilling).data;
     }
 
-    const filtered = mapped
+    return mapped
       .map((item) => ({
         ...item,
         unit_transaction_id: item.unit_transaction_id || String(unitTransactionId),
       }))
       .filter((item) => String(item.unit_transaction_id) === String(unitTransactionId));
-
-    if (filtered.length > 0) {
-      return filtered;
-    }
-
-    const snapshot = await getBillingSnapshotFromTransaction(unitTransactionId);
-    const detailBilling = mapBillingFromTransactionDetail(unitTransactionId, snapshot);
-    return detailBilling ? [detailBilling] : [];
   },
 
   /**
@@ -508,18 +489,11 @@ export const unitBillingService = {
       filtered = mapped.filter((item) => relatedBillingIds.has(String(item.unit_transaction_billing_id)));
     }
 
-    const deduped = Array.from(new Map(filtered.map((item) => [`${item.id}:${item.payment_at}:${item.note ?? ''}`, item])).values()).sort((a, b) => {
+    return Array.from(new Map(filtered.map((item) => [`${item.id}:${item.payment_at}:${item.note ?? ''}`, item])).values()).sort((a, b) => {
       const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
       const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
       return timeB - timeA;
     });
-
-    if (deduped.length > 0 || !unitTransactionId) {
-      return deduped;
-    }
-
-    const snapshot = await getBillingSnapshotFromTransaction(unitTransactionId);
-    return extractBillingHistoriesFromTransactionDetail(snapshot?.unit_transaction_billing);
   },
 
   async createBillingHistory(payload: CreateUnitBillingHistoryPayload): Promise<UnitBillingHistory> {

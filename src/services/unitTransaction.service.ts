@@ -11,6 +11,7 @@ import { ensureSuccess, LaravelApiResponse, toPaginatedResult } from '@/lib/api/
 
 type UnitTransactionApiModel = {
   id?: number | string;
+  uuid?: string;
   person_id?: number | string;
   warehouse_id?: number | string;
   code?: string;
@@ -68,6 +69,7 @@ type UnitTransactionApiModel = {
   }>;
   unit_transaction_billing?: {
     id?: number | string;
+    uuid?: string;
     unit_transaction_id?: number | string;
     grand_total?: number | string;
     total_paid?: number | string;
@@ -79,6 +81,7 @@ type UnitTransactionApiModel = {
     payment_at?: string | null;
     unit_transaction_billing_histories?: Array<{
       id?: number | string;
+      uuid?: string;
       unit_transaction_billing_id?: number | string;
       payment_proof?: string | null;
       bca_payment_amount?: number | string;
@@ -357,6 +360,7 @@ const mapUnitTransactionTypeDetail = (
 
 const mapBillingHistoryRow = (row: NonNullable<NonNullable<UnitTransactionApiModel['unit_transaction_billing']>['unit_transaction_billing_histories']>[number]) => ({
   id: String(row.id ?? ''),
+  uuid: row.uuid,
   unit_transaction_billing_id: String(row.unit_transaction_billing_id ?? ''),
   payment_proof: row.payment_proof ?? null,
   bca_payment_amount: toNumber(row.bca_payment_amount ?? (row as any).bca_payment),
@@ -400,6 +404,7 @@ const shouldFallback = (error: any): boolean => {
 
 const mapUnitTransaction = (item: UnitTransactionApiModel): UnitTransaction => ({
   id: String(item.id ?? ''),
+  uuid: item.uuid,
   code: item.code ?? '-',
   created_at: item.created_at ?? '',
   supplier: item.person?.name ?? '-',
@@ -415,6 +420,7 @@ const mapUnitTransaction = (item: UnitTransactionApiModel): UnitTransaction => (
   unit_transaction_billing: item.unit_transaction_billing
     ? {
       id: String(item.unit_transaction_billing.id ?? ''),
+      uuid: item.unit_transaction_billing.uuid,
       unit_transaction_id: String(item.unit_transaction_billing.unit_transaction_id ?? item.id ?? ''),
       grand_total: toNumber(item.unit_transaction_billing.grand_total),
       total_paid: toNumber(item.unit_transaction_billing.total_paid),
@@ -626,11 +632,11 @@ const enrichTransactionsFromDetail = async (items: UnitTransaction[]): Promise<U
       try {
         const payload = await withBaseFallback(
           async (activeBasePath) => {
-            const response = await apiClient.get<LaravelApiResponse<UnitTransactionApiModel>>(`${activeBasePath}/${item.id}`);
+            const response = await apiClient.get<LaravelApiResponse<UnitTransactionApiModel>>(`${activeBasePath}/${item.uuid || item.id}`);
             return ensureSuccess(response.data);
           },
           async (activeBasePath) => {
-            const response = await apiClient.get<LaravelApiResponse<UnitTransactionApiModel>>(`${activeBasePath}/${item.id}`);
+            const response = await apiClient.get<LaravelApiResponse<UnitTransactionApiModel>>(`${activeBasePath}/${item.uuid || item.id}`);
             return ensureSuccess(response.data);
           },
         );
@@ -691,6 +697,7 @@ const mapUnitTransactionDetail = (item: UnitTransactionApiModel): UnitTransactio
 
   return {
     id: String(item.id ?? ''),
+    uuid: item.uuid,
     code: item.code ?? '-',
     created_at: item.created_at ?? '',
     stock_state: item.stock_state ?? '-',
@@ -755,6 +762,7 @@ const mapUnitTransactionDetail = (item: UnitTransactionApiModel): UnitTransactio
     unit_transaction_billing: item.unit_transaction_billing
       ? {
         id: String(item.unit_transaction_billing.id ?? ''),
+        uuid: item.unit_transaction_billing.uuid,
         unit_transaction_id: String(item.unit_transaction_billing.unit_transaction_id ?? item.id ?? ''),
         grand_total: toNumber(item.unit_transaction_billing.grand_total),
         total_paid: toNumber(item.unit_transaction_billing.total_paid),

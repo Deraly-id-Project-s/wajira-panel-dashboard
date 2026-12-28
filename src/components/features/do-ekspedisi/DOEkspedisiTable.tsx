@@ -87,7 +87,7 @@ export const DOEkspedisiTable = React.memo(function DOEkspedisiTable({
                 </Tooltip>
               </TooltipProvider>
             ) : null}
-            {item?.doCode ? <CopyBox text={item?.doCode} /> : '-'}
+            {item?.doCode ? <CopyBox text={item?.doCode} href={item.uuid ? `/dashboard/${slug}/do-ekspedisi/detail/${item.uuid}` : undefined} /> : '-'}
           </div>
         ),
       },

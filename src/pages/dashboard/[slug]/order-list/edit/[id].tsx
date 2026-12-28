@@ -28,6 +28,7 @@ import { useVehicleFleetLookups } from '@/hooks/useVehicleFleetLookups';
 import { ApiValidationError } from '@/lib/api/response';
 import { composeOrderListWithTarifs } from '@/services/order-list.service';
 import { LoadingState } from '@/components/ui/loading-state';
+import { isValidParamId, resolveResourceUuid } from '@/lib/utils';
 
 const isItemChangedTarif = (initialItem: any, currentItem: OrderListFormItemValue) =>
   Number(initialItem?.tarifId ?? 0) !== Number(currentItem.tarifId || 0);
@@ -38,7 +39,7 @@ const isCargoItemChanged = (initialItem: any, currentItem: any) =>
 export default function EditOrderListPage() {
   const router = useRouter();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
-  const id = router.isReady && typeof router.query.id === 'string' ? Number(router.query.id) : null;
+  const id = router.isReady && isValidParamId(router.query.id) ? router.query.id : null;
   const { companyId } = useCompany();
   const [customerSearch, setCustomerSearch] = React.useState('');
   const [tarifSearch, setTarifSearch] = React.useState('');
@@ -50,21 +51,22 @@ export default function EditOrderListPage() {
   const debouncedDriverSearch = useDebouncedValue(driverSearch, 350);
 
   const detailQuery = useOrderListDetail(id);
+  const numericOrderListId = detailQuery.data?.id;
   const tarifItemQuery = useOrderListTarifs({
     page: 1,
     perPage: 100,
-    do_orderlist_id: id ?? undefined,
+    do_orderlist_id: numericOrderListId ?? undefined,
     order_by: 'created_at',
     order_sort: 'desc',
-    enabled: Boolean(id),
+    enabled: Boolean(numericOrderListId),
   });
   const tarifLoadItemQuery = useOrderListTarifItems({
     page: 1,
     perPage: 500,
-    do_orderlist_id: id ?? undefined,
+    do_orderlist_id: numericOrderListId ?? undefined,
     order_by: 'created_at',
     order_sort: 'desc',
-    enabled: Boolean(id),
+    enabled: Boolean(numericOrderListId),
   });
   const customerQuery = useCustomers({
     page: 1,
@@ -206,7 +208,7 @@ export default function EditOrderListPage() {
       const removedItems = initialTarifs.filter((item) => item.id && !currentExistingIds.has(item.id));
 
       for (const removedItem of removedItems) {
-        await deleteTarifMutation.mutateAsync({ id: removedItem.id, orderListId: id });
+        await deleteTarifMutation.mutateAsync({ id: resolveResourceUuid(removedItem), orderListId: id });
       }
 
       for (const item of values.items) {
@@ -214,10 +216,10 @@ export default function EditOrderListPage() {
 
         if (item.id && initialItem) {
           if (isItemChangedTarif(initialItem, item)) {
-            await deleteTarifMutation.mutateAsync({ id: item.id, orderListId: id });
+            await deleteTarifMutation.mutateAsync({ id: resolveResourceUuid(initialItem), orderListId: id });
 
             const createdTarif = await createTarifMutation.mutateAsync({
-              do_orderlist_id: id,
+              do_orderlist_id: effectiveOrderData.id,
               tarif_id: Number(item.tarifId),
               vehicle_type: item.vehicleType,
               delivery_destination: item.deliveryDestination,
@@ -234,7 +236,7 @@ export default function EditOrderListPage() {
             }
           } else {
             await updateTarifMutation.mutateAsync({
-              id: item.id,
+              id: resolveResourceUuid(initialItem),
               payload: {
                 delivery_destination: item.deliveryDestination,
                 tarif_id: Number(item.tarifId),
@@ -249,7 +251,7 @@ export default function EditOrderListPage() {
             const removedCargoItems = initialCargoItems.filter((cargoItem) => cargoItem.id && !currentExistingCargoIds.has(cargoItem.id));
 
             for (const removedCargoItem of removedCargoItems) {
-              await deleteTarifItemMutation.mutateAsync({ id: removedCargoItem.id, orderListTarifId: item.id });
+              await deleteTarifItemMutation.mutateAsync({ id: resolveResourceUuid(removedCargoItem), orderListTarifId: item.id });
             }
 
             for (const cargoItem of item.cargoItems) {
@@ -259,7 +261,7 @@ export default function EditOrderListPage() {
                 if (!isCargoItemChanged(initialCargoItem, cargoItem)) continue;
 
                 await updateTarifItemMutation.mutateAsync({
-                  id: cargoItem.id,
+                  id: resolveResourceUuid(initialCargoItem),
                   payload: {
                     do_order_list_tarif_id: item.id,
                     load_content: cargoItem.loadContent,
@@ -277,7 +279,7 @@ export default function EditOrderListPage() {
           }
         } else {
           const createdTarif = await createTarifMutation.mutateAsync({
-            do_orderlist_id: id,
+            do_orderlist_id: effectiveOrderData.id,
             tarif_id: Number(item.tarifId),
             vehicle_type: item.vehicleType,
             delivery_destination: item.deliveryDestination,

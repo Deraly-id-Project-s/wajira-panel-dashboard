@@ -24,6 +24,7 @@ import { ReferenceLink } from '@/components/ui/reference-link';
 import { LoadingState } from '@/components/ui/loading-state';
 import RequiredMark from '@/components/ui/required-mark';
 import { applyApiFormErrors } from '@/utils/apiErrorHandler';
+import { resolveResourceUuid } from '@/lib/utils';
 
 interface SalesRefundFormPageContentProps {
   transactionId: string;
@@ -180,24 +181,25 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
     }
 
     let newRefundId = null;
+    const payloadTransactionId = String(parentTransaction?.id ?? values.unit_transaction_id);
     try {
       if (mode === 'create') {
         const response = await createMutation.mutateAsync({
-          unit_transaction_id: values.unit_transaction_id,
+          unit_transaction_id: payloadTransactionId,
           refund_date: values.refund_date,
           refund_amount: Number(values.refund_amount),
           note: values.note || '',
           unit_transaction_item_detail_ids: values.unit_transaction_item_detail_ids.map(Number),
         });
 
-        newRefundId = response.id;
+        newRefundId = resolveResourceUuid(response);
         toast.success('Data refund penjualan berhasil dibuat');
       } else {
         if (!refundId) return;
         await updateMutation.mutateAsync({
           id: refundId,
           payload: {
-            unit_transaction_id: values.unit_transaction_id,
+            unit_transaction_id: payloadTransactionId,
             refund_date: values.refund_date,
             refund_amount: Number(values.refund_amount),
             note: values.note || '',
@@ -207,7 +209,7 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
         newRefundId = refundId;
         toast.success('Data refund penjualan berhasil diperbarui');
       }
-      router.push(`/dashboard/${slug}/transaksi/penjualan-unit/${transactionId}/refund/${newRefundId}`);
+      router.push(`/dashboard/${slug}/transaksi/penjualan-unit/${encodeURIComponent(transactionId)}/refund/${encodeURIComponent(String(newRefundId))}`);
     } catch (error: any) {
       toast.error(
         applyApiFormErrors(error, form.setError, {

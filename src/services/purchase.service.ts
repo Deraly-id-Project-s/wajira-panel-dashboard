@@ -174,6 +174,7 @@ const mapDetailToPurchase = (detail: UnitTransactionDetailApiModel): Purchase =>
 
   return {
     id: String(detail.id),
+    uuid: detail.uuid ? String(detail.uuid) : undefined,
     code: detail.code ?? '-',
     date: detail.created_at ?? '',
     supplierName: detail.person?.name ?? '-',

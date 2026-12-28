@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import type { UnitTransactionFormValues } from '@/types/unit-transaction.types';
 import { LoadingState } from '@/components/ui/loading-state';
 import { isUnitUsdTransaction } from '@/utils/payment-helpers';
+import { resolveResourceUuid } from '@/lib/utils';
 
 const parseApiError = (err: any): string => {
   const details = err?.details ?? err?.response?.data?.errors;
@@ -42,18 +43,25 @@ export default function EditPurchaseUnitPage() {
   const { slug, id, unitId } = router.query;
 
   const { data: purchase, isLoading } = usePurchaseById(id as string);
-  const { data: unitItems, isLoading: isUnitLoading } = usePurchaseUnitItems(id as string);
+  const { data: unitItems, isLoading: isUnitLoading } = usePurchaseUnitItems(purchase?.id);
   const { data: singleUnitItem, isLoading: isSingleItemLoading } = useUnitTransactionItemById(unitId as string);
   const updateUnitMutation = useUpdateUnitItem();
   const updateTemplateMutation = useUpdateUnitTransactionDocumentTemplate();
 
-  const unit = singleUnitItem ?? unitItems?.data?.find((item) => item.id === String(unitId));
-  const parentTransactionId = String(unit?.unit_transaction_id ?? id ?? '');
+  const unit = singleUnitItem ?? unitItems?.data?.find((item) => resolveResourceUuid(item) === String(unitId) || item.id === String(unitId));
+  const parentTransactionId = String(unit?.unit_transaction_id ?? purchase?.id ?? id ?? '');
+  const parentTransactionRouteId = resolveResourceUuid(purchase) || String(id ?? '');
 
   const isUsd = isUnitUsdTransaction(purchase ?? (unit as any)?.unit_transaction ?? unit);
 
   const excludedTypeUnitIds = (unitItems?.data ?? [])
-    .filter((item) => item.id !== String(unitId) && item.unit_type_id)
+    .filter((item) => {
+      const isSameItem =
+        resolveResourceUuid(item) === String(unitId) ||
+        item.id === String(unitId) ||
+        (unit?.id !== undefined && String(item.id) === String(unit.id));
+      return !isSameItem && Boolean(item.unit_type_id);
+    })
     .map((item) => String(item.unit_type_id));
 
   const handleSubmit = async (data: UnitTransactionFormValues) => {
@@ -178,11 +186,11 @@ export default function EditPurchaseUnitPage() {
         payload,
       });
       if ((data.documentTemplateId ?? null) !== (purchase?.documentTemplateId ?? null)) {
-        await updateTemplateMutation.mutateAsync({ id: parentTransactionId, documentTemplateId: data.documentTemplateId ?? null });
+        await updateTemplateMutation.mutateAsync({ id: parentTransactionRouteId, documentTemplateId: data.documentTemplateId ?? null });
       }
 
       toast.success('Unit berhasil diperbarui');
-      router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${parentTransactionId}`);
+      router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(parentTransactionRouteId)}`);
     } catch (err: any) {
       toast.error(parseApiError(err));
     }

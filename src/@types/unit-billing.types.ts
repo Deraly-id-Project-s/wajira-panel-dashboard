@@ -42,6 +42,7 @@ export interface UnitBilling {
 
 export interface UnitBillingHistory {
   id: string;
+  uuid?: string;
   unit_transaction_billing_id: string;
   unit_transaction_id?: string;
   payment_proof?: string | null;

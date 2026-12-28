@@ -279,7 +279,7 @@ export default function PurchaseRefundPaymentDetailModal({
           </div>
 
           <div className="space-y-3 pt-1">
-            <Button type="submit" size="sm" className="w-full bg-[#1F3B5B] hover:bg-[#1B3450] text-white" disabled={isPending}>
+            <Button type="submit" size="sm" className="w-full mr-2 bg-[#1F3B5B] hover:bg-[#1B3450] text-white" disabled={isPending}>
               {isPending ? <LoadingState variant="inline" text={null} /> : null}
               {isPending ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Simpan')}
             </Button>

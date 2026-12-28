@@ -43,6 +43,7 @@ export interface PurchaseUnitItemDetail {
 
 export interface Purchase {
   id: string;
+  uuid?: string;
   code: string;
   date: string;
   supplierName: string;

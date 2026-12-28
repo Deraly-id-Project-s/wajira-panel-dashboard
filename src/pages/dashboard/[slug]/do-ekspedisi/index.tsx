@@ -23,6 +23,7 @@ import { useCompany } from '@/contexts/CompanyContext';
 import { useQueryParamsTable } from '@/hooks/useQueryParamsTable';
 import { useReportTemplatePrint } from '@/hooks/useReportTemplatePrint';
 import { getCompanyName, getLetterheadByCompanyId, resolveCompanyId } from '@/lib/print-letterhead';
+import { resolveResourceUuid } from '@/lib/utils';
 
 export default function DOEkspedisiPage() {
   const router = useRouter();
@@ -75,7 +76,7 @@ export default function DOEkspedisiPage() {
     if (!selectedItem) return;
 
     try {
-      await deleteMutation.mutateAsync(selectedItem.id);
+      await deleteMutation.mutateAsync(resolveResourceUuid(selectedItem));
       toast.success('Data DO Ekspedisi berhasil dihapus');
       setIsDeleteOpen(false);
       setSelectedItem(null);
@@ -88,7 +89,7 @@ export default function DOEkspedisiPage() {
     (item: DoEkspedisi) => {
       if (!slug) return;
       if (String(item.status).toLowerCase() !== 'draft') return;
-      router.push(`/dashboard/${slug}/do-ekspedisi/form/${item.id}`);
+      router.push(`/dashboard/${slug}/do-ekspedisi/form/${encodeURIComponent(resolveResourceUuid(item))}`);
     },
     [slug, router],
   );
@@ -96,7 +97,7 @@ export default function DOEkspedisiPage() {
   const handleDetailClick = useCallback(
     (item: DoEkspedisi) => {
       if (!slug) return;
-      router.push(`/dashboard/${slug}/do-ekspedisi/detail/${item.id}`);
+      router.push(`/dashboard/${slug}/do-ekspedisi/detail/${encodeURIComponent(resolveResourceUuid(item))}`);
     },
     [slug, router],
   );
@@ -104,7 +105,7 @@ export default function DOEkspedisiPage() {
   const handlePrintClick = useCallback(
     (item: DoEkspedisi) => {
       if (!slug) return;
-      void router.push(`/dashboard/${slug}/do-ekspedisi/detail/${item.id}?print=1`);
+      void router.push(`/dashboard/${slug}/do-ekspedisi/detail/${encodeURIComponent(resolveResourceUuid(item))}?print=1`);
     },
     [slug, router],
   );

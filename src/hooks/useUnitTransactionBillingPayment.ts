@@ -117,12 +117,14 @@ export function useUnitTransactionBillingPayment({
     refetch: refetchSales,
   } = useSalesDetail(isPurchase ? undefined : transactionId);
 
+  const numericTransactionId = String((isPurchase ? purchase?.id : salesDetail?.raw?.id) ?? '');
+
   // Current billing query
   const {
     data: currentBilling,
     isLoading: billingLoading,
     refetch: refetchCurrentBilling,
-  } = useCurrentBilling(transactionId);
+  } = useCurrentBilling(numericTransactionId || undefined);
 
   const billingId = String(currentBilling?.id ?? '');
 
@@ -131,12 +133,12 @@ export function useUnitTransactionBillingPayment({
     data: billingHistories = [],
     isLoading: historyLoading,
     refetch: refetchBillingHistory,
-  } = useBillingHistory(billingId || undefined, transactionId);
+  } = useBillingHistory(billingId || undefined, numericTransactionId || undefined);
 
   // Validation query
   const { refetch: revalidateAmount } = useBillingValidation(
     companyId ? String(companyId) : undefined,
-    transactionId,
+    numericTransactionId || undefined,
     { enabled: false },
   );
 
@@ -286,7 +288,7 @@ export function useUnitTransactionBillingPayment({
       if (!activeBilling?.id) {
         const newBillingRes = await createBillingMutation.mutateAsync({
           company_id: String(companyId),
-          unit_transaction_id: String(transactionId),
+          unit_transaction_id: numericTransactionId || String(transactionId),
         });
 
         const createdSnapshot = await refetchCurrentBilling();
