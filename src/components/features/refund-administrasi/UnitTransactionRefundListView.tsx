@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { RefundStatusBadge } from '@/components/features/refund/RefundStatusBadge';
 import { usePurchaseById } from '@/hooks/usePurchase';
+import { useSalesById } from '@/hooks/useSales';
 import { useDeleteRefund, useRefundList } from '@/hooks/useRefundAdministrasi';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { formatDate } from '@/lib/utils/format';
@@ -52,7 +53,17 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
   });
 
   const deleteMutation = useDeleteRefund();
-  const { data: purchase } = usePurchaseById(isPurchase && unitTransactionId ? unitTransactionId : '');
+  const { data: purchase, isLoading: isLoadingPurchase } = usePurchaseById(
+    isPurchase && unitTransactionId ? unitTransactionId : '',
+  );
+  const { data: sales, isLoading: isLoadingSales } = useSalesById(
+    !isPurchase && unitTransactionId ? unitTransactionId : '',
+  );
+
+  const parentTransaction = isPurchase ? purchase : sales;
+  const isLoadingParent = isPurchase ? isLoadingPurchase : isLoadingSales;
+  const listBasePath = isPurchase ? 'pembelian-unit' : 'penjualan-unit';
+  const refundBasePath = isPurchase ? 'refund-beli' : 'refund-jual';
 
   const getDetailHref = useCallback(
     (item: UnitTransactionRefund) => {
@@ -184,7 +195,7 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
                     {isPurchase ? 'Detail / Kelola Unit' : 'Detail'}
                   </DropdownMenuItem>
                 ) : null}
-                {isPurchase && canEdit ? (
+                {canEdit ? (
                   <DropdownMenuItem onClick={() => handleEdit(item)} className="cursor-pointer">
                     Edit
                   </DropdownMenuItem>
@@ -213,36 +224,33 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
     <DashboardLayout>
       <div className="space-y-6">
         <PageHeader
-          breadcrumbs={
-            isPurchase
-              ? [
-                  { label: 'Pembelian Unit', onClick: () => void router.push(`/dashboard/${slug}/transaksi/pembelian-unit`) },
-                  { label: 'Data Refund Pembelian' },
-                ]
-              : undefined
-          }
-          title={isPurchase ? 'Data Refund Pembelian' : 'Refund Penjualan'}
+          breadcrumbs={[
+            {
+              label: isPurchase ? 'Pembelian Unit' : 'Penjualan Unit',
+              onClick: () => void router.push(`/dashboard/${slug}/transaksi/${listBasePath}`),
+            },
+            { label: isPurchase ? 'Data Refund Pembelian' : 'Data Refund Penjualan' },
+          ]}
+          title={isPurchase ? 'Data Refund Pembelian' : 'Data Refund Penjualan'}
           subtitle={
-            isPurchase ? (
-              purchase?.code ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <span>Kode Beli:</span>
-                  <span className="font-semibold text-orange-600">{purchase.code}</span>
-                </span>
-              ) : (
-                'Daftar transaksi refund pembelian unit'
-              )
+            parentTransaction?.code ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span>{isPurchase ? 'Kode Beli:' : 'Kode Jual:'}</span>
+                <span className="font-semibold text-orange-600">{parentTransaction.code}</span>
+              </span>
+            ) : isPurchase ? (
+              'Daftar transaksi refund pembelian unit'
             ) : (
               'Daftar transaksi refund penjualan unit'
             )
           }
-          onBack={isPurchase ? () => void router.push(`/dashboard/${slug}/transaksi/pembelian-unit`) : undefined}
+          onBack={() => void router.push(`/dashboard/${slug}/transaksi/${listBasePath}`)}
         />
 
         <BaseTable
           data={refundQuery.data?.data ?? []}
           columns={columns}
-          loading={refundQuery.isLoading}
+          loading={refundQuery.isLoading || (Boolean(unitTransactionId) && isLoadingParent)}
           searchPlaceholder="Cari kode refund..."
           onSearchChange={(val) => {
             setSearch(val);
@@ -265,10 +273,12 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
               : undefined
           }
           headerActions={
-            isPurchase && canCreate ? (
+            canCreate ? (
               <Button
                 onClick={() =>
-                  void router.push(`/dashboard/${slug}/transaksi/refund-beli/create?unit_transaction_id=${unitTransactionId || ''}`)
+                  void router.push(
+                    `/dashboard/${slug}/transaksi/${refundBasePath}/create?unit_transaction_id=${unitTransactionId || ''}`,
+                  )
                 }
                 className="btn-primary-orange!"
               >

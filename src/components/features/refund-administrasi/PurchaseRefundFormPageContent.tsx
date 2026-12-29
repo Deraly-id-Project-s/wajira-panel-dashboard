@@ -16,7 +16,8 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useKas } from '@/hooks/useKas';
-import { usePurchases, usePurchaseById, useUnitTransactionItemDetailsData } from '@/hooks/usePurchase';
+import { usePurchaseById, useUnitTransactionItemDetailsData } from '@/hooks/usePurchase';
+import { useSalesById } from '@/hooks/useSales';
 import { useCreateRefund, useUpdateRefund, useRefundDetail, useUnitTransactionRefundNominal } from '@/hooks/useRefundAdministrasi';
 import { RefundNominalBreakdown, RefundNominalTotalButton } from './RefundNominalHint';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
@@ -45,9 +46,18 @@ type RefundFormValues = z.infer<typeof refundFormSchema>;
 interface PurchaseRefundFormPageContentProps {
   mode: 'create' | 'edit';
   refundId?: string;
+  transactionType?: 'purchase' | 'sales';
 }
 
-export default function PurchaseRefundFormPageContent({ mode, refundId }: PurchaseRefundFormPageContentProps) {
+export default function PurchaseRefundFormPageContent({
+  mode,
+  refundId,
+  transactionType = 'purchase',
+}: PurchaseRefundFormPageContentProps) {
+  const isPurchase = transactionType === 'purchase';
+  const txLabel = isPurchase ? 'Pembelian' : 'Penjualan';
+  const txRouteBase = isPurchase ? 'pembelian-unit' : 'penjualan-unit';
+  const refundRouteBase = isPurchase ? 'refund-beli' : 'refund-jual';
   const router = useRouter();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
   const { companyId } = useCompany();
@@ -90,7 +100,23 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
   const selectedIds = useMemo(() => rawSelectedIds ?? [], [rawSelectedIds]);
 
   // Load Parent Transaction Details & Refund Nominal from API
-  const { data: parentPurchase, isLoading: isLoadingParent } = usePurchaseById(selectedTransactionId);
+  const { data: purchaseParent, isLoading: isLoadingPurchaseParent } = usePurchaseById(
+    isPurchase ? selectedTransactionId : '',
+  );
+  const { data: salesParent, isLoading: isLoadingSalesParent } = useSalesById(
+    !isPurchase ? selectedTransactionId : '',
+  );
+  const parentPurchase = (isPurchase ? purchaseParent : salesParent) as any;
+  const isLoadingParent = isPurchase ? isLoadingPurchaseParent : isLoadingSalesParent;
+  const isParentPaid = useMemo(() => {
+    if (!parentPurchase) return true;
+    return Boolean(
+      parentPurchase.is_paid ??
+        parentPurchase.isPaid ??
+        parentPurchase.billing_summary?.is_paid ??
+        parentPurchase.unit_transaction_billing?.is_paid,
+    );
+  }, [parentPurchase]);
   const refundNominalQuery = useUnitTransactionRefundNominal(selectedTransactionId);
   const isUsdTransaction = Boolean(
     refundNominalQuery.data?.is_usd_transaction ||
@@ -125,7 +151,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
   const { data: itemDetails = [], isLoading: isLoadingItems } = useUnitTransactionItemDetailsData(
     selectedTransactionId,
     {
-      in_stock: true,
+      in_stock: isPurchase,
       color: debouncedColor || undefined,
       machine_number: debouncedMachine || undefined,
       chassis_number: debouncedChassis || undefined,
@@ -202,6 +228,11 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
   }, [mappedItems, form]);
 
   const onSubmit = async (values: RefundFormValues) => {
+    if (parentPurchase && !isParentPaid) {
+      toast.error('Fitur refund hanya dapat diakses ketika transaksi sudah lunas.');
+      return;
+    }
+
     if (mode === 'create' && refundNominalQuery.data && values.refund_amount > Number(refundNominalQuery.data.total_after_refund ?? 0)) {
       form.setError('refund_amount', {
         type: 'manual',
@@ -241,7 +272,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
         newRefundId = refundId;
       }
 
-      router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${encodeURIComponent(values.unit_transaction_id)}/refund/${encodeURIComponent(String(newRefundId))}`);
+      router.push(`/dashboard/${slug}/transaksi/${txRouteBase}/${encodeURIComponent(values.unit_transaction_id)}/refund/${encodeURIComponent(String(newRefundId))}`);
     } catch (error: any) {
       toast.error(
         applyApiFormErrors(error, form.setError, {
@@ -316,27 +347,27 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
       <div className="space-y-6">
         {/* BREADCRUMB HEADER */}
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <span className="hover:text-slate-800 cursor-pointer" onClick={() => router.push(`/dashboard/${slug}/transaksi/pembelian-unit/${parentPurchase?.id || selectedTransactionId}`)}>
-            Pembelian Unit
+          <span className="hover:text-slate-800 cursor-pointer" onClick={() => router.push(`/dashboard/${slug}/transaksi/${txRouteBase}/${parentPurchase?.uuid || parentPurchase?.id || selectedTransactionId}`)}>
+            {txLabel} Unit
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-          <span className="hover:text-slate-800 cursor-pointer" onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-beli?unit_transaction_id=${parentPurchase?.id || selectedTransactionId}`)}>
-            Data Refund Pembelian
+          <span className="hover:text-slate-800 cursor-pointer" onClick={() => router.push(`/dashboard/${slug}/transaksi/${refundRouteBase}?unit_transaction_id=${parentPurchase?.uuid || parentPurchase?.id || selectedTransactionId}`)}>
+            Data Refund {txLabel}
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-          <span className="font-medium text-slate-800">{mode === 'edit' ? 'Edit Data Refund Pembelian' : 'Tambah Data Refund Pembelian'}</span>
+          <span className="font-medium text-slate-800">{mode === 'edit' ? `Edit Data Refund ${txLabel}` : `Tambah Data Refund ${txLabel}`}</span>
         </div>
 
         {/* HEADLINE & ACTIONS */}
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
-            <Button onClick={() => router.push(`/dashboard/${slug}/transaksi/refund-beli?unit_transaction_id=${parentPurchase?.id || selectedTransactionId}`)} variant="ghost" size="sm" className="h-9 w-9 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer p-0">
+            <Button onClick={() => router.push(`/dashboard/${slug}/transaksi/${refundRouteBase}?unit_transaction_id=${parentPurchase?.uuid || parentPurchase?.id || selectedTransactionId}`)} variant="ghost" size="sm" className="h-9 w-9 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer p-0">
               <ArrowLeft className="h-4 w-4 text-slate-700" />
             </Button>
             <div className="space-y-1">
-              <h1 className="text-2xl font-semibold text-slate-900">{mode === 'edit' ? 'Edit Data Refund Pembelian' : 'Tambah Data Refund Pembelian'}</h1>
+              <h1 className="text-2xl font-semibold text-slate-900">{mode === 'edit' ? `Edit Data Refund ${txLabel}` : `Tambah Data Refund ${txLabel}`}</h1>
               <div className="text-sm text-muted-foreground flex items-center gap-2">
-                <span>Kode Beli:</span>
+                <span>{isPurchase ? 'Kode Beli:' : 'Kode Jual:'}</span>
                 <span className="inline-flex items-center gap-1.5 font-semibold text-orange-600 hover:text-orange-700">{parentPurchase?.code}</span>
               </div>
             </div>
@@ -352,7 +383,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
 
               {/* Unit Transaction ID Select */}
               <div className="space-y-2">
-                <Label>Pilih Transaksi Pembelian<RequiredMark /></Label>
+                <Label>Pilih Transaksi {txLabel}<RequiredMark /></Label>
                 <Input value={parentPurchase?.code || 'Memuat...'} disabled required className="bg-slate-50 font-medium" />
                 {form.formState.errors.unit_transaction_id && (
                   <p className="text-xs text-red-500">{form.formState.errors.unit_transaction_id.message}</p>
@@ -492,7 +523,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
                 ) : (
                   <Save className="h-4 w-4" />
                 )}
-                {mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Refund Beli'}
+                {mode === 'edit' ? 'Simpan Perubahan' : `Simpan Refund ${isPurchase ? 'Beli' : 'Jual'}`}
               </Button>
             </div>
           </div>
@@ -502,7 +533,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
             <div className="rounded-md border border-slate-200 bg-white p-6 shadow-sm space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b pb-3 gap-2">
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-900">Unit Transaksi Pembelian</h2>
+                  <h2 className="text-lg font-semibold text-slate-900">Unit Transaksi {txLabel}</h2>
                   <p className="text-xs text-slate-500">Pilih unit yang ingin direfund</p>
                 </div>
               </div>
@@ -558,7 +589,7 @@ export default function PurchaseRefundFormPageContent({ mode, refundId }: Purcha
                 />
               ) : (
                 <div className="h-48 flex flex-col items-center justify-center border border-dashed rounded-md text-slate-400 text-sm">
-                  Silakan pilih transaksi pembelian terlebih dahulu untuk melihat daftar unit
+                  Silakan pilih transaksi {txLabel.toLowerCase()} terlebih dahulu untuk melihat daftar unit
                 </div>
               )}
 

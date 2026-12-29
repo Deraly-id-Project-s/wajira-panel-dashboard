@@ -32,6 +32,7 @@ type UnitTypeDetailTableProps = {
 export function UnitTypeDetailTable({
   transactionId,
   transactionCode,
+  transactionType,
 }: UnitTypeDetailTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
@@ -152,16 +153,17 @@ export function UnitTypeDetailTable({
             label: state.replace(/_/g, ' '),
             className: 'border-slate-200 bg-slate-50 text-slate-700',
           };
+          const label = transactionType === 'sales' && state === 'receipt' ? 'Terkirim' : config.label;
 
           return (
             <Badge variant="outline" className={cn('capitalize font-semibold', config.className)}>
-              {config.label}
+              {label}
             </Badge>
           );
         },
       },
     ],
-    [currentPage, perPage, slug],
+    [currentPage, perPage, slug, transactionType],
   );
 
   const totalUnits = totalEntries;

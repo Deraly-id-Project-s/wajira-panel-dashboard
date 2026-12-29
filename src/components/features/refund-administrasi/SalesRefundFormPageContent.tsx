@@ -12,9 +12,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { MoneyInput } from '@/components/ui/money-input';
-import { useCreateRefund, useUpdateRefund, useRefundDetail, useRefundSelectableItems, useUnitTransactionRefundNominal } from '@/hooks/useRefundAdministrasi';
+import { useCreateRefund, useUpdateRefund, useRefundDetail, useUnitTransactionRefundNominal } from '@/hooks/useRefundAdministrasi';
 import { RefundNominalBreakdown, RefundNominalTotalButton } from './RefundNominalHint';
+import { useUnitTransactionItemDetailsData } from '@/hooks/usePurchase';
 import { useSalesById } from '@/hooks/useSales';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { CopyBox } from '@/components/ui/copy-box';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
@@ -48,6 +50,10 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
   const [filterMachineNumber, setFilterMachineNumber] = useState('');
   const [filterChassisNumber, setFilterChassisNumber] = useState('');
 
+  const debouncedColor = useDebouncedValue(filterColor, 300);
+  const debouncedMachine = useDebouncedValue(filterMachineNumber, 300);
+  const debouncedChassis = useDebouncedValue(filterChassisNumber, 300);
+
   // Queries & Mutations
   const createMutation = useCreateRefund();
   const updateMutation = useUpdateRefund();
@@ -56,11 +62,20 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
   const refundDetailQuery = useRefundDetail(mode === 'edit' && refundId ? refundId : undefined);
   const existingRefund = refundDetailQuery.data;
 
-  // Retrieve unit items, parent transaction data, and refund nominal from API
-  const selectableItemsQuery = useRefundSelectableItems(transactionId);
-  const { data: salesDetail } = useSalesById(transactionId);
+  // Retrieve unit items (in_stock=false & status=normal), parent transaction data, and refund nominal from API
+  const { data: itemDetails = [], isLoading: isLoadingItems } = useUnitTransactionItemDetailsData(
+    transactionId,
+    {
+      in_stock: false,
+      color: debouncedColor || undefined,
+      machine_number: debouncedMachine || undefined,
+      chassis_number: debouncedChassis || undefined,
+      status: 'normal',
+    },
+  );
+  const { data: salesDetail, isLoading: isLoadingSalesDetail } = useSalesById(transactionId);
   const refundNominalQuery = useUnitTransactionRefundNominal(transactionId);
-  const parentTransaction = selectableItemsQuery.transactionQuery?.data?.data ?? selectableItemsQuery.transactionQuery?.data ?? salesDetail;
+  const parentTransaction = salesDetail;
 
   const isUsdTransaction = Boolean(
     refundNominalQuery.data?.is_usd_transaction ||
@@ -96,8 +111,20 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
     if (mode === 'edit' && existingRefund) {
       return existingRefund.items ?? [];
     }
-    return selectableItemsQuery.items ?? [];
-  }, [existingRefund, mode, selectableItemsQuery.items]);
+    return itemDetails.map((detail) => {
+      const parentItem = (salesDetail as any)?.unit_transaction_items?.find(
+        (item: any) => Number(item.id) === Number(detail.unit_transaction_item_id),
+      );
+      const resolvedPrice = isUsdTransaction
+        ? Number(detail.price_usd ?? parentItem?.price_per_unit_usd ?? parentItem?.price_usd ?? detail.price ?? 0)
+        : Number(detail.price !== undefined ? detail.price : (parentItem?.price ?? 0));
+
+      return {
+        ...detail,
+        price: resolvedPrice,
+      };
+    });
+  }, [existingRefund, mode, itemDetails, salesDetail, isUsdTransaction]);
 
   const form = useForm<CreateRefundFormValues>({
     resolver: zodResolver(createRefundSchema),
@@ -136,7 +163,7 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
   const filteredItems = useMemo(() => {
     return displayedItems.filter((item) => {
       const matchColor = !filterColor || item.color?.toLowerCase().includes(filterColor.toLowerCase());
-      const matchMachine = !filterChassisNumber || item.machine_number?.toLowerCase().includes(filterMachineNumber.toLowerCase());
+      const matchMachine = !filterMachineNumber || item.machine_number?.toLowerCase().includes(filterMachineNumber.toLowerCase());
       const matchChassis = !filterChassisNumber || item.chassis_number?.toLowerCase().includes(filterChassisNumber.toLowerCase());
       return matchColor && matchMachine && matchChassis;
     });
@@ -477,7 +504,7 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
                 <BaseTable
                   data={filteredItems}
                   columns={columns}
-                  loading={selectableItemsQuery.transactionQuery.isLoading || selectableItemsQuery.itemDetailsQuery.isLoading}
+                  loading={isLoadingSalesDetail || isLoadingItems}
                 />
               ) : (
                 <div className="h-48 flex flex-col items-center justify-center border border-dashed rounded-md text-slate-400 text-sm">
