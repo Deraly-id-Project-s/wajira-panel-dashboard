@@ -1,18 +1,77 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
+import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useRoleDetail, useCreateRole, useUpdateRole } from '@/hooks/useRole';
 import { usePermissions } from '@/hooks/usePermission';
 import { toast } from 'sonner';
-import { Shield } from 'lucide-react';
+import { KeyRound, Layers, Shield } from 'lucide-react';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
 import RequiredMark from '@/components/ui/required-mark';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
+import type { Permission } from '@/@types/permission.types';
+
+const MODULE_PERMISSION_ALIASES: Record<string, string[]> = {
+  user: ['user', 'role', 'permission', 'settings'],
+  settings: ['user', 'role', 'permission', 'settings'],
+  report: ['report', 'user-log-report', 'cash-liability'],
+  laporan: ['report', 'user-log-report', 'cash-liability'],
+  master: [
+    'company',
+    'warehouse',
+    'unit-type',
+    'sparepart',
+    'person',
+    'customer',
+    'supplier',
+    'cash',
+    'tax',
+    'asset',
+    'route',
+    'vehicle',
+    'driver',
+    'document-template',
+    'document-archive',
+  ],
+  finance: ['cash-flow', 'transaction-flow', 'cash-liability', 'general-journal', 'finance-asset'],
+  transaction: ['transaction', 'unit-transaction', 'do-invoice', 'do-order-list'],
+  transaksi: ['transaction', 'unit-transaction', 'do-invoice', 'do-order-list'],
+};
+
+const toSingularCandidates = (rawSlug?: string): string[] => {
+  if (!rawSlug) return [];
+  const slug = rawSlug.toLowerCase().trim();
+  const candidates = new Set<string>([slug]);
+  if (slug.endsWith('ies')) {
+    candidates.add(`${slug.slice(0, -3)}y`);
+  }
+  if (slug.endsWith('es')) {
+    candidates.add(slug.slice(0, -2));
+  }
+  if (slug.endsWith('s')) {
+    candidates.add(slug.slice(0, -1));
+  }
+  return Array.from(candidates);
+};
+
+const getModulePermissionPrefixes = (mod: any): Set<string> => {
+  const prefixes = new Set<string>();
+  const modSlug = String(mod?.slug || '').toLowerCase().trim();
+  toSingularCandidates(modSlug).forEach((s) => prefixes.add(s));
+  (MODULE_PERMISSION_ALIASES[modSlug] ?? []).forEach((alias) => prefixes.add(alias));
+
+  (mod?.features ?? []).forEach((feature: any) => {
+    toSingularCandidates(feature?.slug).forEach((s) => prefixes.add(s));
+  });
+
+  return prefixes;
+};
 
 interface RoleFormProps {
   id?: string;
@@ -82,18 +141,27 @@ export function RoleForm({ id }: RoleFormProps) {
     setSelectedPerms([]);
   };
 
-  const getMatchingPermsForModule = (moduleSlug: string) => {
+  const getMatchingPermsForModule = (mod: any): Permission[] => {
+    const prefixes = getModulePermissionPrefixes(mod);
     return permissions.filter((p) => {
-      const parts = p.name.split(':');
-      const prefix = parts[0];
-
-      if (moduleSlug === 'user') {
-        return ['user', 'role', 'permission', 'settings'].includes(prefix) || p.name === 'user' || p.name === 'role' || p.name === 'permission' || p.name === 'settings';
-      }
-
-      return prefix === moduleSlug || p.name === moduleSlug;
+      const prefix = p.name.split(':')[0]?.toLowerCase() ?? '';
+      return prefixes.has(prefix) || prefixes.has(p.name.toLowerCase());
     });
   };
+
+  const unmatchedPermissions = useMemo(() => {
+    const matchedNames = new Set<string>();
+    modules.forEach((mod) => {
+      const prefixes = getModulePermissionPrefixes(mod);
+      permissions.forEach((p) => {
+        const prefix = p.name.split(':')[0]?.toLowerCase() ?? '';
+        if (prefixes.has(prefix) || prefixes.has(p.name.toLowerCase())) {
+          matchedNames.add(p.name);
+        }
+      });
+    });
+    return permissions.filter((p) => !matchedNames.has(p.name));
+  }, [modules, permissions]);
 
   const handleToggleAllFeaturesInModule = (mod: any, checked: boolean) => {
     const featureIds = mod.features?.map((f: any) => f.id) || [];
@@ -105,7 +173,7 @@ export function RoleForm({ id }: RoleFormProps) {
   };
 
   const handleToggleAllPermsInModule = (mod: any, checked: boolean) => {
-    const matchingPermNames = getMatchingPermsForModule(mod.slug).map((p) => p.name);
+    const matchingPermNames = getMatchingPermsForModule(mod).map((p) => p.name);
     if (checked) {
       setSelectedPerms((prev) => Array.from(new Set([...prev, ...matchingPermNames])));
     } else {
@@ -167,7 +235,7 @@ export function RoleForm({ id }: RoleFormProps) {
       }
       router.push(`/dashboard/${slug}/settings/roles`);
     } catch (err: any) {
-      toast.error(err?.message || `Gagal ${isEditMode ? 'memperbarui' : 'membuat'} role`);
+      toast.error(getApiErrorMessage(err) || `Gagal ${isEditMode ? 'memperbarui' : 'membuat'} role`);
     }
   };
 
@@ -208,11 +276,12 @@ export function RoleForm({ id }: RoleFormProps) {
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
         {/* Card: Role Name */}
-        <div className="space-y-4 rounded-md border bg-white p-4 shadow-sm sm:p-6">
-          <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-            <Shield className="text-orange-600 h-4 w-4" />
-            Informasi Utama Peran
-          </h2>
+        <CollapsibleBox
+          title="Informasi Utama Peran"
+          description="Tentukan nama peran yang akan digunakan pada hak akses pengguna."
+          icon={Shield}
+          defaultExpanded
+        >
           <div className="space-y-2">
             <p className="text-sm font-medium text-gray-700">Nama Peran <RequiredMark /></p>
             <Input
@@ -225,18 +294,15 @@ export function RoleForm({ id }: RoleFormProps) {
             />
             <p className="text-xs text-gray-500">Gunakan format lowercase, pisahkan dengan tanda hubung (-) jika lebih dari satu kata.</p>
           </div>
-        </div>
+        </CollapsibleBox>
 
         {/* Card: Features Selection */}
-        <div className="space-y-6 rounded-md border bg-white p-4 shadow-sm sm:p-6">
-          <div className="flex flex-col items-stretch gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-                <Shield className="text-orange-600 h-4 w-4" />
-                Fitur dan Modul
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">Tentukan fitur mana saja yang dapat diakses oleh peran ini.</p>
-            </div>
+        <CollapsibleBox
+          title="Fitur dan Modul"
+          description="Tentukan fitur dan izin akses yang dapat digunakan oleh peran ini."
+          icon={Layers}
+          defaultExpanded
+          actions={
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <Button
                 type="button"
@@ -259,17 +325,18 @@ export function RoleForm({ id }: RoleFormProps) {
                 Hapus Pilihan
               </Button>
             </div>
-          </div>
+          }
+        >
 
           {isLoadingModules || isLoadingPerms ? (
             <LoadingState variant="page" />
           ) : modules.length === 0 ? (
             <div className="py-8 text-center text-sm text-gray-500 font-medium">Tidak ada fitur tersedia untuk perusahaan ini.</div>
           ) : (
-            <div className="space-y-8">
+            <div className="space-y-6">
               {modules.map((mod, index) => {
                 const isDashboardMod = mod.slug === 'dashboard' || index === 0;
-                const matchingPerms = getMatchingPermsForModule(mod.slug);
+                const matchingPerms = getMatchingPermsForModule(mod);
                 const isAllFeaturesInModuleChecked = mod.features?.every((f: any) => selectedFeatures.includes(f.id)) || false;
                 const isAllPermsInModuleChecked = matchingPerms.length > 0 && matchingPerms.every((p) => selectedPerms.includes(p.name));
 
@@ -403,9 +470,50 @@ export function RoleForm({ id }: RoleFormProps) {
                   </div>
                 );
               })}
+
+              {unmatchedPermissions.length > 0 && (
+                <CollapsibleBox
+                  title="Perizinan Lainnya (Umum)"
+                  description="Daftar permission tambahan yang belum terkelompokkan ke modul tertentu."
+                  icon={KeyRound}
+                  defaultExpanded={false}
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[350px] overflow-y-auto pr-1">
+                    {unmatchedPermissions.map((perm) => {
+                      const isPermChecked = selectedPerms.includes(perm.name);
+                      return (
+                        <label
+                          key={perm.id}
+                          className={`flex items-start gap-3 p-3 rounded-md border transition-all cursor-pointer select-none ${
+                            isPermChecked
+                              ? 'border-orange-600/30 bg-orange-50/20'
+                              : 'border-gray-100 bg-gray-50/20 hover:bg-gray-50/60'
+                          }`}
+                        >
+                          <div className="pt-0.5">
+                            <Checkbox
+                              checked={isPermChecked}
+                              onCheckedChange={() => togglePerm(perm.name)}
+                              disabled={isPending}
+                            />
+                          </div>
+                          <div className="space-y-0.5 min-w-0">
+                            <span className="block text-xs font-mono font-bold text-orange-950 truncate" title={perm.name}>
+                              {perm.name}
+                            </span>
+                            <span className="block text-[9px] text-gray-500 leading-normal font-medium line-clamp-2">
+                              {perm.description || 'Tidak ada deskripsi.'}
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </CollapsibleBox>
+              )}
             </div>
           )}
-        </div>
+        </CollapsibleBox>
 
         {/* Action Buttons */}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
