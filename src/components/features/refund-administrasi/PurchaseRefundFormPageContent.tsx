@@ -186,7 +186,7 @@ export default function PurchaseRefundFormPageContent({
     return itemDetails.map((detail) => {
       // Find matching item in transaction details to get price
       const parentItem = parentPurchase?.units?.find(
-        (unit) => String(unit.typeUnitId) === String(detail.unit_transaction_item_id)
+        (unit: any) => String(unit.typeUnitId) === String(detail.unit_transaction_item_id)
       ) || parentPurchase?.unit_transaction_items?.find(
         (item: any) => Number(item.id) === Number(detail.unit_transaction_item_id)
       );

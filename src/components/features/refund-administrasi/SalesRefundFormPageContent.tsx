@@ -333,7 +333,7 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
               <h1 className="text-2xl font-semibold text-slate-900">{mode === 'create' ? 'Tambah Data Refund Penjualan' : 'Edit Data Refund Penjualan'}</h1>
               <div className="text-sm text-muted-foreground flex items-center gap-2">
                 <span>Kode Jual:</span>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-orange-600 hover:text-orange-700">{selectableItemsQuery.transactionQuery?.data?.code}</span>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-orange-600 hover:text-orange-700">{salesDetail?.code}</span>
               </div>
             </div>
           </div>
@@ -349,7 +349,7 @@ export default function SalesRefundFormPageContent({ transactionId, mode, refund
               {/* Unit Transaction ID Select */}
               <div className="space-y-2">
                 <Label>Pilih Transaksi Penjualan <RequiredMark /></Label>
-                <Input value={selectableItemsQuery.transactionQuery?.data?.code || 'Memuat...'} disabled required className="bg-slate-50 font-medium" />
+                <Input value={salesDetail?.code || 'Memuat...'} disabled required className="bg-slate-50 font-medium" />
                 {form.formState.errors.unit_transaction_id && (
                   <p className="text-xs text-red-500">{form.formState.errors.unit_transaction_id.message}</p>
                 )}
