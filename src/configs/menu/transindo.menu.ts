@@ -186,6 +186,10 @@ export const getTransindoMenus = (slug: string): MenuItem[] => {
           label: 'Laporan Bukti Potong',
           href: base('/laporan/laporan-bukti-potong'),
         },
+        {
+          label: 'Laporan Aktivitas Pengguna',
+          href: base('/laporan/laporan-aktivitas-pengguna'),
+        },
       ],
     },
     {

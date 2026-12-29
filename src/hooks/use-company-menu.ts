@@ -134,6 +134,7 @@ const FEATURE_MAP: Record<string, { path: string; label?: string; group?: string
   'vehicle-usage-reports': { path: '/laporan/laporan-penggunaan-perlengkapan-kendaraan', label: 'Laporan Pemakaian Perlengkapan Kendaraan' },
   'perlengkapan-reports': { path: '/laporan/laporan-stock-perlengkapan', label: 'Laporan Persediaan Barang' },
   'asset-reports': { path: '/laporan/laporan-aset', label: 'Laporan Aset' },
+  'user-log-reports': { path: '/laporan/laporan-aktivitas-pengguna', label: 'Laporan Aktivitas Pengguna' },
   'witholding-tax-reports': { path: '/laporan/laporan-bukti-potong', label: 'Laporan Bukti Potong' },
   'lp-jumlah-daftar': { path: '/laporan/lp-jumlah-daftar', label: 'LP Jumlah Daftar' },
   'lp-jumlah-terima': { path: '/laporan/lp-jumlah-terima', label: 'LP Jumlah Terima' },

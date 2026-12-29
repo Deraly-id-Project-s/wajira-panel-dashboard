@@ -333,6 +333,10 @@ export const getGeneralMenus = (slug: string): MenuItem[] => {
           label: 'Laporan Penggunaan Perlengkapan',
           href: base('/laporan/laporan-penggunaan-perlengkapan-kendaraan'),
         },
+        {
+          label: 'Laporan Aktivitas Pengguna',
+          href: base('/laporan/laporan-aktivitas-pengguna'),
+        },
       ],
     },
     {
