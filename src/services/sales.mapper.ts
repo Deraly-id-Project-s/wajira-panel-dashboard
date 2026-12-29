@@ -4,6 +4,7 @@ import { UnitTransaction } from '@/@types/unit-transaction.types';
 
 export type SalesApiModel = {
   id?: number | string;
+  uuid?: string | null;
   company_id?: number | string;
   person_id?: number | string;
   warehouse_id?: number | string;
@@ -308,6 +309,7 @@ export const mapSalesToTableItem = (item: SalesApiModel): UnitTransaction => {
 
   return {
     id: mapped.id,
+    uuid: item.uuid ? String(item.uuid) : undefined,
     code: mapped.code,
     supplier: mapped.customerName, // Set customer name as supplier field in UnitTransaction type
     warehouse: mapped.warehouseName,
