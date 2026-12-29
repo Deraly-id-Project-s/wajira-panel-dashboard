@@ -66,9 +66,7 @@ export function UserLogDetailDialog({
         </DialogHeader>
 
         {isLoading && !item ? (
-          <div className="py-10">
-            <LoadingState message="Memuat detail aktivitas..." />
-          </div>
+          <LoadingState variant="section" text="Memuat detail aktivitas..." />
         ) : isError && !item ? (
           <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
             Gagal memuat detail aktivitas pengguna. Silakan coba lagi.

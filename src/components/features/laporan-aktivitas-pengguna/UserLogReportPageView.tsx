@@ -130,13 +130,9 @@ export function UserLogReportPageView() {
     setPage(1);
   };
 
-  const handleSortChange = (columnKey: string) => {
-    if (sortBy === columnKey) {
-      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortBy(columnKey);
-      setSortOrder('desc');
-    }
+  const handleSortChange = (columnKey: string, direction: 'asc' | 'desc') => {
+    setSortBy(columnKey);
+    setSortOrder(direction);
     setPage(1);
   };
 
@@ -158,7 +154,7 @@ export function UserLogReportPageView() {
       {
         header: 'Waktu',
         sortable: true,
-        sortKey: 'created_at',
+        accessorKey: 'created_at',
         cell: (item) => (
           <FormatDate
             value={item.created_at}
@@ -170,7 +166,7 @@ export function UserLogReportPageView() {
       {
         header: 'Pengguna',
         sortable: true,
-        sortKey: 'email',
+        accessorKey: 'email',
         cell: (item) => (
           <div className="space-y-1">
             <div className="text-sm font-medium text-slate-900">
@@ -187,19 +183,19 @@ export function UserLogReportPageView() {
       {
         header: 'Tipe',
         sortable: true,
-        sortKey: 'type',
+        accessorKey: 'type',
         cell: (item) => <UserLogTypeBadge type={item.type} />,
       },
       {
         header: 'Aksi',
         sortable: true,
-        sortKey: 'action',
+        accessorKey: 'action',
         cell: (item) => <UserLogActionBadge action={item.action} />,
       },
       {
         header: 'Status',
         sortable: true,
-        sortKey: 'state',
+        accessorKey: 'state',
         cell: (item) => <UserLogStateBadge state={item.state} />,
       },
       {
@@ -281,12 +277,10 @@ export function UserLogReportPageView() {
           }}
           searchPlaceholder="Cari email atau pesan aktivitas..."
           searchAriaLabel="Cari laporan aktivitas pengguna"
-          page={meta?.current_page ?? page}
-          perPage={meta?.per_page ?? perPage}
+          page={meta?.currentPage ?? page}
+          perPage={meta?.perPage ?? perPage}
           total={meta?.total ?? 0}
-          lastPage={meta?.last_page ?? 1}
-          from={meta?.from ?? undefined}
-          to={meta?.to ?? undefined}
+          lastPage={meta?.lastPage ?? 1}
           onPageChange={setPage}
           onPerPageChange={(nextPerPage) => {
             setPerPage(nextPerPage);
@@ -382,8 +376,8 @@ export function UserLogReportPageView() {
           <BaseTable
             data={items}
             columns={columns}
-            keyExtractor={(item) => item.id}
-            isLoading={isLoading}
+            getRowId={(item) => String(item.id)}
+            loading={isLoading}
             emptyMessage="Belum ada data aktivitas pengguna yang sesuai dengan filter."
             sortBy={sortBy}
             sortDirection={sortOrder}

@@ -38,7 +38,7 @@ export function useExportUserLogReports() {
       toast.success('Laporan aktivitas pengguna berhasil diekspor');
     },
     onError: (error) => {
-      toast.error(getApiErrorMessage(error, 'Gagal mengekspor laporan aktivitas pengguna'));
+      toast.error(getApiErrorMessage(error) || 'Gagal mengekspor laporan aktivitas pengguna');
     },
   });
 }
