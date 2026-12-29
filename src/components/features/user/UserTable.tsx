@@ -3,18 +3,33 @@ import { User } from '@/@types/user.types';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreVertical, Plus, Info } from 'lucide-react';
+import { MoreVertical, Plus, Info, Download } from 'lucide-react';
 import { useTableSort } from '@/hooks/useTableSort';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
-import { useActivateUser, useDeactivateUser } from '@/hooks/useUser';
+import { useActivateUser, useDeactivateUser, useExportUsers } from '@/hooks/useUser';
 import { getUserPassword } from '@/services/user.service';
 import { toast } from 'sonner';
 import { CopyBox } from '@/components/ui/copy-box';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { FormatDate } from '@/components/ui/format-date';
 import { LoadingState } from '@/components/ui/loading-state';
+import { ParsedImage } from '@/components/ui/parsed-image';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { useRouter } from 'next/router';
+
+const getUserInitials = (user: User): string => {
+  const displayName = user.name || [user.firstname, user.lastname].filter(Boolean).join(' ') || user.username || '';
+  return (
+    displayName
+      .split(' ')
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'US'
+  );
+};
 
 interface Props {
   data: User[];
@@ -25,9 +40,10 @@ interface Props {
   canCreate?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
+  canExport?: boolean;
 }
 
-export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate, canEdit, canDelete }: Props) {
+export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate, canEdit, canDelete, canExport }: Props) {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
 
@@ -36,6 +52,7 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
 
   const activateMutation = useActivateUser();
   const deactivateMutation = useDeactivateUser();
+  const exportMutation = useExportUsers();
 
   const [search, setSearch] = useState('');
 
@@ -102,11 +119,27 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
   const columns = useMemo<ColumnDef<User>[]>(
     () => [
       {
+        header: 'Gambar Profile',
+        alignment: 'center',
+        cell: (item) => (
+          <div className="mx-auto flex h-9 w-9 items-center justify-center overflow-hidden rounded-full text-[13px] font-bold text-white btn-primary">
+            {item.avatar ? (
+              <ParsedImage
+                src={item.avatar}
+                alt={item.name || item.username || 'Avatar'}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              getUserInitials(item)
+            )}
+          </div>
+        ),
+      },
+      {
         header: 'Username',
         accessorKey: 'username',
         sortable: true,
         alignment: 'left',
-        className: 'w-[20%]',
         cell: (item) => <CopyBox text={item.username || '-'} />,
       },
       {
@@ -114,7 +147,6 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
         accessorKey: 'email',
         sortable: true,
         alignment: 'left',
-        className: 'w-[20%]',
         cell: (item) => <CopyBox text={item.email || '-'} />,
       },
       {
@@ -122,12 +154,12 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
         accessorKey: 'name',
         sortable: true,
         alignment: 'left',
-        className: 'w-[25%]',
       },
       {
         header: 'Perusahaan',
         accessorKey: 'company_list',
         alignment: 'left',
+        className: 'w-[25%]',
         cell: (item) => {
           if (!item.company_list) return '-';
           const list = item.company_list.split(',').map((name) => name.trim()).filter(Boolean);
@@ -144,6 +176,19 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
         },
       },
       {
+        header: 'Terakhir Login',
+        accessorKey: 'last_login',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => (
+          <FormatDate
+            value={item.last_login}
+            includeTime
+            className="whitespace-nowrap text-xs text-slate-700"
+          />
+        ),
+      },
+      {
         header: 'Hak Akses',
         alignment: 'left',
         cell: (item) => item.roles && item.roles.length > 0 ? (
@@ -156,8 +201,8 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
       },
       {
         header: 'Status',
+        tooltip: 'Menonaktifkan pengguna akan menonaktifkan akses akun sehingga pengguna yang berstatus nonaktif tidak dapat melakukan login ke dashboard.',
         alignment: 'left',
-        className: 'w-[160px]',
         cell: (item) => {
           const isActive = item.isActive === true || item.isActive === 1;
           const isActivating = activateMutation.isPending && activateMutation.variables === item.id;
@@ -208,6 +253,7 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
         sticky: 'right',
         className: 'w-[80px]',
         cell: (item) => {
+          const isAdmin = Boolean(item?.roles?.some((r) => r.name?.toLowerCase() === 'admin'));
           return (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -227,8 +273,11 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
                   {fetchingPasswordId === item.id ? 'Menyalin...' : 'Salin Password'}
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => onDelete(item)}
-                  disabled={!canDelete}
+                  onClick={() => {
+                    if (isAdmin) return;
+                    onDelete(item);
+                  }}
+                  disabled={!canDelete || isAdmin}
                   className="rounded-md px-3 py-2 text-sm text-red-600 focus:bg-red-50 focus:text-red-600 cursor-pointer disabled:pointer-events-none disabled:opacity-50"
                 >
                   Hapus
@@ -243,16 +292,28 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
   );
 
   const headerActions = useMemo(
-    () =>
-      onAdd ? (
-        <div className="flex flex-wrap items-center gap-2">
+    () => (
+      <div className="flex flex-wrap items-center gap-2">
+        {canExport && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => exportMutation.mutate({ search: search || undefined })}
+            disabled={exportMutation.isPending}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            {exportMutation.isPending ? 'Mengekspor...' : 'Export Excel'}
+          </Button>
+        )}
+        {onAdd && (
           <Button onClick={canCreate ? onAdd : () => { }} disabled={!canCreate} className="btn-primary!">
             <Plus className="h-4 w-4 mr-2" />
             Tambah Data
           </Button>
-        </div>
-      ) : undefined,
-    [onAdd, canCreate]
+        )}
+      </div>
+    ),
+    [onAdd, canCreate, canExport, exportMutation, search]
   );
 
   return (

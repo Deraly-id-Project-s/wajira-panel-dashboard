@@ -5,10 +5,8 @@ const toOptionalString = (schema: z.ZodString) => z.preprocess((val) => (val ===
 const passwordSchema = z.string()
   .min(8, 'Password minimal 8 karakter')
   .max(253, 'Password maksimal 253 karakter')
-  .regex(/[a-z]/, 'Password harus mengandung huruf kecil')
-  .regex(/[A-Z]/, 'Password harus mengandung huruf besar')
-  .regex(/[0-9]/, 'Password harus mengandung angka')
-  .regex(/[^a-zA-Z0-9]/, 'Password harus mengandung karakter unik/spesial');
+  .regex(/[0-9]/, 'Password harus mengandung minimal 1 angka')
+  .regex(/[^a-zA-Z0-9]/, 'Password harus mengandung minimal 1 simbol');
 
 const baseUserShape = {
   name: z.string().optional(),

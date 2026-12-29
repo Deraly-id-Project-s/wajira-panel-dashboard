@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getUsers, createUser, updateUser, deleteUser, fetchUsersOptions, type UserOption, activateUser, deactivateUser, assignRole, revokeRole } from '@/services/user.service';
-import { CreateUserRequest, UpdateUserRequest, UserListParams } from '@/@types/user.types';
+import { getUsers, createUser, updateUser, deleteUser, fetchUsersOptions, type UserOption, activateUser, deactivateUser, assignRole, revokeRole, exportUsers } from '@/services/user.service';
+import { CreateUserRequest, UpdateUserRequest, UserListParams, UserExportParams } from '@/@types/user.types';
+import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 
 // Strict Query Keys
 export const userKeys = {
@@ -92,6 +94,26 @@ export function useRevokeRole() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: userKeys.list() });
       qc.invalidateQueries({ queryKey: ['roles'] });
+    },
+  });
+}
+
+export function useExportUsers() {
+  return useMutation({
+    mutationFn: (params?: UserExportParams) => exportUsers(params),
+    onSuccess: (blob) => {
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'wajira_users_data.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('Data pengguna berhasil diekspor');
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error) || 'Gagal mengekspor data pengguna');
     },
   });
 }

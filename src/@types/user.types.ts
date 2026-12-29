@@ -12,12 +12,14 @@ export interface UserRoleItem {
 export interface User {
   id: number | string;
   uuid?: string;
+  avatar?: string | null;
   name: string;
   email: string;
   username: string;
   firstname?: string | null;
   lastname?: string | null;
   isActive?: boolean | number;
+  last_login?: string | null;
   emailVerifiedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -30,12 +32,21 @@ export interface UserListParams {
   role?: string;
 }
 
+export interface UserExportParams {
+  status?: string;
+  company_id?: number | string;
+  role?: string;
+  search?: string;
+  strict?: string;
+}
+
 export interface CreateUserRequest {
   name: string;
   email: string;
   username: string;
   firstname?: string;
   lastname?: string;
+  avatar?: File | null;
   password?: string;
   password_confirmation?: string;
   roles?: string;

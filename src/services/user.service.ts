@@ -1,4 +1,4 @@
-import { User, CreateUserRequest, UpdateUserRequest, UserListParams, UserStatusResponse } from '@/@types/user.types';
+import { User, CreateUserRequest, UpdateUserRequest, UserListParams, UserExportParams, UserStatusResponse } from '@/@types/user.types';
 import { apiClient } from '@/lib/api/client';
 import { ensureSuccess, type LaravelApiResponse, ApiResponseError } from '@/lib/api/response';
 
@@ -22,6 +22,7 @@ type UserApiModel = {
   uuid?: string;
   avatar?: string | null;
   is_active?: number | boolean;
+  last_login?: string | null;
   name: string;
   email: string;
   username: string;
@@ -45,12 +46,14 @@ const basePath = '/wapi/users';
 const mapUser = (payload: UserApiModel): User => ({
   id: payload.id,
   uuid: payload.uuid,
+  avatar: payload.avatar ?? null,
   name: payload.name,
   email: payload.email,
   username: payload.username,
   firstname: payload.firstname ?? undefined,
   lastname: payload.lastname ?? undefined,
   isActive: payload.is_active,
+  last_login: payload.last_login ?? null,
   emailVerifiedAt: payload.email_verified_at ?? null,
   createdAt: payload.created_at,
   updatedAt: payload.updated_at,
@@ -78,6 +81,7 @@ const buildPayload = (payload: CreateUserRequest | UpdateUserRequest, opts?: { a
   if (payload.username !== undefined) body.append('username', payload.username);
   if (payload.firstname !== undefined) body.append('firstname', payload.firstname);
   if (payload.lastname !== undefined) body.append('lastname', payload.lastname);
+  if (payload.avatar instanceof File) body.append('avatar', payload.avatar);
   if (payload.roles !== undefined) body.append('roles', payload.roles);
   if (payload.password) body.append('password', payload.password);
   if ((payload as any).password_confirmation) body.append('password_confirmation', (payload as any).password_confirmation);
@@ -143,6 +147,14 @@ export const revokeRole = async (id: number | string, role: string): Promise<voi
   if (!payload.status) {
     throw new ApiResponseError(payload.message ?? 'Failed to revoke role');
   }
+};
+
+export const exportUsers = async (params?: UserExportParams): Promise<Blob> => {
+  const response = await apiClient.get(`${basePath}/export`, {
+    params,
+    responseType: 'blob',
+  });
+  return response.data;
 };
 
 export const activateUser = async (id: number | string): Promise<void> => {

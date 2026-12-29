@@ -20,6 +20,7 @@ export default function UserPage() {
   const canCreate = hasPermission('transaction:create');
   const canEdit = hasPermission('transaction:edit');
   const canDelete = hasPermission('transaction:delete');
+  const canExport = hasPermission('user:list');
 
   // Handlers
   const handleEdit = (user: User) => {
@@ -75,7 +76,7 @@ export default function UserPage() {
 
         {/* TABLE CARD */}
         <div className="">
-          <UserTable data={users} onEdit={handleEdit} onDelete={handleDelete} onAdd={handleCreate} isLoading={isLoading} canEdit={canEdit} canDelete={canDelete} canCreate={canCreate} />
+          <UserTable data={users} onEdit={handleEdit} onDelete={handleDelete} onAdd={handleCreate} isLoading={isLoading} canEdit={canEdit} canDelete={canDelete} canCreate={canCreate} canExport={canExport} />
         </div>
 
         <UserFormDialog open={openForm} onOpenChange={handleOpenFormChange} user={selectedUser} />

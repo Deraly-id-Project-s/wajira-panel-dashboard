@@ -3,29 +3,48 @@ import Head from 'next/head';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AtSign, Camera, Mail, Save, Shield, UserCircle } from 'lucide-react';
+import { AtSign, Camera, Eye, EyeOff, KeyRound, Mail, Save, Shield, UserCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
-import { CopyBox } from '@/components/ui/copy-box';
 import { FileInput } from '@/components/ui/file-input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { ParsedImage } from '@/components/ui/parsed-image';
+import { PasswordRequirements } from '@/components/ui/password-requirements';
 import RequiredMark from '@/components/ui/required-mark';
 import { useAuthMe } from '@/features/auth/hooks/use-auth-me';
 import { AuthService } from '@/features/auth/services/auth.service';
+import { updateUserSchema } from '@/scheme/user.schema';
 import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 
 const profileSchema = z.object({
   firstname: z.string().trim().min(1, 'Nama depan wajib diisi'),
   lastname: z.string().trim().optional(),
   username: z.string().trim().min(1, 'Username wajib diisi'),
+  email: z.string().trim().email('Email tidak valid'),
+  password: z.string().optional(),
+  password_confirmation: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (!data.password && !data.password_confirmation) return;
+  const parsed = updateUserSchema.safeParse({
+    password: data.password || undefined,
+    password_confirmation: data.password_confirmation || undefined,
+  });
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: issue.message,
+        path: issue.path,
+      });
+    }
+  }
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -35,6 +54,8 @@ export default function ProfilePage() {
   const user = profileData?.data;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
@@ -44,6 +65,9 @@ export default function ProfilePage() {
       firstname: '',
       lastname: '',
       username: '',
+      email: '',
+      password: '',
+      password_confirmation: '',
     },
   });
 
@@ -53,6 +77,9 @@ export default function ProfilePage() {
       firstname: user.firstname || '',
       lastname: user.lastname || '',
       username: user.username || '',
+      email: user.email || '',
+      password: '',
+      password_confirmation: '',
     });
     setAvatarFile(null);
     setAvatarPreview(null);
@@ -87,9 +114,18 @@ export default function ProfilePage() {
     : 'User';
 
   const handleAvatarChange = (file: File | null) => {
-    if (file && file.size > 2 * 1024 * 1024) {
-      toast.error('Ukuran file gambar maksimal 2MB');
-      return;
+    if (file) {
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      const allowedExts = ['png', 'jpg', 'jpeg', 'webp'];
+      if (!allowedTypes.includes(file.type) && !allowedExts.includes(ext)) {
+        toast.error('Format gambar harus PNG, JPG, JPEG, atau WebP');
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error('Ukuran file gambar maksimal 2MB');
+        return;
+      }
     }
 
     if (avatarPreview?.startsWith('blob:')) {
@@ -108,13 +144,19 @@ export default function ProfilePage() {
       const firstname = values.firstname.trim();
       const lastname = (values.lastname ?? '').trim();
       const username = values.username.trim();
+      const email = values.email.trim();
+      const password = values.password?.trim() || undefined;
+      const passwordConfirmation = values.password_confirmation?.trim() || undefined;
 
       await AuthService.updateProfile(user.id, {
         name: [firstname, lastname].filter(Boolean).join(' '),
         firstname,
         lastname,
         username,
+        email,
         avatar: avatarFile,
+        password,
+        password_confirmation: passwordConfirmation,
       });
       toast.success('Profil berhasil diperbarui!');
       await refetch();
@@ -149,12 +191,6 @@ export default function ProfilePage() {
           subtitle={
             <div className="flex flex-wrap items-center gap-2">
               <span>Kelola identitas pengguna dan foto profil akun Anda.</span>
-              <Badge
-                variant="outline"
-                className="border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-700"
-              >
-                {roleName}
-              </Badge>
             </div>
           }
         />
@@ -193,11 +229,11 @@ export default function ProfilePage() {
 
                   <FileInput
                     id="avatar"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
                     value={avatarFile}
                     onFileChange={handleAvatarChange}
                     disabled={isSubmitting}
-                    helperText="JPG, PNG, atau WebP maksimal 2 MB"
+                    helperText="PNG, JPG, JPEG, atau WebP maksimal 2 MB"
                   />
                 </div>
               </CollapsibleBox>
@@ -257,7 +293,7 @@ export default function ProfilePage() {
                     control={form.control}
                     name="username"
                     render={({ field }) => (
-                      <FormItem className="sm:col-span-2">
+                      <FormItem>
                         <FormLabel>
                           Username <RequiredMark />
                         </FormLabel>
@@ -276,6 +312,117 @@ export default function ProfilePage() {
                       </FormItem>
                     )}
                   />
+
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Alamat Email <RequiredMark />
+                        </FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Input
+                              {...field}
+                              type="email"
+                              placeholder="Masukkan alamat email"
+                              disabled={isSubmitting}
+                              className="h-11 bg-white pl-10"
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CollapsibleBox>
+
+              <CollapsibleBox
+                title="Ubah Password"
+                description="Kosongkan jika tidak ingin mengubah kata sandi akun."
+                icon={KeyRound}
+                defaultExpanded
+              >
+                <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password Baru (Opsional)</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              type={showPassword ? 'text' : 'password'}
+                              placeholder="Masukkan password baru"
+                              disabled={isSubmitting}
+                              className="h-11 bg-white pr-10"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              disabled={isSubmitting}
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-4 w-4 text-muted-foreground" />
+                              ) : (
+                                <Eye className="h-4 w-4 text-muted-foreground" />
+                              )}
+                              <span className="sr-only">Toggle password visibility</span>
+                            </Button>
+                          </div>
+                        </FormControl>
+                        <PasswordRequirements password={field.value || ''} />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="password_confirmation"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Konfirmasi Password Baru</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              {...field}
+                              value={field.value ?? ''}
+                              type={showConfirmPassword ? 'text' : 'password'}
+                              placeholder="Ulangi password baru"
+                              disabled={isSubmitting}
+                              className="h-11 bg-white pr-10"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                              onClick={() => setShowConfirmPassword((prev) => !prev)}
+                              disabled={isSubmitting}
+                            >
+                              {showConfirmPassword ? (
+                                <EyeOff className="h-4 w-4 text-muted-foreground" />
+                              ) : (
+                                <Eye className="h-4 w-4 text-muted-foreground" />
+                              )}
+                              <span className="sr-only">Toggle password visibility</span>
+                            </Button>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
               </CollapsibleBox>
 
@@ -286,18 +433,6 @@ export default function ProfilePage() {
                 defaultExpanded
               >
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <FormLabel className="flex items-center gap-1.5 text-slate-700">
-                      <Mail className="h-3.5 w-3.5 text-slate-400" />
-                      <span>Alamat Email</span>
-                    </FormLabel>
-                    {user?.email ? (
-                      <CopyBox text={user.email} className="w-full" />
-                    ) : (
-                      <Input value="-" disabled className="h-11 cursor-not-allowed bg-slate-50 text-slate-500" />
-                    )}
-                  </div>
-
                   <div className="space-y-2">
                     <FormLabel className="flex items-center gap-1.5 text-slate-700">
                       <Shield className="h-3.5 w-3.5 text-slate-400" />
@@ -315,8 +450,8 @@ export default function ProfilePage() {
               <div className="flex justify-end pt-1">
                 <Button
                   type="submit"
+                  variant="default"
                   disabled={isSubmitting}
-                  className="h-11 min-w-[168px] cursor-pointer rounded-md px-6 btn-primary!"
                 >
                   {isSubmitting ? (
                     <LoadingState variant="inline" text="Menyimpan..." iconClassName="text-white" />

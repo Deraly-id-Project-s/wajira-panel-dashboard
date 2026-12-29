@@ -6,7 +6,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { createUserSchema, updateUserSchema, CreateUserFormValues, UpdateUserFormValues } from '@/scheme/user.schema';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { Button } from '@/components/ui/button';
+import { FileInput } from '@/components/ui/file-input';
 import { Input } from '@/components/ui/input';
+import { ParsedImage } from '@/components/ui/parsed-image';
+import { PasswordRequirements } from '@/components/ui/password-requirements';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { User } from '@/@types/user.types';
@@ -31,6 +34,8 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
   const isEdit = Boolean(user);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   const createMutation = useCreateUser();
   const updateMutation = useUpdateUser();
@@ -92,8 +97,44 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
           company_ids: [],
         });
       }
+      setAvatarFile(null);
+      setAvatarPreview((prev) => {
+        if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+        return null;
+      });
     }
   }, [open, user, form, roleOptions]);
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview?.startsWith('blob:')) {
+        URL.revokeObjectURL(avatarPreview);
+      }
+    };
+  }, [avatarPreview]);
+
+  const handleAvatarChange = (file: File | null) => {
+    if (file) {
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      const allowedExts = ['png', 'jpg', 'jpeg', 'webp'];
+      if (!allowedTypes.includes(file.type) && !allowedExts.includes(ext)) {
+        toast.error('Format gambar harus PNG, JPG, JPEG, atau WebP');
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error('Ukuran file gambar maksimal 2MB');
+        return;
+      }
+    }
+
+    if (avatarPreview?.startsWith('blob:')) {
+      URL.revokeObjectURL(avatarPreview);
+    }
+
+    setAvatarFile(file);
+    setAvatarPreview(file ? URL.createObjectURL(file) : null);
+  };
 
   const onSubmit = async (values: any) => {
     if (createMutation.isPending || updateMutation.isPending || assignRoleMutation.isPending || activateMutation.isPending || deactivateMutation.isPending) return;
@@ -102,6 +143,7 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
     const payload = { ...values } as any;
     if (!payload.password) delete payload.password;
     if (!payload.password_confirmation) delete payload.password_confirmation;
+    if (avatarFile) payload.avatar = avatarFile;
 
     // Gabungkan firstname dan lastname untuk kolom name yang wajib di backend
     payload.name = [payload.firstname, payload.lastname].filter(Boolean).join(' ');
@@ -171,6 +213,46 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
     >
       <Form {...form}>
         <div className="space-y-4">
+          <FormItem>
+            <FormLabel>Foto Profil (Avatar)</FormLabel>
+            <div className="flex flex-col sm:flex-row items-center gap-4 rounded-md border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-orange-100 text-lg font-bold text-orange-700 shadow-sm ring-1 ring-slate-200">
+                {avatarPreview || user?.avatar ? (
+                  <ParsedImage
+                    src={avatarPreview || user?.avatar}
+                    alt="Preview Avatar"
+                    className="h-full w-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  (
+                    [form.watch('firstname'), form.watch('lastname')]
+                      .filter(Boolean)
+                      .join(' ') ||
+                    form.watch('username') ||
+                    'US'
+                  )
+                    .split(' ')
+                    .filter(Boolean)
+                    .map((p) => p[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()
+                )}
+              </div>
+              <div className="w-full">
+                <FileInput
+                  id="user-avatar"
+                  accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                  value={avatarFile}
+                  onFileChange={handleAvatarChange}
+                  disabled={isBusy}
+                  helperText="Format PNG, JPG, JPEG, atau WebP maksimal 2 MB"
+                />
+              </div>
+            </div>
+          </FormItem>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
@@ -179,7 +261,7 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
                 <FormItem>
                   <FormLabel>Email<RequiredMark /></FormLabel>
                   <FormControl>
-                    <Input type="email" placeholder="user@mail.com" {...field} disabled={isBusy || isEdit} />
+                    <Input type="email" placeholder="user@mail.com" {...field} disabled={isBusy} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -193,7 +275,7 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
                 <FormItem>
                   <FormLabel>Username<RequiredMark /></FormLabel>
                   <FormControl>
-                    <Input placeholder="username" {...field} disabled={isBusy || isEdit} />
+                    <Input placeholder="username" {...field} disabled={isBusy} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -246,6 +328,7 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
                     </Button>
                   </div>
                 </FormControl>
+                <PasswordRequirements password={field.value || ''} />
                 <FormMessage />
               </FormItem>
             )}

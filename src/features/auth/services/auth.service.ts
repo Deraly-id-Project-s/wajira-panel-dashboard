@@ -220,14 +220,28 @@ export class AuthService {
     return data;
   }
 
-  static async updateProfile(id: number, data: { name?: string; username?: string; firstname?: string; lastname?: string; email?: string; avatar?: File | null }): Promise<ProfileResponse> {
+  static async updateProfile(
+    id: number,
+    data: {
+      name?: string;
+      username?: string;
+      firstname?: string;
+      lastname?: string;
+      email?: string;
+      avatar?: File | null;
+      password?: string;
+      password_confirmation?: string;
+    },
+  ): Promise<ProfileResponse> {
     const body = new FormData();
     if (data.name) body.append('name', data.name);
     if (data.username) body.append('username', data.username);
     if (data.firstname) body.append('firstname', data.firstname);
-    if (data.lastname) body.append('lastname', data.lastname);
+    if (data.lastname !== undefined) body.append('lastname', data.lastname);
     if (data.email) body.append('email', data.email);
     if (data.avatar) body.append('avatar', data.avatar);
+    if (data.password) body.append('password', data.password);
+    if (data.password_confirmation) body.append('password_confirmation', data.password_confirmation);
     body.append('_method', 'PUT');
 
     const response = await apiClient.post<ProfileResponse>(`/wapi/auth/me`, body, {
