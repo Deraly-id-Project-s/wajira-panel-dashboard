@@ -35,44 +35,11 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
-
-const statusConfig: Record<string, { label: string; className: string }> = {
-  // Backend enum statuses
-  normal: { label: 'Normal', className: 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold' },
-  minor_damage: { label: 'Minor Damage', className: 'border-amber-200 bg-amber-50 text-amber-700 font-semibold' },
-  major_damage: { label: 'Major Damage', className: 'border-red-200 bg-red-50 text-red-700 font-semibold' },
-  returned: { label: 'Returned', className: 'border-purple-200 bg-purple-50 text-purple-700 font-semibold' },
-  refunded: { label: 'Refunded', className: 'border-orange-200 bg-orange-50 text-orange-700 font-semibold' },
-  lost: { label: 'Lost', className: 'border-rose-200 bg-rose-50 text-rose-700 font-semibold' },
-  in_repair: { label: 'In Repair', className: 'border-blue-200 bg-blue-50 text-blue-700 font-semibold' },
-
-  // Fallback / legacy statuses
-  draft: { label: 'Draft', className: 'border-slate-200 bg-slate-50 text-slate-600 font-medium' },
-  cancel: { label: 'Cancel', className: 'border-red-200 bg-red-50 text-red-700 font-medium' },
-  rejected: { label: 'Rejected', className: 'border-red-200 bg-red-50 text-red-700 font-medium' },
-  prepare: { label: 'Prepare', className: 'border-amber-200 bg-amber-50 text-amber-700 font-medium' },
-  inbound_purcase_order: { label: 'Purchase Order', className: 'border-blue-200 bg-blue-50 text-blue-700 font-medium' },
-  inbound_incoming_goods: { label: 'In Transit', className: 'border-blue-200 bg-blue-50 text-blue-700 font-medium' },
-  inbound_receipt: { label: 'Available', className: 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold' },
-  inbound_return: { label: 'Refund', className: 'border-orange-200 bg-orange-50 text-orange-700 font-medium' },
-  outbound_reserved: { label: 'Reserved', className: 'border-orange-200 bg-orange-50 text-orange-700 font-medium' },
-  outbound_in_transit: { label: 'In Transit', className: 'border-indigo-200 bg-indigo-50 text-indigo-700 font-medium' },
-  outbound_delivered: { label: 'Delivered', className: 'border-emerald-200 bg-emerald-50 text-emerald-700 font-medium' },
-  outbound_return: { label: 'Return', className: 'border-rose-200 bg-rose-50 text-rose-700 font-medium' },
-};
-
-const renderStatus = (status: string) => {
-  const config = statusConfig[status] ?? {
-    label: status ? status.replace(/_/g, ' ') : '-',
-    className: 'border-slate-200 bg-slate-50 text-slate-700 font-medium',
-  };
-
-  return (
-    <Badge variant="outline" className={cn('capitalize', config.className)}>
-      {config.label}
-    </Badge>
-  );
-};
+import {
+  StockAvailabilityBadge,
+  StockConditionBadge,
+  StockPositionBadge,
+} from '@/components/features/stock-unit/stock-unit-badges';
 
 const parseApiError = (err: any): string => {
   const message = err?.response?.data?.message || err?.message || '';
@@ -239,7 +206,13 @@ export default function UnitPurchaseDetailPage() {
         sortable: true,
         alignment: 'center' as const,
         tooltip: 'Status ketersediaan unit fisik di gudang',
-        cell: (details: any) => details.in_stock ? <Badge variant="outline" className={cn('capitalize', 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold')}>Tersedia</Badge> : <Badge variant="outline" className={cn('capitalize', 'border-rose-200 bg-rose-50 text-rose-700 font-semibold')}>Tidak Tersedia</Badge>
+        cell: (details: any) => (
+          <StockAvailabilityBadge
+            inStock={Boolean(details?.in_stock)}
+            isForecast={Boolean(details?.is_forecast)}
+            isSoldUnit={Boolean(details?.is_sold_unit)}
+          />
+        ),
       },
       {
         header: 'Kondisi Stok',
@@ -247,7 +220,7 @@ export default function UnitPurchaseDetailPage() {
         sortable: true,
         alignment: 'center' as const,
         tooltip: 'Kondisi fisik unit saat ini',
-        cell: (details: any) => renderStatus(details.status),
+        cell: (details: any) => <StockConditionBadge status={details?.status} />,
       },
       {
         header: 'Posisi Stok',
@@ -255,29 +228,13 @@ export default function UnitPurchaseDetailPage() {
         sortable: true,
         alignment: 'center' as const,
         tooltip: 'Posisi logistik atau status alur stok unit',
-        cell: (details: any) => {
-          const config: Record<string, { label: string; name: string; className: string }> = {
-            draft: { label: 'Draft', name: 'Draft', className: 'border-slate-200 bg-slate-50 text-slate-600' },
-            cancel: { label: 'Cancel', name: 'Batal', className: 'border-rose-200 bg-rose-50 text-rose-700' },
-            prepare: { label: 'Prepare', name: 'Disiapkan', className: 'border-amber-200 bg-amber-50 text-amber-700' },
-            purchase_order: { label: 'Purchase Order', name: 'Purchase Order', className: 'border-blue-200 bg-blue-50 text-blue-700' },
-            in_transit: { label: 'In Transit', name: 'Dalam Perjalanan', className: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
-            receipt: { label: 'Receipt', name: 'Diterima', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-          };
-          const stateVal = details?.stock_state ?? 'draft';
-          const match = config[stateVal] ?? {
-            label: stateVal.replace(/_/g, ' '),
-            className: 'border-slate-200 bg-slate-50 text-slate-700',
-          };
-
-          const isRefund = details?.status === 'returned' || details?.status === 'refunded';
-
-          return (
-            <Badge variant="outline" className={cn('capitalize font-semibold', match.className)}>
-              {stateVal === 'receipt' ? (isRefund ? 'Dikembalikan' : 'Diterima') : match.label}
-            </Badge>
-          );
-        }
+        cell: (details: any) => (
+          <StockPositionBadge
+            stockState={details?.stock_state}
+            conditionStatus={details?.status}
+            isSoldUnit={Boolean(details?.is_sold_unit)}
+          />
+        ),
       },
       {
         header: 'aksi',

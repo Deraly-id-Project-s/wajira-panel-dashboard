@@ -6,6 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Plus, Trash2, ArrowRightLeft } from 'lucide-react';
+import {
+  StockAvailabilityBadge,
+  StockConditionBadge,
+  StockPositionBadge,
+} from '@/components/features/stock-unit/stock-unit-badges';
 
 export interface AssignedSaleItem {
   id: number; // unit_transaction_item_sales.id or detail.id
@@ -23,6 +28,8 @@ export interface AssignedSaleItem {
     machine_number?: string;
     chassis_number?: string;
     in_stock?: boolean;
+    is_forecast?: boolean;
+    is_sold_unit?: boolean;
     status?: string;
     stock_state?: string;
     is_reserved?: boolean;
@@ -51,25 +58,6 @@ interface AssignedStockTableProps {
   isDeleting?: boolean;
   isLoading?: boolean;
 }
-
-const statusConfig: Record<string, { label: string; className: string }> = {
-  normal: { label: 'Normal', className: 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold' },
-  minor_damage: { label: 'Minor Damage', className: 'border-amber-200 bg-amber-50 text-amber-700 font-semibold' },
-  major_damage: { label: 'Major Damage', className: 'border-red-200 bg-red-50 text-red-700 font-semibold' },
-  returned: { label: 'Returned', className: 'border-purple-200 bg-purple-50 text-purple-700 font-semibold' },
-  refunded: { label: 'Refunded', className: 'border-orange-200 bg-orange-50 text-orange-700 font-semibold' },
-  lost: { label: 'Lost', className: 'border-rose-200 bg-rose-50 text-rose-700 font-semibold' },
-  in_repair: { label: 'In Repair', className: 'border-blue-200 bg-blue-50 text-blue-700 font-semibold' },
-};
-
-const stockStateConfig: Record<string, { label: string; className: string }> = {
-  draft: { label: 'Draft', className: 'border-slate-200 bg-slate-50 text-slate-600' },
-  cancel: { label: 'Batal', className: 'border-rose-200 bg-rose-50 text-rose-700' },
-  prepare: { label: 'Disiapkan', className: 'border-amber-200 bg-amber-50 text-amber-700' },
-  purchase_order: { label: 'Purchase Order', className: 'border-blue-200 bg-blue-50 text-blue-700' },
-  in_transit: { label: 'Dalam Perjalanan', className: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
-  receipt: { label: 'Diterima', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-};
 
 export const resolveSubBlockName = (item: AssignedSaleItem): string | null => {
   const candidates = [
@@ -224,22 +212,13 @@ export function AssignedStockTable({
         sortable: true,
         alignment: 'left',
         tooltip: 'Status ketersediaan unit fisik di gudang',
-        cell: (item) =>
-          item.unit_transaction_item_detail?.in_stock ? (
-            <Badge
-              variant="outline"
-              className={cn('capitalize border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold')}
-            >
-              Tersedia
-            </Badge>
-          ) : (
-            <Badge
-              variant="outline"
-              className={cn('capitalize border-rose-200 bg-rose-50 text-rose-700 font-semibold')}
-            >
-              Tidak Tersedia
-            </Badge>
-          ),
+        cell: (item) => (
+          <StockAvailabilityBadge
+            inStock={item.unit_transaction_item_detail?.in_stock}
+            isForecast={item.unit_transaction_item_detail?.is_forecast}
+            isSoldUnit={item.unit_transaction_item_detail?.is_sold_unit ?? true}
+          />
+        ),
       },
       {
         header: 'Kondisi Stok',
@@ -247,37 +226,23 @@ export function AssignedStockTable({
         sortable: true,
         alignment: 'left',
         tooltip: 'Kondisi fisik unit saat ini',
-        cell: (item) => {
-          const status = item.unit_transaction_item_detail?.status ?? 'normal';
-          const cfg = statusConfig[status] ?? {
-            label: status ? status.replace(/_/g, ' ') : '-',
-            className: 'border-slate-200 bg-slate-50 text-slate-700',
-          };
-          return (
-            <Badge variant="outline" className={cn('capitalize font-semibold', cfg.className)}>
-              {cfg.label}
-            </Badge>
-          );
-        },
+        cell: (item) => (
+          <StockConditionBadge status={item.unit_transaction_item_detail?.status ?? 'normal'} />
+        ),
       },
       {
         header: 'Posisi Stok',
         accessorKey: 'stock_state',
         sortable: true,
         alignment: 'left',
-        tooltip: 'Posisi alur stok unit',
-        cell: (item) => {
-          const stateVal = item.unit_transaction_item_detail?.stock_state ?? 'receipt';
-          const cfg = stockStateConfig[stateVal] ?? {
-            label: stateVal.replace(/_/g, ' '),
-            className: 'border-slate-200 bg-slate-50 text-slate-700',
-          };
-          return (
-            <Badge variant="outline" className={cn('capitalize font-semibold', cfg.className)}>
-              {cfg.label}
-            </Badge>
-          );
-        },
+        tooltip: 'Posisi logistik atau status alur stok unit',
+        cell: (item) => (
+          <StockPositionBadge
+            stockState={item.unit_transaction_item_detail?.stock_state ?? 'receipt'}
+            conditionStatus={item.unit_transaction_item_detail?.status}
+            isSoldUnit={item.unit_transaction_item_detail?.is_sold_unit ?? true}
+          />
+        ),
       },
     ],
     []

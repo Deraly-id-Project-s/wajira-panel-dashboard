@@ -6,22 +6,17 @@ import { TableFooter, TableRow, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useExportUnitTypeDetails, useUnitTransactionTypeDetails } from '@/hooks/useUnitTransaction';
-import { cn } from '@/lib/utils';
 import { CopyBox } from '@/components/ui/copy-box';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { useRouter } from 'next/router';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { Download } from 'lucide-react';
 import { createCustomerColumn, createSupplierColumn } from './unitTransactionPersonColumns';
-
-const stockStateConfig: Record<string, { label: string; className: string }> = {
-  draft: { label: 'Draft', className: 'border-slate-200 bg-slate-50 text-slate-600' },
-  cancel: { label: 'Batal', className: 'border-rose-200 bg-rose-50 text-rose-700' },
-  prepare: { label: 'Disiapkan', className: 'border-amber-200 bg-amber-50 text-amber-700' },
-  purchase_order: { label: 'Purchase Order', className: 'border-blue-200 bg-blue-50 text-blue-700' },
-  in_transit: { label: 'Dalam Perjalanan', className: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
-  receipt: { label: 'Diterima', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-};
+import {
+  StockAvailabilityBadge,
+  StockConditionBadge,
+  StockPositionBadge,
+} from '@/components/features/stock-unit/stock-unit-badges';
 
 type UnitTypeDetailTableProps = {
   transactionId: string;
@@ -115,52 +110,37 @@ export function UnitTypeDetailTable({
         },
       },
       {
-        header: 'Stok',
+        header: 'Status Stok',
+        accessorKey: 'in_stock',
         alignment: 'left',
+        tooltip: 'Status ketersediaan unit fisik di gudang',
         cell: (item) => (
-          <Badge
-            variant="outline"
-            className={
-              item.in_stock
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold'
-                : 'border-rose-200 bg-rose-50 text-rose-700 font-semibold'
-            }
-          >
-            {item.in_stock ? 'Tersedia' : 'Tidak Tersedia'}
-          </Badge>
+          <StockAvailabilityBadge
+            inStock={Boolean(item.in_stock)}
+            isForecast={Boolean((item as any).is_forecast)}
+            isSoldUnit={Boolean((item as any).is_sold_unit ?? transactionType === 'sales')}
+          />
         ),
       },
       {
-        header: 'Kondisi',
+        header: 'Kondisi Stok',
         accessorKey: 'status',
         alignment: 'left',
-        cell: (item) => (
-          <Badge
-            variant="outline"
-            className="capitalize border-slate-200 bg-slate-50 text-slate-700 font-semibold"
-          >
-            {item.status?.replace(/_/g, ' ') || '-'}
-          </Badge>
-        ),
+        tooltip: 'Kondisi fisik unit saat ini',
+        cell: (item) => <StockConditionBadge status={item.status} />,
       },
       {
         header: 'Posisi Stok',
         accessorKey: 'stock_state',
         alignment: 'left',
-        cell: (item) => {
-          const state = item.stock_state || 'draft';
-          const config = stockStateConfig[state] ?? {
-            label: state.replace(/_/g, ' '),
-            className: 'border-slate-200 bg-slate-50 text-slate-700',
-          };
-          const label = transactionType === 'sales' && state === 'receipt' ? 'Terkirim' : config.label;
-
-          return (
-            <Badge variant="outline" className={cn('capitalize font-semibold', config.className)}>
-              {label}
-            </Badge>
-          );
-        },
+        tooltip: 'Posisi logistik atau status alur stok unit',
+        cell: (item) => (
+          <StockPositionBadge
+            stockState={item.stock_state}
+            conditionStatus={item.status}
+            isSoldUnit={Boolean((item as any).is_sold_unit ?? transactionType === 'sales')}
+          />
+        ),
       },
     ],
     [currentPage, perPage, slug, transactionType],

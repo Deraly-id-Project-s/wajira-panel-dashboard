@@ -61,6 +61,87 @@ const readApiError = (error: any): string => {
   return error?.message || 'Terjadi kesalahan saat memproses data';
 };
 
+const mapSalesItemRow = (item: any, fallbackUnitItemId: number) => ({
+  id: Number(item?.id ?? 0),
+  uuid: item?.uuid,
+  unit_transaction_item_id: Number(item?.unit_transaction_item_id ?? fallbackUnitItemId),
+  unit_transaction_item_detail_id: Number(
+    item?.unit_transaction_item_detail_id ?? item?.unit_transaction_item_detail?.id ?? 0
+  ),
+  warehouse_sub_block: item?.warehouse_sub_block ?? item?.unit_transaction_item_detail?.warehouse_sub_block ?? null,
+  unit_transaction_item_detail: item?.unit_transaction_item_detail,
+});
+
+const mapDetailRowToSalesItem = (
+  detail: any,
+  fallbackUnitItemId: number,
+  salesByDetailId: Map<number, any>,
+) => {
+  const detailId = Number(detail?.id ?? detail?.pivot?.unit_transaction_item_detail_id ?? 0);
+  const matchedSale = salesByDetailId.get(detailId);
+  const resolvedSalesId = Number(
+    matchedSale?.id ??
+    detail?.unit_transaction_item_sales_id ??
+    detail?.unit_transaction_item_sales?.id ??
+    detail?.pivot?.id ??
+    detail?.id ??
+    0
+  );
+
+  return {
+    id: resolvedSalesId,
+    uuid: matchedSale?.uuid ?? detail?.unit_transaction_item_sales?.uuid ?? detail?.uuid,
+    unit_transaction_item_id: fallbackUnitItemId,
+    unit_transaction_item_detail_id: detailId,
+    warehouse_sub_block: detail?.warehouse_sub_block ?? matchedSale?.warehouse_sub_block ?? null,
+    unit_transaction_item_detail: {
+      id: detailId,
+      color: detail?.color,
+      machine_number: detail?.machine_number,
+      chassis_number: detail?.chassis_number,
+      in_stock: detail?.in_stock,
+      status: detail?.status,
+      stock_state: detail?.stock_state,
+      is_reserved: detail?.is_reserved,
+      warehouse_sub_block: detail?.warehouse_sub_block ?? null,
+      source_transaction_before: detail?.source_transaction_before ?? null,
+    },
+  };
+};
+
+const resolveAssignedSalesList = (source: any, fallbackSource?: any) => {
+  const unitItemId = Number(source?.id ?? fallbackSource?.id ?? 0);
+  const rawSalesList =
+    source?.unit_transaction_item_sales?.length
+      ? source.unit_transaction_item_sales
+      : fallbackSource?.unit_transaction_item_sales ?? [];
+
+  if (Array.isArray(rawSalesList) && rawSalesList.length > 0) {
+    return rawSalesList.map((item: any) => mapSalesItemRow(item, unitItemId));
+  }
+
+  const salesByDetailId = new Map<number, any>();
+  const rawSoldDetails =
+    source?.unit_type_sold_details?.length
+      ? source.unit_type_sold_details
+      : fallbackSource?.unit_type_sold_details ?? [];
+
+  if (Array.isArray(rawSoldDetails) && rawSoldDetails.length > 0) {
+    return rawSoldDetails.map((detail: any) => mapDetailRowToSalesItem(detail, unitItemId, salesByDetailId));
+  }
+
+  const rawItemDetails =
+    source?.unit_transaction_item_details?.length
+      ? source.unit_transaction_item_details
+      : fallbackSource?.unit_transaction_item_details ?? [];
+
+  if (Array.isArray(rawItemDetails) && rawItemDetails.length > 0) {
+    return rawItemDetails.map((detail: any) => mapDetailRowToSalesItem(detail, unitItemId, salesByDetailId));
+  }
+
+  return [];
+};
+
 const toBoolean = (value: unknown): boolean => {
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return value === 1;
@@ -125,38 +206,12 @@ export default function SalesUnitDetailPage() {
 
     const soldDetails = hit.unit_type_sold_details ?? [];
     const salesDetails = hit.unit_transaction_item_sales ?? [];
-
-    let resolvedSales: any[] = [];
-    if (Array.isArray(soldDetails) && soldDetails.length > 0) {
-      resolvedSales = soldDetails.map((detail: any) => ({
-        id: Number(detail?.unit_transaction_item_sales_id ?? detail?.pivot?.id ?? detail?.id ?? 0),
-        uuid: detail?.uuid,
-        unit_transaction_item_id: Number(hit.id ?? 0),
-        unit_transaction_item_detail_id: Number(detail?.id ?? detail?.pivot?.unit_transaction_item_detail_id ?? 0),
-        warehouse_sub_block: detail?.warehouse_sub_block ?? null,
-        unit_transaction_item_detail: {
-          id: Number(detail?.id ?? 0),
-          color: detail?.color,
-          machine_number: detail?.machine_number,
-          chassis_number: detail?.chassis_number,
-          in_stock: detail?.in_stock,
-          status: detail?.status,
-          stock_state: detail?.stock_state,
-          is_reserved: detail?.is_reserved,
-          warehouse_sub_block: detail?.warehouse_sub_block ?? null,
-          source_transaction_before: detail?.source_transaction_before ?? null,
-        },
-      }));
-    } else if (Array.isArray(salesDetails) && salesDetails.length > 0) {
-      resolvedSales = salesDetails.map((item: any) => ({
-        id: Number(item?.id ?? 0),
-        uuid: item?.uuid,
-        unit_transaction_item_id: Number(hit.id ?? 0),
-        unit_transaction_item_detail_id: Number(item?.unit_transaction_item_detail_id ?? item?.unit_transaction_item_detail?.id ?? 0),
-        warehouse_sub_block: item?.warehouse_sub_block ?? item?.unit_transaction_item_detail?.warehouse_sub_block ?? null,
-        unit_transaction_item_detail: item?.unit_transaction_item_detail,
-      }));
-    }
+    const resolvedSales = resolveAssignedSalesList({
+      id: hit.id,
+      unit_transaction_item_sales: salesDetails,
+      unit_type_sold_details: soldDetails,
+      unit_transaction_item_details: hit.unit_transaction_item_details ?? [],
+    });
 
     return {
       id: String(hit.id ?? ''),
@@ -190,9 +245,9 @@ export default function SalesUnitDetailPage() {
         : (unitItem as any)?.unit_type_sold_details ?? [];
 
     const salesList =
-      fallbackUnitItemFromSales?.unit_transaction_item_sales?.length
-        ? fallbackUnitItemFromSales.unit_transaction_item_sales
-        : (unitItem as any)?.unit_transaction_item_sales ?? [];
+      (unitItem as any)?.unit_transaction_item_sales?.length
+        ? (unitItem as any).unit_transaction_item_sales
+        : fallbackUnitItemFromSales?.unit_transaction_item_sales ?? [];
 
     const itemDetails =
       fallbackUnitItemFromSales?.unit_transaction_item_details?.length
@@ -251,72 +306,10 @@ export default function SalesUnitDetailPage() {
 
   const requiredQty = Number(effectiveUnitItem?.qty_total ?? 0);
 
-  const assignedSalesList = useMemo(() => {
-    // 1. If unit_type_sold_details is present (from backend update)
-    const soldDetails =
-      (effectiveUnitItem as any)?.unit_type_sold_details?.length
-        ? (effectiveUnitItem as any).unit_type_sold_details
-        : fallbackUnitItemFromSales?.unit_type_sold_details;
-
-    if (Array.isArray(soldDetails) && soldDetails.length > 0) {
-      return soldDetails.map((detail: any) => ({
-        id: Number(detail?.unit_transaction_item_sales_id ?? detail?.pivot?.id ?? detail?.id ?? 0),
-        uuid: detail?.uuid,
-        unit_transaction_item_id: Number(effectiveUnitItem?.id ?? fallbackUnitItemFromSales?.id ?? 0),
-        unit_transaction_item_detail_id: Number(detail?.id ?? detail?.pivot?.unit_transaction_item_detail_id ?? 0),
-        warehouse_sub_block: detail?.warehouse_sub_block ?? null,
-        unit_transaction_item_detail: {
-          id: Number(detail?.id ?? 0),
-          color: detail?.color,
-          machine_number: detail?.machine_number,
-          chassis_number: detail?.chassis_number,
-          in_stock: detail?.in_stock,
-          status: detail?.status,
-          stock_state: detail?.stock_state,
-          is_reserved: detail?.is_reserved,
-          warehouse_sub_block: detail?.warehouse_sub_block ?? null,
-          source_transaction_before: detail?.source_transaction_before ?? null,
-        },
-      }));
-    }
-
-    // 2. Fallback to unit_transaction_item_details if present
-    const itemDetails = (effectiveUnitItem as any)?.unit_transaction_item_details;
-    if (Array.isArray(itemDetails) && itemDetails.length > 0) {
-      return itemDetails.map((detail: any) => ({
-        id: Number(detail?.pivot?.id ?? detail?.unit_transaction_item_sales_id ?? detail?.id ?? 0),
-        uuid: detail?.uuid,
-        unit_transaction_item_id: Number(effectiveUnitItem?.id ?? 0),
-        unit_transaction_item_detail_id: Number(detail?.id ?? 0),
-        warehouse_sub_block: detail?.warehouse_sub_block ?? null,
-        unit_transaction_item_detail: {
-          id: Number(detail?.id ?? 0),
-          color: detail?.color,
-          machine_number: detail?.machine_number,
-          chassis_number: detail?.chassis_number,
-          in_stock: detail?.in_stock,
-          status: detail?.status,
-          stock_state: detail?.stock_state,
-          is_reserved: detail?.is_reserved,
-          warehouse_sub_block: detail?.warehouse_sub_block ?? null,
-          source_transaction_before: detail?.source_transaction_before ?? null,
-        },
-      }));
-    }
-
-    // 3. Fallback to unit_transaction_item_sales
-    const list = effectiveUnitItem?.unit_transaction_item_sales ?? [];
-    return list.map((item: any) => ({
-      id: Number(item?.id ?? 0),
-      uuid: item?.uuid,
-      unit_transaction_item_id: Number(item?.unit_transaction_item_id ?? effectiveUnitItem?.id ?? 0),
-      unit_transaction_item_detail_id: Number(
-        item?.unit_transaction_item_detail_id ?? item?.unit_transaction_item_detail?.id ?? 0
-      ),
-      warehouse_sub_block: item?.warehouse_sub_block ?? item?.unit_transaction_item_detail?.warehouse_sub_block ?? null,
-      unit_transaction_item_detail: item?.unit_transaction_item_detail,
-    }));
-  }, [effectiveUnitItem, fallbackUnitItemFromSales]);
+  const assignedSalesList = useMemo(
+    () => resolveAssignedSalesList(effectiveUnitItem, fallbackUnitItemFromSales),
+    [effectiveUnitItem, fallbackUnitItemFromSales],
+  );
 
   const selectedDetailIds = useMemo(() => {
     return assignedSalesList
@@ -334,13 +327,14 @@ export default function SalesUnitDetailPage() {
   const isStockSelectionLocked = Boolean(salesData?.raw?.warehouse_activity) || toBoolean((salesData?.raw as any)?.has_warehouse_activity);
 
   const handleConfirmBulkDelete = async () => {
-    if (selectedSalesIds.size === 0) return;
+    const salesIds = Array.from(selectedSalesIds).filter((salesId) => Number.isFinite(salesId) && salesId > 0);
+    if (salesIds.length === 0) return;
     try {
       await bulkDeleteMutation.mutateAsync({
-        salesIds: Array.from(selectedSalesIds),
+        salesIds,
         unitTransactionItemId: selectedUnitId,
       });
-      toast.success(`Berhasil membatalkan ${selectedSalesIds.size} unit dari penjualan`);
+      toast.success(`Berhasil membatalkan ${salesIds.length} unit dari penjualan`);
       setSelectedSalesIds(new Set());
       setIsBulkDeleteAlertOpen(false);
     } catch (error: any) {
