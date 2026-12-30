@@ -2,6 +2,7 @@ import { LiabilityPaymentHistory } from "@/types/pembayaran-hutang.types"
 import { useState } from "react"
 import { formatCurrency } from "@/lib/utils/currency"
 import BaseTable, { ColumnDef } from "@/components/ui/base-table"
+import { SearchPagination } from "@/components/ui/search-pagination"
 
 export default function PenerimaanPiutangPaymentTable({
     payments,
@@ -71,25 +72,22 @@ export default function PenerimaanPiutangPaymentTable({
     );
 
     return (
-        <div className="space-y-4">
+        <SearchPagination
+            page={currentPage}
+            perPage={itemsPerPage}
+            total={payments.length}
+            lastPage={Math.max(1, Math.ceil(payments.length / itemsPerPage))}
+            onPageChange={setCurrentPage}
+            onPerPageChange={(val) => {
+                setItemsPerPage(val);
+                setCurrentPage(1);
+            }}
+        >
             <BaseTable
-                data={payments}
+                data={payments.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)}
                 columns={columns}
-                showLimitChange={true}
-                perPage={itemsPerPage}
-                onPerPageChange={(val) => {
-                    setItemsPerPage(val);
-                    setCurrentPage(1);
-                }}
-                meta={{
-                    currentPage: currentPage,
-                    perPage: itemsPerPage,
-                    total: payments.length,
-                    lastPage: Math.ceil(payments.length / itemsPerPage),
-                }}
-                onPageChange={setCurrentPage}
                 footer={footer}
             />
-        </div>
+        </SearchPagination>
     )
 }

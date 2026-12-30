@@ -2,6 +2,7 @@ import { ReactNode, useMemo, useCallback } from 'react';
 
 import { WarehouseStockUnit } from '@/@types/unit-transaction.types';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { CopyBox } from '@/components/ui/copy-box';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -308,35 +309,32 @@ export function StockPickerTable({
   ], []);
 
   return (
-    <div className="space-y-4">
+    <SearchPagination
+      searchValue={searchValue}
+      onSearchChange={onSearchChange}
+      searchPlaceholder="Cari warna/nomor mesin/nomor rangka"
+      page={currentPage}
+      perPage={perPage}
+      total={filteredUnits.length}
+      lastPage={totalPages}
+      onPageChange={onPageChange}
+      onPerPageChange={(val) => {
+        onPerPageChange(val);
+        onPageChange(1);
+      }}
+      actions={searchAction ? <div>{searchAction}</div> : undefined}
+    >
       <BaseTable
         data={pagedRows}
         columns={columns}
         headerRowClassName="bg-[#f8f9fa] border-b border-gray-200"
         loading={isLoading}
-        searchPlaceholder="Cari warna/nomor mesin/nomor rangka"
-        search={searchValue}
-        onSearchChange={onSearchChange}
-        showLimitChange
-        perPage={perPage}
-        onPerPageChange={(val) => {
-          onPerPageChange(val);
-          onPageChange(1);
-        }}
         showCheckbox
         selectedIds={stringSelectedIds}
         onSelectedIdsChange={handleSelectedIdsChange}
         getRowId={(item) => String(item.id)}
         isCheckboxDisabled={isCheckboxDisabled}
-        meta={{
-          currentPage,
-          perPage,
-          lastPage: totalPages,
-          total: filteredUnits.length,
-        }}
-        onPageChange={onPageChange}
-        headerActions={searchAction ? <div>{searchAction}</div> : undefined}
       />
-    </div>
+    </SearchPagination>
   );
 }

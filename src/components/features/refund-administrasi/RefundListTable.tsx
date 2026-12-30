@@ -102,17 +102,6 @@ export default function RefundListTable({ data, meta, isLoading = false, slug, t
       data={data}
       columns={columns}
       loading={isLoading}
-      meta={
-        meta
-          ? {
-            currentPage: page,
-            perPage: meta.perPage,
-            lastPage: meta.lastPage,
-            total: meta.total,
-          }
-          : undefined
-      }
-      onPageChange={onPageChange}
     />
   );
 }

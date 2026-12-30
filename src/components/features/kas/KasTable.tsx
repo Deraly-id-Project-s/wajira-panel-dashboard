@@ -3,6 +3,7 @@ import { Kas } from '@/@types/kas.types';
 import { CopyBox } from '@/components/ui/copy-box';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { Badge } from '@/components/ui/badge';
 
 const KAS_NAME_MAP: Record<string, string> = {
@@ -128,30 +129,29 @@ export function KasTable({ data }: Props) {
   );
 
   return (
-    <BaseTable
-      data={currentData}
-      columns={columns}
-      search={search}
+    <SearchPagination
+      searchValue={search}
       onSearchChange={(val) => {
         setSearch(val);
         setCurrentPage(1);
       }}
-      showLimitChange
+      page={currentPage}
       perPage={itemsPerPage}
+      total={filteredData.length}
+      lastPage={totalPages}
+      onPageChange={setCurrentPage}
       onPerPageChange={(val) => {
         setItemsPerPage(val);
         setCurrentPage(1);
       }}
-      meta={{
-        currentPage: currentPage,
-        perPage: itemsPerPage,
-        lastPage: totalPages,
-        total: filteredData.length,
-      }}
-      onPageChange={setCurrentPage}
-      sortBy={sortState.key}
-      sortDirection={sortState.direction}
-      onSortChange={(key, direction) => setSortState({ key, direction })}
-    />
+    >
+      <BaseTable
+        data={currentData}
+        columns={columns}
+        sortBy={sortState.key}
+        sortDirection={sortState.direction}
+        onSortChange={(key, direction) => setSortState({ key, direction })}
+      />
+    </SearchPagination>
   );
 }

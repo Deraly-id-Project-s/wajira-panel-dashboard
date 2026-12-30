@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 
 import type { UnitTransactionTypeDetail } from '@/@types/unit-transaction.types';
 import BaseTable, { type ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { TableFooter, TableRow, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -189,31 +190,30 @@ export function UnitTypeDetailTable({
       }
     >
       <div className="p-6">
-        <BaseTable
-          data={pagedData}
-          columns={columns}
-          loading={isLoading || isFetching}
-          search={search}
+        <SearchPagination
+          searchValue={search}
           onSearchChange={(val) => {
             setSearch(val);
             setCurrentPage(1);
           }}
           searchPlaceholder="Cari nomor mesin, nomor rangka, warna, supplier, customer..."
-          showLimitChange
+          page={currentPage}
           perPage={perPage}
+          total={totalEntries}
+          lastPage={totalPages}
+          onPageChange={setCurrentPage}
           onPerPageChange={(val) => {
             setPerPage(val);
             setCurrentPage(1);
           }}
-          meta={{
-            currentPage,
-            perPage,
-            lastPage: totalPages,
-            total: totalEntries,
-          }}
-          onPageChange={setCurrentPage}
-          footer={tableFooter}
-        />
+        >
+          <BaseTable
+            data={pagedData}
+            columns={columns}
+            loading={isLoading || isFetching}
+            footer={tableFooter}
+          />
+        </SearchPagination>
       </div>
     </CollapsibleBox>
   );

@@ -7,11 +7,9 @@ import PembayaranHutangDetailHeader from '@/components/features/pembayaran-hutan
 import { ToggleLiabilityPaidStatusDialog } from '@/components/features/pembayaran-hutang/ToggleLiabilityPaidStatusDialog';
 import { usePembayaranHutangDetail, useUpdateLiabilityPaidStatus } from '@/hooks/usePembayaranHutang';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/utils/currency';
 import { LoadingState } from '@/components/ui/loading-state';
+import { SearchPagination } from '@/components/ui/search-pagination';
 
 type PaymentRow = {
   id: number;
@@ -139,104 +137,61 @@ export default function PembayaranHutangDetailPage() {
               {/* <p className="text-sm text-gray-500">Data diambil dari endpoint detail lalu difilter dan dipaginasi di halaman ini.</p> */}
             </div>
 
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="relative w-full max-w-md">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <Input placeholder="Cari kode bayar, tanggal, atau kas keluar" value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9 h-10" />
-              </div>
-
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <span>Show</span>
-                <Select
-                  value={String(perPage)}
-                  onValueChange={(value) => {
-                    setPerPage(Number(value));
-                    setCurrentPage(1);
-                  }}
-                >
-                  <SelectTrigger className="h-9 w-20">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="25">25</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
-                <span>Page</span>
-              </div>
-            </div>
-
-            <div className="overflow-hidden rounded-md border border-gray-200">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-100/80 text-xs font-semibold uppercase tracking-wide text-gray-600">
-                  <tr className="border-b border-gray-200">
-                    <th className="px-4 py-3 text-left">No</th>
-                    <th className="px-4 py-3 text-left">KODE BAYAR</th>
-                    <th className="px-4 py-3 text-left">TANGGAL</th>
-                    <th className="px-4 py-3 text-left">KAS KELUAR</th>
-                    <th className="px-4 py-3 text-right">JUMLAH BAYAR</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
-                  {paginatedRows.length > 0 ? (
-                    paginatedRows.map((row, index) => (
-                      <tr key={row.id} className="transition-colors hover:bg-gray-50/70">
-                        <td className="px-4 py-3 text-gray-600">{startIndex + index}</td>
-                        <td className="px-4 py-3 font-medium text-gray-900">{row.kodeBayar}</td>
-                        <td className="px-4 py-3 text-gray-700">{formatDate(row.tanggal)}</td>
-                        <td className="px-4 py-3 text-gray-700">{row.kasKeluar}</td>
-                        <td className="px-4 py-3 text-right font-medium text-gray-900">{formatCurrency(row.jumlahBayar)}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-gray-500">
-                        Tidak ada data yang ditemukan.
-                      </td>
+            <SearchPagination
+              searchValue={search}
+              onSearchChange={setSearch}
+              searchPlaceholder="Cari kode bayar, tanggal, atau kas keluar"
+              page={safeCurrentPage}
+              perPage={perPage}
+              total={filteredRows.length}
+              lastPage={Math.max(1, totalPages)}
+              onPageChange={setCurrentPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setCurrentPage(1);
+              }}
+            >
+              <div className="overflow-hidden rounded-md border border-gray-200">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-100/80 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                    <tr className="border-b border-gray-200">
+                      <th className="px-4 py-3 text-left">No</th>
+                      <th className="px-4 py-3 text-left">KODE BAYAR</th>
+                      <th className="px-4 py-3 text-left">TANGGAL</th>
+                      <th className="px-4 py-3 text-left">KAS KELUAR</th>
+                      <th className="px-4 py-3 text-right">JUMLAH BAYAR</th>
                     </tr>
-                  )}
-                </tbody>
-                <tfoot className="border-t bg-gray-50/80">
-                  <tr className="font-semibold text-gray-900">
-                    <td colSpan={4} className="px-4 py-3 text-center">
-                      Sub Total
-                    </td>
-                    <td className="px-4 py-3 text-right">{formatCurrency(filteredRows.reduce((total, row) => total + row.jumlahBayar, 0))}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            <div className="flex flex-col gap-3 text-sm text-gray-500 md:flex-row md:items-center md:justify-between">
-              <div>
-                Showing {filteredRows.length > 0 ? startIndex : 0}-{endIndex} of {filteredRows.length} data
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 bg-white">
+                    {paginatedRows.length > 0 ? (
+                      paginatedRows.map((row, index) => (
+                        <tr key={row.id} className="transition-colors hover:bg-gray-50/70">
+                          <td className="px-4 py-3 text-gray-600">{startIndex + index}</td>
+                          <td className="px-4 py-3 font-medium text-gray-900">{row.kodeBayar}</td>
+                          <td className="px-4 py-3 text-gray-700">{formatDate(row.tanggal)}</td>
+                          <td className="px-4 py-3 text-gray-700">{row.kasKeluar}</td>
+                          <td className="px-4 py-3 text-right font-medium text-gray-900">{formatCurrency(row.jumlahBayar)}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-10 text-center text-gray-500">
+                          Tidak ada data yang ditemukan.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                  <tfoot className="border-t bg-gray-50/80">
+                    <tr className="font-semibold text-gray-900">
+                      <td colSpan={4} className="px-4 py-3 text-center">
+                        Sub Total
+                      </td>
+                      <td className="px-4 py-3 text-right">{formatCurrency(filteredRows.reduce((total, row) => total + row.jumlahBayar, 0))}</td>
+                    </tr>
+                  </tfoot>
+                </table>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={safeCurrentPage <= 1} onClick={() => setCurrentPage((value) => Math.max(1, value - 1))}>
-                  <ChevronLeft className="mr-1 h-4 w-4" />
-                  Previous
-                </Button>
-
-                {pageNumbers.map((page, index) => (
-                  <Button
-                    key={index}
-                    variant={page === safeCurrentPage ? 'outline' : 'ghost'}
-                    size="sm"
-                    className={page === safeCurrentPage ? 'bg-gray-100' : ''}
-                    onClick={() => typeof page === 'number' && setCurrentPage(page)}
-                    disabled={typeof page !== 'number'}
-                  >
-                    {page}
-                  </Button>
-                ))}
-
-                <Button variant="outline" disabled={safeCurrentPage >= totalPages || totalPages === 0} onClick={() => setCurrentPage((value) => Math.min(totalPages, value + 1))}>
-                  Next
-                  <ChevronRight className="ml-1 h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+            </SearchPagination>
 
             <div className="rounded-md border bg-gray-50 px-4 py-3 text-sm text-gray-600">
               Total unit transaksi: <span className="font-semibold text-gray-900">{detail.unit_transaction_items.length}</span> item, total qty{' '}

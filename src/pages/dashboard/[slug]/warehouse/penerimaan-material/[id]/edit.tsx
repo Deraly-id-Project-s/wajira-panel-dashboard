@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { Textarea } from '@/components/ui/textarea';
 import { GoodsReceiptItemModal } from '@/components/features/goods-receipt/GoodsReceiptItemModal';
 import { SearchableSelect } from '@/components/features/vehicle-data/SearchableSelect';
@@ -368,32 +369,23 @@ export default function GoodsReceiptEditPage() {
           </form>
         </Card>
 
-        <BaseTable
-          data={pageItems}
-          columns={itemColumns}
-          showCheckbox
-          selectedIds={new Set(selectedIds.map(String))}
-          onSelectedIdsChange={(set) => setSelectedIds(Array.from(set).map(Number))}
-          getRowId={(item) => String(item.id)}
-          searchPlaceholder="Search here"
-          search={search}
+        <SearchPagination
+          searchValue={search}
           onSearchChange={(value) => {
             setSearch(value);
             setPage(1);
           }}
-          showLimitChange
+          searchPlaceholder="Search here"
+          page={safePage}
           perPage={perPage}
+          total={filteredItems.length}
+          lastPage={totalPages}
+          onPageChange={setPage}
           onPerPageChange={(value) => {
             setPerPage(value);
+            setPage(1);
           }}
-          meta={{
-            currentPage: safePage,
-            perPage,
-            lastPage: totalPages,
-            total: filteredItems.length,
-          }}
-          onPageChange={setPage}
-          headerActions={
+          actions={
             <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
               {selectedIds.length > 0 && (
                 <Button variant="outline" onClick={() => setDeleteTarget({ id: 0 } as GoodsReceiptItem)} className="border-red-300 text-red-600 hover:text-red-700">
@@ -406,7 +398,16 @@ export default function GoodsReceiptEditPage() {
               </Button>
             </div>
           }
-        />
+        >
+          <BaseTable
+            data={pageItems}
+            columns={itemColumns}
+            showCheckbox
+            selectedIds={new Set(selectedIds.map(String))}
+            onSelectedIdsChange={(set) => setSelectedIds(Array.from(set).map(Number))}
+            getRowId={(item) => String(item.id)}
+          />
+        </SearchPagination>
       </div>
 
       <GoodsReceiptItemModal

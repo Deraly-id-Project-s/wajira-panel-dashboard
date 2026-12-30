@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useRouter } from 'next/router';
 
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -95,22 +96,22 @@ export function PurchaseUnitTable({ units }: Props) {
         <p className="text-sm text-muted-foreground">Rincian lengkap unit yang dibeli</p>
       </div>
 
-      <BaseTable
-        data={paginatedData}
-        columns={columns}
-        showLimitChange
+      <SearchPagination
+        page={page}
         perPage={perPage}
+        total={units.length}
+        lastPage={totalPages}
+        onPageChange={setPage}
         onPerPageChange={(val) => {
           setPerPage(val);
+          setPage(1);
         }}
-        meta={{
-          currentPage: page,
-          perPage,
-          lastPage: totalPages,
-          total: units.length,
-        }}
-        onPageChange={setPage}
-      />
+      >
+        <BaseTable
+          data={paginatedData}
+          columns={columns}
+        />
+      </SearchPagination>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>

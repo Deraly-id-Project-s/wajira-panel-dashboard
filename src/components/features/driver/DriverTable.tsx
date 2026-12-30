@@ -16,14 +16,9 @@ import { formatDate } from '@/components/ui/format-date';
 
 interface DriverTableProps {
     data: Driver[];
-    meta?: PaginationMeta;
     isLoading?: boolean;
-    page: number;
-    perPage: number;
     canEdit: boolean;
     canDelete: boolean;
-    onPageChange: (page: number) => void;
-    onPerPageChange: (perPage: number) => void;
     onView: (driver: Driver) => void;
     onEdit: (driver: Driver) => void;
     onDelete: (driver: Driver) => void;
@@ -31,14 +26,9 @@ interface DriverTableProps {
 
 export function DriverTable({
     data,
-    meta,
     isLoading = false,
-    page,
-    perPage,
     canEdit,
     canDelete,
-    onPageChange,
-    onPerPageChange,
     onView,
     onEdit,
     onDelete,
@@ -197,13 +187,6 @@ export function DriverTable({
             columns={columns}
             loading={isLoading}
             defaultSort={{ key: 'name', direction: 'asc' }}
-            meta={{
-                currentPage: page,
-                perPage,
-                lastPage: meta?.lastPage ?? 1,
-                total: meta?.total ?? data.length,
-            }}
-            onPageChange={onPageChange}
         />
     );
 }

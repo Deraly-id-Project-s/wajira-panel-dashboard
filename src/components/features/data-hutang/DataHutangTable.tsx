@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import type { LiabilityListItem, LiabilityListMeta } from '@/types/pembayaran-hutang.types';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { CopyBox } from '@/components/ui/copy-box';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { formatDate } from '@/components/ui/format-date';
@@ -148,23 +149,32 @@ export default function DataHutangTable({ data, meta, loading, error, search, pe
         </div>
       )}
 
-      <BaseTable
-        data={data}
-        columns={columns}
-        loading={loading}
-        search={search}
-        onSearchChange={onSearchChange}
-        showLimitChange={Boolean(onPerPageChange)}
-        perPage={perPage}
-        onPerPageChange={onPerPageChange}
-        meta={meta ? {
-          currentPage: currentPage ?? 1,
-          perPage: perPage ?? 25,
-          lastPage: meta.lastPage || 1,
-          total: meta.total || data.length,
-        } : undefined}
-        onPageChange={onPageChange}
-      />
+      {onPageChange && onPerPageChange ? (
+        <SearchPagination
+          searchValue={search ?? ''}
+          onSearchChange={onSearchChange}
+          page={currentPage ?? 1}
+          perPage={perPage ?? 25}
+          total={meta?.total ?? data.length}
+          lastPage={meta?.lastPage ?? 1}
+          onPageChange={onPageChange}
+          onPerPageChange={onPerPageChange}
+        >
+          <BaseTable
+            data={data}
+            columns={columns}
+            loading={loading}
+          />
+        </SearchPagination>
+      ) : (
+        <BaseTable
+          data={data}
+          columns={columns}
+          loading={loading}
+          search={search}
+          onSearchChange={onSearchChange}
+        />
+      )}
     </div>
   );
 }

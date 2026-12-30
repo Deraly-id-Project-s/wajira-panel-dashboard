@@ -7,10 +7,13 @@ import { Button } from "@/components/ui/button"
 import { SearchInput, type SearchInputProps } from "@/components/ui/search-input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
+export const DEFAULT_PER_PAGE_OPTIONS = [10, 25, 50, 100, 150, 200, 250, 300];
+
 interface SearchPaginationProps {
     children: React.ReactNode
-    searchValue: string
-    onSearchChange: (value: string) => void
+    searchValue?: string
+    onSearchChange?: (value: string) => void
+    showSearch?: boolean
     searchPlaceholder?: string
     searchAriaLabel?: string
     searchInputProps?: Omit<SearchInputProps, "value" | "searchValue" | "onSearchChange" | "onValueChange" | "placeholder">
@@ -41,8 +44,9 @@ const getVisiblePages = (currentPage: number, lastPage: number) => {
 
 export function SearchPagination({
     children,
-    searchValue,
+    searchValue = "",
     onSearchChange,
+    showSearch = true,
     searchPlaceholder = "Cari...",
     searchAriaLabel = "Cari data",
     searchInputProps,
@@ -52,7 +56,7 @@ export function SearchPagination({
     lastPage = 1,
     from,
     to,
-    perPageOptions = [10, 25, 50, 100],
+    perPageOptions = DEFAULT_PER_PAGE_OPTIONS,
     onPageChange,
     onPerPageChange,
     actions,
@@ -69,14 +73,16 @@ export function SearchPagination({
         <div className={cn("space-y-4", className)}>
             <div className="flex flex-col items-stretch justify-between gap-4 py-1 sm:flex-row sm:items-center no-print">
                 <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:flex-wrap">
-                    <SearchInput
-                        {...searchInputProps}
-                        searchValue={searchValue}
-                        onSearchChange={onSearchChange}
-                        placeholder={searchPlaceholder}
-                        aria-label={searchAriaLabel}
-                        wrapperClassName={cn("sm:w-[260px]", searchInputProps?.wrapperClassName)}
-                    />
+                    {showSearch && onSearchChange ? (
+                        <SearchInput
+                            {...searchInputProps}
+                            searchValue={searchValue}
+                            onSearchChange={onSearchChange}
+                            placeholder={searchPlaceholder}
+                            aria-label={searchAriaLabel}
+                            wrapperClassName={cn("sm:w-[260px]", searchInputProps?.wrapperClassName)}
+                        />
+                    ) : null}
 
                     {filters ? <div className="w-full sm:w-auto">{filters}</div> : null}
 

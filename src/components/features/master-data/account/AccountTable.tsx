@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -197,30 +198,29 @@ export const AccountTable = ({ data, meta, search, page, perPage, isLoading = fa
   );
 
   return (
-    <BaseTable
-      data={data}
-      columns={columns}
-      loading={isLoading}
-      searchPlaceholder="Cari akun"
-      search={search}
+    <SearchPagination
+      searchValue={search}
       onSearchChange={onSearchChange}
-      showLimitChange
+      searchPlaceholder="Cari akun"
+      page={page}
       perPage={perPage}
-      onPerPageChange={onPerPageChange}
-      defaultSort={{ key: 'code', direction: 'asc' }}
-      meta={{
-        currentPage: page,
-        perPage,
-        lastPage: meta?.lastPage ?? 1,
-        total: meta?.total ?? data.length,
-      }}
+      total={meta?.total ?? data.length}
+      lastPage={meta?.lastPage ?? 1}
       onPageChange={onPageChange}
-      headerActions={
+      onPerPageChange={onPerPageChange}
+      actions={
         <Button onClick={onAdd} variant="default">
           <Plus className="mr-2 h-4 w-4" />
           Tambah Data
         </Button>
       }
-    />
+    >
+      <BaseTable
+        data={data}
+        columns={columns}
+        loading={isLoading}
+        defaultSort={{ key: 'code', direction: 'asc' }}
+      />
+    </SearchPagination>
   );
 };

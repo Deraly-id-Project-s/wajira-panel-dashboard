@@ -2,14 +2,13 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/router';
-import { Search, ArrowLeft, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 
 import { useExpeditionReportDetail } from '@/hooks/report/useExpeditionReport';
 import { formatMoney } from '@/lib/utils/format';
@@ -18,9 +17,10 @@ export default function LaporanSuratJalanDetailPage() {
   const router = useRouter();
   const { slug, id } = router.query;
 
-  // Search and page state (kept for layout consistency)
+  // Search and page state
   const [searchTerm, setSearchTerm] = useState('');
-  const [perPage, setPerPage] = useState('25');
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(25);
 
   // Fetch detail data
   const { data: detailData, isLoading, isError, error } = useExpeditionReportDetail(id as string);
@@ -214,57 +214,37 @@ export default function LaporanSuratJalanDetailPage() {
           onBack={handleBack}
         />
 
-        <div className="space-y-4">
-          {/* Filters and Search Row */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-between no-print">
-            <div className="flex items-center gap-4 w-full sm:w-auto">
-              <div className="relative w-full sm:w-[300px]">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <Input
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search here"
-                  className="pl-9 bg-white"
-                />
-              </div>
-              <div className="flex items-center gap-2 text-sm text-slate-500 whitespace-nowrap">
-                <span>Show</span>
-                <Select value={perPage} onValueChange={setPerPage}>
-                  <SelectTrigger className="w-[80px] bg-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem className="cursor-pointer" value="10">10</SelectItem>
-                    <SelectItem className="cursor-pointer" value="25">25</SelectItem>
-                    <SelectItem className="cursor-pointer" value="50">50</SelectItem>
-                    <SelectItem className="cursor-pointer" value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
-                <span>Page</span>
-              </div>
-            </div>
-
+        <SearchPagination
+          searchValue={searchTerm}
+          onSearchChange={(val) => {
+            setSearchTerm(val);
+            setPage(1);
+          }}
+          searchPlaceholder="Search here"
+          page={page}
+          perPage={perPage}
+          total={filteredRows.length}
+          lastPage={Math.max(1, Math.ceil(filteredRows.length / perPage))}
+          onPageChange={setPage}
+          onPerPageChange={(val) => {
+            setPerPage(val);
+            setPage(1);
+          }}
+          actions={
             <Button onClick={handleExport} variant="outline" className="w-full sm:w-auto">
               <Download className="h-4 w-4 mr-2" /> Export
             </Button>
-          </div>
-
+          }
+        >
           {/* Data Table */}
           <div className="rounded-md border border-gray-200 bg-white overflow-x-auto shadow-none w-full">
             <BaseTable
-              data={filteredRows}
+              data={filteredRows.slice((page - 1) * perPage, page * perPage)}
               columns={columns}
               loading={isLoading}
-              meta={{
-                currentPage: 1,
-                perPage: Number(perPage),
-                lastPage: 1,
-                total: filteredRows.length,
-              }}
-              onPageChange={() => {}}
             />
           </div>
-        </div>
+        </SearchPagination>
       </div>
     </DashboardLayout>
   );

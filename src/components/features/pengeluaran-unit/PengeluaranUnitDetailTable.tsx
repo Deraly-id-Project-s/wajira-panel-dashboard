@@ -6,6 +6,7 @@ import { WarehouseActivityUnitDetail } from '@/@types/warehouse.types';
 import { useRouter } from 'next/router';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { Badge } from '@/components/ui/badge';
 import { CopyBox } from '@/components/ui/copy-box';
 import {
@@ -366,62 +367,61 @@ export default function PengeluaranUnitDetailTable({ data, isRefundActivity, act
 
   return (
     <div className="space-y-4">
-      <BaseTable
-        data={paginatedRows}
-        columns={columns}
-        loading={isLoading}
-        search={search}
+      <SearchPagination
+        searchValue={search}
         onSearchChange={setSearch}
-        showLimitChange
+        page={safePage}
         perPage={itemsPerPage}
-        onPerPageChange={setItemsPerPage}
-        showCheckbox={activityState !== 'done'}
-        selectedIds={stringSelectedIds}
-        onSelectedIdsChange={handleSelectedIdsChange}
-        getRowId={(item) => String(item.id)}
-        isCheckboxDisabled={(item) =>
-          isWarehouseUnitDetailCheckboxDisabled(item, activityState, isRefundActivity)
-        }
-        meta={{
-          currentPage: safePage,
-          perPage: itemsPerPage,
-          lastPage: totalPages,
-          total: filteredRows.length,
-        }}
+        total={filteredRows.length}
+        lastPage={totalPages}
         onPageChange={setCurrentPage}
-        headerActions={
-          <div className="flex flex-col gap-4 w-full">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-sm text-gray-700">
-                <span>Filter Status</span>
-                <Select value={dispatchFilter} onValueChange={(val) => setDispatchFilter(val as 'all' | 'issued' | 'pending')}>
-                  <SelectTrigger className="h-10 w-[190px] border-gray-200 rounded-md">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Semua Data</SelectItem>
-                    <SelectItem value="pending">Belum Dikeluarkan</SelectItem>
-                    <SelectItem value="issued">Sudah Dikeluarkan</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">Dikeluarkan: {issuedCount}</span>
-                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Belum Dikeluarkan: {pendingCount}</span>
-
-                <Button
-                  onClick={() => setIsOpenProcessModal(true)}
-                  disabled={selected.length === 0}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-xs gap-1.5 font-medium rounded-md ml-2 shadow-sm"
-                >
-                  <Settings size={14} className="animate-spin-hover" /> Proses Data ({selected.length})
-                </Button>
-              </div>
-            </div>
+        onPerPageChange={(val) => {
+          setItemsPerPage(val);
+          setCurrentPage(1);
+        }}
+        filters={
+          <div className="flex items-center gap-2 text-sm text-gray-700">
+            <span>Filter Status</span>
+            <Select value={dispatchFilter} onValueChange={(val) => setDispatchFilter(val as 'all' | 'issued' | 'pending')}>
+              <SelectTrigger className="h-9 w-[190px] border-gray-200 rounded-md bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Data</SelectItem>
+                <SelectItem value="pending">Belum Dikeluarkan</SelectItem>
+                <SelectItem value="issued">Sudah Dikeluarkan</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         }
-      />
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">Dikeluarkan: {issuedCount}</span>
+            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Belum Dikeluarkan: {pendingCount}</span>
+
+            <Button
+              onClick={() => setIsOpenProcessModal(true)}
+              disabled={selected.length === 0}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-xs gap-1.5 font-medium rounded-md ml-2 shadow-sm"
+            >
+              <Settings size={14} className="animate-spin-hover" /> Proses Data ({selected.length})
+            </Button>
+          </div>
+        }
+      >
+        <BaseTable
+          data={paginatedRows}
+          columns={columns}
+          loading={isLoading}
+          showCheckbox={activityState !== 'done'}
+          selectedIds={stringSelectedIds}
+          onSelectedIdsChange={handleSelectedIdsChange}
+          getRowId={(item) => String(item.id)}
+          isCheckboxDisabled={(item) =>
+            isWarehouseUnitDetailCheckboxDisabled(item, activityState, isRefundActivity)
+          }
+        />
+      </SearchPagination>
 
       <Dialog open={isOpenProcessModal} onOpenChange={setIsOpenProcessModal}>
         <DialogContent className="sm:max-w-4xl md:max-w-5xl w-[90vw] p-6 rounded-md">

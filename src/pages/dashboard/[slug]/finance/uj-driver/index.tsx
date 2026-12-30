@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
-import { Search } from 'lucide-react';
 import type { UJDriverItem } from '@/@types/uj-driver.types';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import UJDriverTable from '@/components/features/finance/uj-driver/UJDriverTable';
 import UJDriverPaymentModal from '@/components/features/finance/uj-driver/UJDriverPaymentModal';
 import { useCompany } from '@/contexts/CompanyContext';
@@ -82,36 +80,20 @@ export default function UJDriverPage() {
           subtitle="Kelola uang jalan driver dan lain-lain"
         />
 
-        <div className="space-y-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center w-full sm:w-auto">
-              <div className="relative w-full sm:w-[320px]">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <Input
-                  placeholder="Search here"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  className="pl-9 bg-white"
-                />
-              </div>
-              <div className="flex items-center gap-2 text-sm text-slate-500 whitespace-nowrap">
-                <span>Show</span>
-                <Select value={String(perPage)} onValueChange={handlePerPageChange}>
-                  <SelectTrigger className="w-[70px] bg-white cursor-pointer">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="25">25</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
-                <span>Page</span>
-              </div>
-            </div>
-            {/* Export button can go here if needed, keeping it minimal to avoid adding new unrequested endpoints */}
-          </div>
-
+        <SearchPagination
+          searchValue={searchInput}
+          onSearchChange={setSearchInput}
+          searchPlaceholder="Search here"
+          page={data?.current_page ?? page}
+          perPage={data?.per_page ?? perPage}
+          total={data?.total ?? (data?.data?.length ?? 0)}
+          lastPage={data?.last_page ?? 1}
+          onPageChange={handlePageChange}
+          onPerPageChange={(value) => {
+            setPerPage(value);
+            setPage(1);
+          }}
+        >
           <UJDriverTable
             data={data?.data ?? []}
             meta={data ?? null}
@@ -125,7 +107,7 @@ export default function UJDriverPage() {
             currentSortBy={orderBy}
             currentSortDirection={orderSort}
           />
-        </div>
+        </SearchPagination>
 
         <UJDriverPaymentModal
           isOpen={isPaymentModalOpen}

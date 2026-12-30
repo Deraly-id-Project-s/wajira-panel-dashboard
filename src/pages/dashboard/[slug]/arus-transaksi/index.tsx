@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { useExportTransactions, useTransactions } from '@/hooks/useTransaction';
 import { useCompany } from '@/contexts/CompanyContext';
 import { TransactionTable } from '@/components/features/transaction/TransactionTable';
@@ -91,107 +90,50 @@ export default function TransactionListPage() {
                 {/* SUMMARY CARDS */}
                 {/* {/* <TransactionSummaryCards totalBcaUsd={summary?.totalBcaUsd || 0} totalBcaIdr={summary?.totalBcaIdr || 0} totalCashIdr={summary?.totalCashIdr || 0} isLoading={isSummaryLoading} /> */}
 
-                {/* FILTERS & ACTIONS */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4 flex-1">
-                        <div className="relative max-w-sm w-full">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder="Search here..."
-                                className="pl-9 bg-white"
-                                value={localSearch}
-                                onChange={(e) => {
-                                    setLocalSearch(e.target.value);
-                                    setPage(1);
-                                }}
-                            />
-                        </div>
-                        <div className="flex items-center gap-2 text-sm whitespace-nowrap">
-                            <span>Show</span>
-                            <Select
-                                value={String(limit)}
-                                onValueChange={(v) => {
-                                    setLimit(Number(v));
-                                    setPage(1);
-                                }}
+                <SearchPagination
+                    searchValue={localSearch}
+                    onSearchChange={(val) => {
+                        setLocalSearch(val);
+                        setPage(1);
+                    }}
+                    searchPlaceholder="Search here..."
+                    page={page}
+                    perPage={limit}
+                    total={data?.total ?? 0}
+                    lastPage={Math.max(1, Math.ceil((data?.total ?? 0) / limit))}
+                    onPageChange={setPage}
+                    onPerPageChange={(v) => {
+                        setLimit(v);
+                        setPage(1);
+                    }}
+                    actions={
+                        <>
+                            <Button
+                                type="button"
+                                onClick={handleExport}
+                                variant="outline"
+                                className="w-full sm:w-auto"
+                                disabled={isListLoading || exportMutation.isPending}
                             >
-                                <SelectTrigger className="h-9 w-[70px] bg-white">
-                                    <SelectValue placeholder="25" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="25">25</SelectItem>
-                                    <SelectItem value="50">50</SelectItem>
-                                    <SelectItem value="100">100</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <span>Page</span>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
-                        <Button
-                            type="button"
-                            onClick={handleExport}
-                            variant="outline"
-                            className="w-full sm:w-auto"
-                            disabled={isListLoading || exportMutation.isPending}
-                        >
-                            <Upload className="mr-2 h-4 w-4" />
-                            {exportMutation.isPending ? 'Exporting...' : 'Export'}
-                        </Button>
-
-                        {canCreate && (
-                            <Button onClick={() => router.push(`${basePath}/create`)} className="btn-primary-orange!">
-                                <Plus className="mr-2 h-4 w-4" />
-                                Tambah Data
+                                <Upload className="mr-2 h-4 w-4" />
+                                {exportMutation.isPending ? 'Exporting...' : 'Export'}
                             </Button>
-                        )}
-                    </div>
-                </div>
 
-                {/* TABLE */}
-                {isListLoading ? (
-                    <LoadingState variant="page" />
-                ) : (
-                    <TransactionTable data={data?.data || []} onEdit={handleEdit} onDelete={handleDelete} canEdit={canEdit} canDelete={canDelete} />
-                )}
-
-                {!isListLoading && data && (
-                    <div className="flex flex-col gap-4 text-sm text-slate-500 lg:flex-row lg:items-center lg:justify-between px-1">
-                        <div>
-                            Showing {(page - 1) * limit + 1}-{Math.min(page * limit, data.total)} of {data.total} data
-                        </div>
-                        {data.total > limit && (
-                            <div className="flex flex-wrap items-center justify-end gap-1 text-slate-800">
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-9 rounded-md px-2 text-sm font-medium hover:bg-transparent disabled:text-slate-300"
-                                    onClick={() => setPage(page - 1)}
-                                    disabled={page === 1}
-                                >
-                                    Previous
+                            {canCreate && (
+                                <Button onClick={() => router.push(`${basePath}/create`)} className="btn-primary-orange!">
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Tambah Data
                                 </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-9 min-w-9 rounded-md border px-3 text-sm font-medium border-slate-200 bg-white text-slate-950 shadow-sm"
-                                >
-                                    {page}
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-9 rounded-md px-2 text-sm font-medium hover:bg-transparent disabled:text-slate-300"
-                                    onClick={() => setPage(page + 1)}
-                                    disabled={page * limit >= data.total}
-                                >
-                                    Next
-                                </Button>
-                            </div>
-                        )}
-                    </div>
-                )}
+                            )}
+                        </>
+                    }
+                >
+                    {isListLoading ? (
+                        <LoadingState variant="page" />
+                    ) : (
+                        <TransactionTable data={data?.data || []} onEdit={handleEdit} onDelete={handleDelete} canEdit={canEdit} canDelete={canDelete} />
+                    )}
+                </SearchPagination>
 
                 {/* DELETE DIALOG */}
                 <DeleteTransactionDialog open={openDelete} onOpenChange={setOpenDelete} transaction={selectedTrx} companyId={safeCompanyId} />

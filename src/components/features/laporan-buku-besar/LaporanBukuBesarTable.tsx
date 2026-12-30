@@ -164,8 +164,6 @@ export function LaporanBukuBesarTable({
       sortBy={sortBy}
       sortDirection={sortOrder}
       onSortChange={onSortChange}
-      meta={meta}
-      onPageChange={onPageChange}
     />
   );
 }

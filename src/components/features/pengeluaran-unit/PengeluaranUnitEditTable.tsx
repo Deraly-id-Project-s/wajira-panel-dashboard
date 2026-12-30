@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Search, Trash, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { Button } from '@/components/ui/button';
 import { DispatchUnitTableRow } from '@/@types/pengeluaran-unit.types';
 import DeletePengeluaranUnitDialog from './DeletePengeluaranUnitDialog';
@@ -120,31 +119,20 @@ export default function PengeluaranUnitEditTable({ data, onDelete, onCancel }: P
     };
 
     return (
-        <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-4 w-full sm:w-auto">
-                    <div className="relative w-full sm:w-[300px]">
-                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                        <Input placeholder="Search here" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="pl-9 bg-white" />
-                    </div>
-
-                    <div className="flex items-center gap-2 text-sm text-slate-500 whitespace-nowrap">
-                        <span>Show</span>
-                        <Select value={itemsPerPage} onValueChange={(val) => setItemsPerPage(val)}>
-                            <SelectTrigger className="w-[70px] bg-white">
-                                <SelectValue placeholder="25" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="25">25</SelectItem>
-                                <SelectItem value="50">50</SelectItem>
-                                <SelectItem value="100">100</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <span>Page</span>
-                    </div>
-                </div>
-            </div>
-
+        <SearchPagination
+            searchValue={searchInput}
+            onSearchChange={setSearchInput}
+            searchPlaceholder="Search here"
+            page={currentPage}
+            perPage={Number(itemsPerPage)}
+            total={totalItems}
+            lastPage={Math.max(1, totalPages)}
+            onPageChange={setCurrentPage}
+            onPerPageChange={(val) => {
+                setItemsPerPage(String(val));
+                setCurrentPage(1);
+            }}
+        >
             <div className="flex items-center justify-between min-h-[40px]">
                 <div className="flex items-center gap-2 text-[15px] text-gray-500">
                     <Check size={20} className="text-[#1FBE78]" strokeWidth={2.5} />
@@ -219,37 +207,11 @@ export default function PengeluaranUnitEditTable({ data, onDelete, onCancel }: P
                 </Table>
             </div>
 
-            <div className="flex justify-between items-center text-sm text-gray-500 mt-4">
-                <div>
-                    Showing {totalItems === 0 ? 0 : startIndex + 1}-{endIndex} of {totalItems} data
-                </div>
-                <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="sm" className="text-gray-600 hover:bg-transparent hover:text-gray-900 px-3" disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>
-                        Previous
-                    </Button>
-                    {getPageNumbers().map((page, idx) => (
-                        <Button
-                            key={idx}
-                            variant={page === currentPage ? 'outline' : 'ghost'}
-                            size="sm"
-                            className={`w-8 h-8 p-0 border-gray-200 ${page === currentPage ? 'text-gray-900 hover:bg-gray-50' : 'text-gray-600 hover:bg-transparent hover:text-gray-900 border-transparent'}`}
-                            onClick={() => typeof page === 'number' && setCurrentPage(page)}
-                            disabled={typeof page !== 'number'}
-                        >
-                            {page}
-                        </Button>
-                    ))}
-                    <Button variant="ghost" size="sm" className="text-gray-600 hover:bg-transparent hover:text-gray-900 px-3" disabled={currentPage === totalPages || totalItems === 0} onClick={() => setCurrentPage((p) => p + 1)}>
-                        Next
-                    </Button>
-                </div>
-            </div>
-
             <DeletePengeluaranUnitDialog
                 open={confirmDeleteIds.length > 0}
                 onOpenChange={(open) => !open && setConfirmDeleteIds([])}
                 onConfirm={handleDeleteSelected}
             />
-        </div>
+        </SearchPagination>
     );
 }

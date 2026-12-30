@@ -175,13 +175,6 @@ export default function WithholdingTaxTable({
         sortBy={currentSortBy}
         sortDirection={currentSortDirection || 'asc'}
         onSortChange={(key) => onSortChange(key)}
-        meta={meta ? {
-          currentPage: meta.currentPage || 1,
-          perPage: meta.perPage || 10,
-          lastPage: meta.lastPage || 1,
-          total: meta.total || data.length,
-        } : undefined}
-        onPageChange={onPageChange}
       />
     </div>
   );

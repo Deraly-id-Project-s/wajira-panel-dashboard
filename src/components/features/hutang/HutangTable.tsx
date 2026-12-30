@@ -2,11 +2,10 @@ import { Hutang } from '@/@types/hutang.types';
 import { MoreVertical, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Input } from '@/components/ui/input';
 import { useRouter } from 'next/router';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { useTableSort } from '@/hooks/useTableSort';
 import { SortableHeader } from '@/components/ui/sortable-header';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -17,7 +16,7 @@ interface Props {
 
 export default function HutangTable({ data }: Props) {
   const [search, setSearch] = useState('');
-  const [itemsPerPage, setItemsPerPage] = useState('25');
+  const [itemsPerPage, setItemsPerPage] = useState(25);
   const [currentPage, setCurrentPage] = useState(1);
   const router = useRouter();
   const { slug } = router.query;
@@ -31,73 +30,28 @@ export default function HutangTable({ data }: Props) {
 
   // PAGINATION
   const totalItems = sortedData.length;
-  const totalPages = Math.ceil(totalItems / Number(itemsPerPage));
-  const startIndex = (currentPage - 1) * Number(itemsPerPage);
-  const endIndex = Math.min(startIndex + Number(itemsPerPage), totalItems);
-  const paginatedData = sortedData.slice(startIndex, startIndex + Number(itemsPerPage));
-
-  const handlePageChange = (page: number) => {
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-    }
-  };
-
-  // Helper to generate page numbers
-  const getPageNumbers = () => {
-    const pages = [];
-    if (totalPages <= 5) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      if (currentPage <= 3) {
-        pages.push(1, 2, 3, 4, '...', totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-      } else {
-        pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
-      }
-    }
-    return pages;
-  };
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedData = sortedData.slice(startIndex, startIndex + itemsPerPage);
 
   return (
-    <div className="space-y-4">
-      {/* FILTER */}
-      <div className="flex justify-start items-center gap-4">
-        <div className="relative w-[250px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <Input
-            placeholder="Search here"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1); // Reset to first page on search
-            }}
-            className="pl-9 h-10"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 text-sm">
-          <span>Show</span>
-          <Select
-            value={itemsPerPage}
-            onValueChange={(val) => {
-              setItemsPerPage(val);
-              setCurrentPage(1);
-            }}
-          >
-            <SelectTrigger className="h-9 w-[70px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="25">25</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
-            </SelectContent>
-          </Select>
-          <span>Page</span>
-        </div>
-      </div>
-
+    <SearchPagination
+      searchValue={search}
+      onSearchChange={(val) => {
+        setSearch(val);
+        setCurrentPage(1);
+      }}
+      searchPlaceholder="Search here"
+      page={currentPage}
+      perPage={itemsPerPage}
+      total={totalItems}
+      lastPage={totalPages}
+      onPageChange={setCurrentPage}
+      onPerPageChange={(val) => {
+        setItemsPerPage(val);
+        setCurrentPage(1);
+      }}
+    >
       <div className="bg-white rounded-md border border-gray-200 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-gray-50/50 uppercase text-sm font-semibold text-gray-900 leading-normal">
@@ -167,35 +121,6 @@ export default function HutangTable({ data }: Props) {
           </tbody>
         </table>
       </div>
-
-      {/* PAGINATION */}
-      <div className="flex justify-between items-center text-sm text-gray-500">
-        <div>
-          Showing {paginatedData.length > 0 ? startIndex + 1 : 0}-{endIndex} of {totalItems} data
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" disabled={currentPage === 1} onClick={() => handlePageChange(currentPage - 1)}>
-            Previous
-          </Button>
-
-          {getPageNumbers().map((page, index) => (
-            <Button
-              key={index}
-              variant={page === currentPage ? 'outline' : 'ghost'}
-              size="sm"
-              className={page === currentPage ? 'bg-gray-100' : ''}
-              onClick={() => typeof page === 'number' && handlePageChange(page)}
-              disabled={typeof page !== 'number'}
-            >
-              {page}
-            </Button>
-          ))}
-
-          <Button variant="outline" disabled={currentPage === totalPages || totalPages === 0} onClick={() => handlePageChange(currentPage + 1)}>
-            Next
-          </Button>
-        </div>
-      </div>
-    </div>
+    </SearchPagination>
   );
 }

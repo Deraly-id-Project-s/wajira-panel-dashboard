@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CopyBox } from '@/components/ui/copy-box';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { useAssignUnitItemSales, useUnassignedStockUnits } from '@/hooks/useUnitTransactionItemSales';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -344,33 +345,32 @@ export function AssignStockModal({
             </div>
           )}
 
-          <BaseTable
-            data={rows}
-            columns={columns}
-            loading={isLoading}
-            searchPlaceholder="Cari warna, no mesin, atau no rangka..."
-            search={search}
+          <SearchPagination
+            searchValue={search}
             onSearchChange={setSearch}
-            showLimitChange
+            searchPlaceholder="Cari warna, no mesin, atau no rangka..."
+            page={currentPage}
             perPage={perPage}
+            total={total}
+            lastPage={lastPage}
+            onPageChange={setCurrentPage}
             onPerPageChange={(val) => {
               setPerPage(val);
               setCurrentPage(1);
             }}
-            rowClassName={(item) => (item.is_reserved ? 'bg-slate-50/70 opacity-70' : '')}
-            showCheckbox
-            selectedIds={stringSelectedIds}
-            onSelectedIdsChange={handleSelectedIdsChange}
-            getRowId={(item) => String(item.id)}
-            isCheckboxDisabled={isCheckboxDisabled}
-            meta={{
-              currentPage,
-              perPage,
-              lastPage,
-              total,
-            }}
-            onPageChange={setCurrentPage}
-          />
+          >
+            <BaseTable
+              data={rows}
+              columns={columns}
+              loading={isLoading}
+              rowClassName={(item) => (item.is_reserved ? 'bg-slate-50/70 opacity-70' : '')}
+              showCheckbox
+              selectedIds={stringSelectedIds}
+              onSelectedIdsChange={handleSelectedIdsChange}
+              getRowId={(item) => String(item.id)}
+              isCheckboxDisabled={isCheckboxDisabled}
+            />
+          </SearchPagination>
         </div>
 
         <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-between sm:justify-between">

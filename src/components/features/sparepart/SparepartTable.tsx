@@ -6,6 +6,7 @@ import { MoreVertical, Plus, Upload } from 'lucide-react';
 import { CopyBox } from '@/components/ui/copy-box';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { ReferenceLink } from '@/components/ui/reference-link';
 
 interface Props {
@@ -141,31 +142,22 @@ export function SparepartTable({ data, onEdit, onDelete, onAdd, onImport, canEdi
   );
 
   return (
-    <BaseTable
-      data={currentData}
-      columns={columns}
-      search={search}
+    <SearchPagination
+      searchValue={search}
       onSearchChange={(val) => {
         setSearch(val);
         setCurrentPage(1);
       }}
-      showLimitChange
+      page={currentPage}
       perPage={itemsPerPage}
+      total={filteredData.length}
+      lastPage={totalPages}
+      onPageChange={setCurrentPage}
       onPerPageChange={(val) => {
         setItemsPerPage(val);
         setCurrentPage(1);
       }}
-      meta={{
-        currentPage: currentPage,
-        perPage: itemsPerPage,
-        lastPage: totalPages,
-        total: filteredData.length,
-      }}
-      onPageChange={setCurrentPage}
-      sortBy={sortState.key}
-      sortDirection={sortState.direction}
-      onSortChange={(key, direction) => setSortState({ key, direction })}
-      headerActions={
+      actions={
         <div className="flex flex-wrap items-center gap-2">
           {onImport && (
             <Button onClick={onImport} variant="outline" className="w-full sm:w-auto">
@@ -181,6 +173,14 @@ export function SparepartTable({ data, onEdit, onDelete, onAdd, onImport, canEdi
           )}
         </div>
       }
-    />
+    >
+      <BaseTable
+        data={currentData}
+        columns={columns}
+        sortBy={sortState.key}
+        sortDirection={sortState.direction}
+        onSortChange={(key, direction) => setSortState({ key, direction })}
+      />
+    </SearchPagination>
   );
 }

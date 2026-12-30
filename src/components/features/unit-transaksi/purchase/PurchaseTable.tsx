@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { UnitTransaction } from '@/@types/unit-transaction.types';
 import { Eye, MoreVertical, Pencil, Plus, Search, Trash2, RotateCcw, AlertTriangle, Printer } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -443,78 +444,60 @@ export default function PurchaseTable({
     [slug, canEdit, canDelete, onDelete, getBillingLabel, isRefunded, router]
   );
 
-  const headerActions = (
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-        {/* Search */}
-        <div className="relative w-full sm:w-[240px]">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-          <Input
-            type="text"
-            placeholder="Search No Transaksi, supplier, nominal..."
-            className="pl-8 bg-white h-9 border-slate-300"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-          />
-        </div>
-
-        <Button
-          type="button"
-          tooltip="gunakan fitur ini untuk mencari data detail tipe unit berdasarkan No. Rangka, No. Mesin, Warna"
-          variant="outline"
-          onClick={() => setIsVehicleSearchOpen(true)}
-        >
-          Cari Data Kendaraan
-        </Button>
-
-        <div className="flex items-center gap-2 whitespace-nowrap">
-          <span className="text-sm font-medium text-slate-700">Show</span>
-          <Select value={itemsPerPage.toString()} onValueChange={handleItemsPerPageChange}>
-            <SelectTrigger className="w-[70px] bg-white h-9 border-slate-300">
-              <SelectValue placeholder="25" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="25">25</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
-            </SelectContent>
-          </Select>
-          <span className="text-sm font-medium text-slate-700">Page</span>
-        </div>
-      </div>
-
-      {/* RIGHT CONTROLS */}
-      {onAdd && canCreate && (
-        <Button onClick={onAdd} className="btn-primary!">
-          <Plus className="mr-2 h-4 w-4" />
-          Tambah Data
-        </Button>
-      )}
-    </div >
-  );
-
   const showInternalControls = Boolean(onSearchChange);
+
+  const tableElement = (
+    <BaseTable
+      tableId="purchase-table"
+      data={pagedData}
+      columns={columns}
+      loading={loading}
+      selectedIds={selectedIds}
+      onSelectedIdsChange={setSelectedIds}
+      addDateRangePicker={showInternalControls && Boolean(onDateRangeChange)}
+      startDate={startDate}
+      endDate={endDate}
+      onDateRangeChange={onDateRangeChange}
+    />
+  );
 
   return (
     <div className="space-y-4">
-      <BaseTable
-        tableId="purchase-table"
-        data={pagedData}
-        columns={columns}
-        loading={loading}
-        selectedIds={selectedIds}
-        onSelectedIdsChange={setSelectedIds}
-        showLimitChange={false}
-        perPage={itemsPerPage}
-        onPerPageChange={onPerPageChange}
-        meta={meta}
-        onPageChange={onPageChange}
-        headerActions={showInternalControls ? headerActions : undefined}
-        addDateRangePicker={showInternalControls && Boolean(onDateRangeChange)}
-        startDate={startDate}
-        endDate={endDate}
-        onDateRangeChange={onDateRangeChange}
-      />
+      {showInternalControls ? (
+        <SearchPagination
+          searchValue={localSearch}
+          onSearchChange={setLocalSearch}
+          searchPlaceholder="Search No Transaksi, supplier, nominal..."
+          page={currentPage}
+          perPage={itemsPerPage}
+          total={totalEntries}
+          lastPage={totalPages}
+          onPageChange={(val) => onPageChange?.(val)}
+          onPerPageChange={(val) => onPerPageChange?.(val)}
+          actions={
+            <>
+              <Button
+                type="button"
+                tooltip="gunakan fitur ini untuk mencari data detail tipe unit berdasarkan No. Rangka, No. Mesin, Warna"
+                variant="outline"
+                onClick={() => setIsVehicleSearchOpen(true)}
+              >
+                Cari Data Kendaraan
+              </Button>
+              {onAdd && canCreate && (
+                <Button onClick={onAdd} className="btn-primary!">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Tambah Data
+                </Button>
+              )}
+            </>
+          }
+        >
+          {tableElement}
+        </SearchPagination>
+      ) : (
+        tableElement
+      )}
 
       {/* Vehicle Search Modal */}
       <SearchVehicleModal open={isVehicleSearchOpen} onOpenChange={setIsVehicleSearchOpen} type="purchase" />

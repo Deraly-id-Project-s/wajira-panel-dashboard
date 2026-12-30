@@ -425,21 +425,23 @@ export default function TypeUnitDetailPage() {
             </div>
           </div>
 
-          <BaseTable
-            data={stockItems}
-            columns={columns}
-            loading={isLoading}
-            showLimitChange
+          <SearchPagination
+            page={page}
             perPage={perPage}
-            onPerPageChange={(val) => { setPerPage(val); }}
-            meta={{
-              currentPage: page,
-              perPage: perPage,
-              lastPage: lastPage,
-              total: totalItems,
-            }}
+            total={totalItems}
+            lastPage={lastPage}
             onPageChange={setPage}
-          />
+            onPerPageChange={(val) => {
+              setPerPage(val);
+              setPage(1);
+            }}
+          >
+            <BaseTable
+              data={stockItems}
+              columns={columns}
+              loading={isLoading}
+            />
+          </SearchPagination>
         </CollapsibleBox>
 
         {/* PRICE VERSIONING TABLE COMPONENT */}

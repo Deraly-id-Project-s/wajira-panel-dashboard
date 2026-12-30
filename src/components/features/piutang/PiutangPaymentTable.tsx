@@ -1,13 +1,8 @@
+import { useState } from "react"
 import { PiutangPayment } from "@/@types/piutang.types"
 import { useTableSort } from "@/hooks/useTableSort"
 import { SortableHeader } from "@/components/ui/sortable-header"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue
-} from "@/components/ui/select"
+import { SearchPagination } from "@/components/ui/search-pagination"
 import { formatCurrency } from "@/lib/utils/currency"
 
 interface Props {
@@ -15,9 +10,16 @@ interface Props {
 }
 
 export default function PiutangPaymentTable({ data }: Props) {
+    const [page, setPage] = useState(1)
+    const [perPage, setPerPage] = useState(25)
+
     const { sortedData, sortKey, sortOrder, handleSort } = useTableSort({
         data,
     })
+
+    const totalCount = sortedData.length
+    const lastPage = Math.max(1, Math.ceil(totalCount / perPage))
+    const paginatedData = sortedData.slice((page - 1) * perPage, page * perPage)
 
     const total = sortedData.reduce(
         (acc, curr) => acc + curr.jumlahBayar,
@@ -25,22 +27,17 @@ export default function PiutangPaymentTable({ data }: Props) {
     )
 
     return (
-        <div className="space-y-4">
-            <div className="flex items-center gap-2 text-sm">
-                <span>Show</span>
-                <Select defaultValue="25">
-                    <SelectTrigger className="h-9 w-[70px]">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="25">25</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
-                    </SelectContent>
-                </Select>
-                <span>Page</span>
-            </div>
-
+        <SearchPagination
+            page={page}
+            perPage={perPage}
+            total={totalCount}
+            lastPage={lastPage}
+            onPageChange={setPage}
+            onPerPageChange={(val) => {
+                setPerPage(val)
+                setPage(1)
+            }}
+        >
             <div className="bg-[#f8fafc] rounded-md border border-gray-200 overflow-hidden">
                 <table className="w-full text-sm">
                     <thead className="bg-[#f1f5f9] text-xs uppercase font-semibold text-gray-600">
@@ -61,9 +58,9 @@ export default function PiutangPaymentTable({ data }: Props) {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 bg-white">
-                        {sortedData.map((item, index) => (
+                        {paginatedData.map((item, index) => (
                             <tr key={item.id} className="hover:bg-gray-50 transition-colors">
-                                <td className="px-6 py-4">{index + 1}</td>
+                                <td className="px-6 py-4">{(page - 1) * perPage + index + 1}</td>
                                 <td className="px-6 py-4 font-medium text-gray-900">{item.kodeBayar}</td>
                                 <td className="px-6 py-4 text-gray-600">{item.tanggal}</td>
                                 <td className="px-6 py-4 text-gray-600">{item.kasMasuk}</td>
@@ -86,13 +83,6 @@ export default function PiutangPaymentTable({ data }: Props) {
                     </tfoot>
                 </table>
             </div>
-
-            <div className="flex justify-between items-center text-sm text-gray-500 pt-2">
-                <div>Showing 1-{data.length} of 100 data</div>
-                <div className="flex gap-2">
-                    {/* Pagination Controls placeholder */}
-                </div>
-            </div>
-        </div>
+        </SearchPagination>
     )
 }

@@ -339,13 +339,6 @@ export default function PPNPenjualanTable({
         selectedIds={selectedIds}
         onSelectedIdsChange={handleSelectedIdsChange}
         getRowId={(item) => String(item.id)}
-        meta={{
-          currentPage: meta.currentPage,
-          perPage: meta.perPage,
-          lastPage: isTotalExact ? meta.lastPage : (hasNextPage ? meta.currentPage + 1 : meta.currentPage),
-          total: isTotalExact ? meta.total : (hasNextPage ? (meta.currentPage * meta.perPage) + 1 : meta.currentPage * meta.perPage),
-        }}
-        onPageChange={onPageChange}
         getRowMark={getPPNRowMark}
         headerActions={
           <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">

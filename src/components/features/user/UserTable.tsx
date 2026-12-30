@@ -12,6 +12,7 @@ import { getUserPassword } from '@/services/user.service';
 import { toast } from 'sonner';
 import { CopyBox } from '@/components/ui/copy-box';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { FormatDate } from '@/components/ui/format-date';
 import { LoadingState } from '@/components/ui/loading-state';
 import { ParsedImage } from '@/components/ui/parsed-image';
@@ -317,26 +318,25 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
   );
 
   return (
-    <BaseTable
-      data={currentData}
-      columns={columns}
-      search={search}
-      loading={isLoading}
+    <SearchPagination
+      searchValue={search}
       onSearchChange={handleSearchChange}
-      showLimitChange={true}
+      page={currentPage}
       perPage={itemsPerPage}
-      onPerPageChange={handleItemsPerPageChange}
-      sortBy={sortKey || undefined}
-      sortDirection={sortOrder || undefined}
-      onSortChange={(key) => handleSort(key as any)}
-      headerActions={headerActions}
-      meta={{
-        currentPage,
-        perPage: itemsPerPage,
-        lastPage: totalPages,
-        total: filteredData.length,
-      }}
+      total={filteredData.length}
+      lastPage={totalPages}
       onPageChange={setCurrentPage}
-    />
+      onPerPageChange={handleItemsPerPageChange}
+      actions={headerActions}
+    >
+      <BaseTable
+        data={currentData}
+        columns={columns}
+        loading={isLoading}
+        sortBy={sortKey || undefined}
+        sortDirection={sortOrder || undefined}
+        onSortChange={(key) => handleSort(key as any)}
+      />
+    </SearchPagination>
   );
 }

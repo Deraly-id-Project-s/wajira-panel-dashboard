@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { ApiResponseError } from '@/lib/api/response';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { CopyBox } from '@/components/ui/copy-box';
 
 export default function RolesPage() {
@@ -143,30 +144,29 @@ export default function RolesPage() {
           subtitle="Kelola Hak dan Izin Akses."
         />
 
-        <BaseTable
-          data={currentData}
-          columns={columns}
-          loading={isLoading}
-          search={searchTerm}
+        <SearchPagination
+          searchValue={searchTerm}
           onSearchChange={(val) => {
             setSearchTerm(val);
             setCurrentPage(1);
           }}
-          showLimitChange={true}
+          page={currentPage}
           perPage={itemsPerPage}
+          total={totalItems}
+          lastPage={totalPages}
+          onPageChange={setCurrentPage}
           onPerPageChange={(val) => {
             setItemsPerPage(val);
             setCurrentPage(1);
           }}
-          meta={{
-            currentPage,
-            perPage: itemsPerPage,
-            lastPage: totalPages,
-            total: totalItems,
-          }}
-          onPageChange={setCurrentPage}
-          headerActions={headerActions}
-        />
+          actions={headerActions}
+        >
+          <BaseTable
+            data={currentData}
+            columns={columns}
+            loading={isLoading}
+          />
+        </SearchPagination>
       </div>
 
       {/* Delete Confirmation Alert Dialog */}

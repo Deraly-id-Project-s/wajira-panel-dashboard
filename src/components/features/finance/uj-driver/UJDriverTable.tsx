@@ -191,13 +191,6 @@ export default function UJDriverTable({
         sortBy={currentSortBy}
         sortDirection={currentSortDirection || 'asc'}
         onSortChange={(key) => onSortChange(key)}
-        meta={meta ? {
-          currentPage: meta.current_page || 1,
-          perPage: meta.per_page || 10,
-          lastPage: meta.last_page || 1,
-          total: meta.total || data.length,
-        } : undefined}
-        onPageChange={onPageChange}
       />
     </div>
   );

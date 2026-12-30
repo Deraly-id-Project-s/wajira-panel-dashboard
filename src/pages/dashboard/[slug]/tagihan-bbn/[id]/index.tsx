@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useKas } from '@/hooks/useKas';
 import {
@@ -334,29 +335,27 @@ export default function BBNBillDetailPage() {
           </Card>
 
           {/* Tabel Detail Kendaraan */}
-          <BaseTable
-            data={pagedVehicles}
-            columns={vehicleColumns}
-            loading={detailQuery.isLoading}
+          <SearchPagination
+            searchValue={searchInput}
+            onSearchChange={setSearchInput}
             searchPlaceholder="Search here"
-            search={searchInput}
-            onSearchChange={(val) => {
-              setSearchInput(val);
-            }}
-            showLimitChange
+            page={page}
             perPage={perPage}
+            total={filteredVehicles.length}
+            lastPage={Math.max(1, Math.ceil(filteredVehicles.length / perPage))}
+            onPageChange={setPage}
             onPerPageChange={(val) => {
               setPerPage(val);
+              setPage(1);
             }}
-            meta={{
-              currentPage: page,
-              perPage,
-              lastPage: Math.max(1, Math.ceil(filteredVehicles.length / perPage)),
-              total: filteredVehicles.length,
-            }}
-            onPageChange={setPage}
-            headerRowClassName="bg-[#edf2f7]"
-          />
+          >
+            <BaseTable
+              data={pagedVehicles}
+              columns={vehicleColumns}
+              loading={detailQuery.isLoading}
+              headerRowClassName="bg-[#edf2f7]"
+            />
+          </SearchPagination>
 
           {/* Tabel History Pembayaran */}
           <div className="space-y-4">

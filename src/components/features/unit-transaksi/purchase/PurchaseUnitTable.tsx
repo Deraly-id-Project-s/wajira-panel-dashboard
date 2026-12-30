@@ -15,6 +15,7 @@ import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { FilteredCurrency } from '@/components/ui/filtered-currency';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { getUsdCostsFromItem } from '@/utils/payment-helpers';
 import { resolveResourceUuid } from '@/lib/utils';
@@ -393,35 +394,17 @@ export default function PurchaseUnitTable({
   );
 
   const tableContent = (
-    <BaseTable
-      data={pagedData}
-      columns={visibleColumns}
-      loading={!initialItems && (isLoading || isError)}
-      showCheckbox={!readOnly}
-      selectedIds={selectedIds}
-      onSelectedIdsChange={setSelectedIds}
-      showLimitChange
+    <SearchPagination
+      page={currentPage}
       perPage={perPage}
+      total={items.length}
+      lastPage={totalPages}
+      onPageChange={setCurrentPage}
       onPerPageChange={(val) => {
         setPerPage(val);
         setCurrentPage(1);
       }}
-      meta={{
-        currentPage,
-        perPage,
-        lastPage: totalPages,
-        total: items.length,
-      }}
-      onPageChange={setCurrentPage}
-      footer={
-        <UnitTransactionSummaryFooter
-          items={items}
-          showCheckbox={!readOnly}
-          hasActions={!readOnly}
-          isUsd={isUsd}
-        />
-      }
-      headerActions={
+      actions={
         readOnly ? undefined : (
           <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
             <Button
@@ -442,7 +425,24 @@ export default function PurchaseUnitTable({
           </div>
         )
       }
-    />
+    >
+      <BaseTable
+        data={pagedData}
+        columns={visibleColumns}
+        loading={!initialItems && (isLoading || isError)}
+        showCheckbox={!readOnly}
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
+        footer={
+          <UnitTransactionSummaryFooter
+            items={items}
+            showCheckbox={!readOnly}
+            hasActions={!readOnly}
+            isUsd={isUsd}
+          />
+        }
+      />
+    </SearchPagination>
   );
 
   if (hideWrapper) {

@@ -92,7 +92,6 @@ export function TransactionTable({ data, isLoading }: TransactionTableProps) {
         data={filtered}
         columns={columns}
         loading={isLoading}
-        showLimitChange={false}
         containerClassName="border-slate-200"
         headerRowClassName="bg-slate-100"
       />

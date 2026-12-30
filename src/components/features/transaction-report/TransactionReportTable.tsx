@@ -325,11 +325,7 @@ export default function TransactionReportTable({
         data={data as SparepartTransactionReportRow[]}
         columns={sparepartColumns}
         loading={isLoading}
-        meta={pagination}
-        onPageChange={onPageChange}
-        onPerPageChange={onPerPageChange}
         onSortChange={onSortChange}
-        showLimitChange
       />
     );
   }
@@ -340,11 +336,7 @@ export default function TransactionReportTable({
       columns={unitColumns}
       loading={isLoading}
       footer={unitFooter}
-      meta={pagination}
-      onPageChange={onPageChange}
-      onPerPageChange={onPerPageChange}
       onSortChange={onSortChange}
-      showLimitChange
     />
   );
 }

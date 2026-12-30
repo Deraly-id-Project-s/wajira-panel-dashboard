@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Search, SendHorizontal } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { DispatchUnitTableRow } from '@/@types/pengeluaran-unit.types';
@@ -116,45 +116,32 @@ export default function PengeluaranUnitCreateTable({
   const endIndex = meta.total === 0 || filteredData.length === 0 ? 0 : Math.min(startIndex + filteredData.length - 1, meta.total);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-4 w-full sm:w-auto">
-          <div className="relative w-full sm:w-[300px]">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <Input placeholder="Search here" value={search} onChange={(event) => onSearchChange(event.target.value)} className="pl-9 bg-white" />
-          </div>
-
-          <div className="flex items-center gap-2 text-sm text-slate-500 whitespace-nowrap">
-            <span>Show</span>
-            <Select value={String(perPage)} onValueChange={(value) => onPerPageChange(Number(value))}>
-              <SelectTrigger className="w-[70px] bg-white">
-                <SelectValue placeholder="25" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="25">25</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
-              </SelectContent>
-            </Select>
-            <span>Page</span>
-          </div>
-
-          <div className="flex items-center gap-2 text-sm text-gray-700">
-            <span>Status</span>
-            <Select value={statusFilter} onValueChange={(value: 'all' | 'pending' | 'issued') => setStatusFilter(value)}>
-              <SelectTrigger className="h-10 w-[190px] border-gray-200 rounded-md">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua</SelectItem>
-                <SelectItem value="pending">Belum Dikeluarkan</SelectItem>
-                <SelectItem value="issued">Sudah Dikeluarkan</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+    <SearchPagination
+      searchValue={search}
+      onSearchChange={onSearchChange}
+      searchPlaceholder="Search here"
+      page={page}
+      perPage={perPage}
+      total={meta.total}
+      lastPage={Math.max(1, totalPages)}
+      onPageChange={onPageChange}
+      onPerPageChange={onPerPageChange}
+      filters={
+        <div className="flex items-center gap-2 text-sm text-gray-700">
+          <span>Status</span>
+          <Select value={statusFilter} onValueChange={(value: 'all' | 'pending' | 'issued') => setStatusFilter(value)}>
+            <SelectTrigger className="h-9 w-[190px] border-gray-200 rounded-md bg-white">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua</SelectItem>
+              <SelectItem value="pending">Belum Dikeluarkan</SelectItem>
+              <SelectItem value="issued">Sudah Dikeluarkan</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </div>
-
+      }
+    >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="border-gray-200 text-gray-700">Total tampil: {filteredData.length}</Badge>
         <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Sudah Dikeluarkan: {issuedCount}</Badge>
@@ -267,34 +254,6 @@ export default function PengeluaranUnitCreateTable({
           </TableBody>
         </Table>
       </div>
-
-      <div className="flex justify-between items-center text-sm text-gray-500 mt-4">
-        <div>
-          Showing {startIndex === 0 && endIndex === 0 ? 0 : startIndex}-{endIndex} of {meta.total} data
-        </div>
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" className="text-gray-600 hover:bg-transparent hover:text-gray-900 px-3" disabled={page === 1} onClick={() => onPageChange(page - 1)}>
-            Previous
-          </Button>
-          {getPageNumbers().map((pageNumber, index) => (
-            <Button
-              key={`${String(pageNumber)}-${index}`}
-              variant={pageNumber === page ? 'outline' : 'ghost'}
-              size="sm"
-              className={`w-8 h-8 p-0 border-gray-200 ${pageNumber === page ? 'text-gray-900 hover:bg-gray-50' : 'text-gray-600 hover:bg-transparent hover:text-gray-900 border-transparent'}`}
-              onClick={() => {
-                if (typeof pageNumber === 'number') onPageChange(pageNumber);
-              }}
-              disabled={typeof pageNumber !== 'number'}
-            >
-              {pageNumber}
-            </Button>
-          ))}
-          <Button variant="ghost" size="sm" className="text-gray-600 hover:bg-transparent hover:text-gray-900 px-3" disabled={page >= totalPages || meta.total === 0} onClick={() => onPageChange(page + 1)}>
-            Next
-          </Button>
-        </div>
-      </div>
-    </div>
+    </SearchPagination>
   );
 }

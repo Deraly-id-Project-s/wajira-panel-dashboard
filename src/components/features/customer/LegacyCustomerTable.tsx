@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { MoreHorizontal, Plus, Upload } from 'lucide-react';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { Customer } from '@/@types/customer.types';
@@ -118,30 +119,24 @@ export function LegacyCustomerTable({ customers, onEdit, onDelete, onAdd, onImpo
   );
 
   return (
-    <BaseTable
-      data={currentData}
-      columns={columns}
-      searchPlaceholder="Search here"
-      search={searchTerm}
+    <SearchPagination
+      searchValue={searchTerm}
       onSearchChange={(val) => {
         setSearchTerm(val);
         setCurrentPage(1);
       }}
-      showLimitChange
+      searchPlaceholder="Search here"
+      page={currentPage}
       perPage={itemsPerPage}
+      total={filteredData.length}
+      lastPage={totalPages}
+      onPageChange={setCurrentPage}
       onPerPageChange={(val) => {
         setItemsPerPage(val);
         setCurrentPage(1);
       }}
-      meta={{
-        currentPage,
-        perPage: itemsPerPage,
-        lastPage: totalPages,
-        total: filteredData.length,
-      }}
-      onPageChange={setCurrentPage}
-      headerActions={
-        (onImport || onAdd) && (
+      actions={
+        (onImport || onAdd) ? (
           <div className="flex flex-wrap items-center gap-2">
             {onImport && (
               <Button onClick={onImport} variant="outline" className="w-full sm:w-auto">
@@ -156,8 +151,13 @@ export function LegacyCustomerTable({ customers, onEdit, onDelete, onAdd, onImpo
               </Button>
             )}
           </div>
-        )
+        ) : undefined
       }
-    />
+    >
+      <BaseTable
+        data={currentData}
+        columns={columns}
+      />
+    </SearchPagination>
   );
 }

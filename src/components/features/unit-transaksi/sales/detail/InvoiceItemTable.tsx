@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardHeader } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -154,22 +155,24 @@ export function InvoiceItemTable({ items }: { items: InvoiceItem[] }) {
           </div>
         </CardHeader>
 
-        <BaseTable
-          data={paginatedData}
-          columns={columns}
-          showCheckbox
-          selectedIds={selectedIds}
-          onSelectedIdsChange={setSelectedIds}
-          getRowId={(item) => item.id}
-          defaultSort={{ key: 'unitType', direction: 'asc' }}
-          meta={{
-            currentPage,
-            perPage: itemsPerPage,
-            lastPage: totalPages,
-            total: items.length,
-          }}
+        <SearchPagination
+          page={currentPage}
+          perPage={itemsPerPage}
+          total={items.length}
+          lastPage={totalPages}
           onPageChange={setCurrentPage}
-        />
+          onPerPageChange={() => {}}
+        >
+          <BaseTable
+            data={paginatedData}
+            columns={columns}
+            showCheckbox
+            selectedIds={selectedIds}
+            onSelectedIdsChange={setSelectedIds}
+            getRowId={(item) => item.id}
+            defaultSort={{ key: 'unitType', direction: 'asc' }}
+          />
+        </SearchPagination>
       </Card>
     </div>
   );

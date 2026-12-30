@@ -122,13 +122,6 @@ export function LaporanBuktiPotongTable({
       sortBy={sortKey}
       sortDirection={sortOrder}
       onSortChange={(key) => onSort?.(key)}
-      meta={{
-        currentPage: page,
-        perPage,
-        lastPage: lastPage ?? 1,
-        total: total ?? data.length,
-      }}
-      onPageChange={onPageChange}
     />
   );
 }

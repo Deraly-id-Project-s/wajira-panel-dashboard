@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import type { Permission } from '@/@types/permission.types';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 
 export default function PermissionsPage() {
   const { data: permissions = [], isLoading } = usePermissions();
@@ -123,24 +124,23 @@ export default function PermissionsPage() {
           subtitle="Daftar Izin Akses yang tersedia pada sistem"
         />
 
-        <BaseTable
-          data={currentData}
-          columns={columns}
-          loading={isLoading}
-          search={search}
+        <SearchPagination
+          searchValue={search}
           onSearchChange={handleSearchChange}
-          showLimitChange={true}
+          page={page}
           perPage={perPage}
-          onPerPageChange={handlePerPageChange}
-          onRowClick={handleRowClick}
-          meta={{
-            currentPage: page,
-            perPage: perPage,
-            lastPage: totalPages,
-            total: totalItems,
-          }}
+          total={totalItems}
+          lastPage={totalPages}
           onPageChange={setPage}
-        />
+          onPerPageChange={handlePerPageChange}
+        >
+          <BaseTable
+            data={currentData}
+            columns={columns}
+            loading={isLoading}
+            onRowClick={handleRowClick}
+          />
+        </SearchPagination>
       </div>
 
       {/* DETAIL DIALOG */}

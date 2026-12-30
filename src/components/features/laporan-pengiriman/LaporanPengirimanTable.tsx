@@ -101,13 +101,6 @@ export default function LaporanPengirimanTable({
           data={data}
           columns={columns}
           loading={isLoading}
-          meta={{
-            currentPage: pagination.currentPage,
-            perPage: pagination.perPage,
-            lastPage: pagination.lastPage,
-            total: pagination.total,
-          }}
-          onPageChange={onPageChange}
         />
       </div>
     </div>

@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useKas } from '@/hooks/useKas';
 import { useMaterials } from '@/hooks/useMaterial';
@@ -307,35 +308,35 @@ export default function SalesMaterialDetailPage() {
           </div>
         </Card>
 
-        <BaseTable
-          data={paginatedItems}
-          columns={itemColumns}
-          loading={transactionQuery.isFetching && filteredItems.length === 0}
-          searchPlaceholder="Search here"
-          search={search}
+        <SearchPagination
+          searchValue={search}
           onSearchChange={(value) => {
             setSearch(value);
             setPage(1);
           }}
-          showLimitChange
+          searchPlaceholder="Search here"
+          page={safePage}
           perPage={perPage}
+          total={filteredItems.length}
+          lastPage={totalPages}
+          onPageChange={setPage}
           onPerPageChange={(value) => {
             setPerPage(value);
+            setPage(1);
           }}
-          meta={{
-            currentPage: safePage,
-            perPage,
-            lastPage: totalPages,
-            total: filteredItems.length,
-          }}
-          onPageChange={setPage}
-          headerActions={
+          actions={
             <Button onClick={() => { setEditingItem(null); setOpenItemModal(true); }} className="btn-primary-orange!">
               <Plus className="mr-2 h-4 w-4" />
               Tambah Data
             </Button>
           }
-        />
+        >
+          <BaseTable
+            data={paginatedItems}
+            columns={itemColumns}
+            loading={transactionQuery.isFetching && filteredItems.length === 0}
+          />
+        </SearchPagination>
       </div>
 
       <PurchaseMaterialDetailItemModal

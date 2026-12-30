@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { PPNPembelian } from '@/@types/ppn.types';
 import PPNPembelianFormDialog from '@/components/features/ppn-pembelian/PPNPembelianFormDialog';
@@ -8,8 +8,7 @@ import PPNPembelianTable from '@/components/features/ppn-pembelian/PPNPembelianT
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { usePPNPembelian } from '@/hooks/usePPN';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { DatePickerWithRange } from '@/components/ui/date-range-picker';
@@ -95,71 +94,49 @@ export default function DataPPNPembelianPage() {
           subtitle="Kelola dan lacak semua data PPN pembelian unit langsung dari report backend."
         />
 
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 flex-wrap no-print">
-            {/* Search Input */}
-            <div className="relative w-full sm:w-[240px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input
-                placeholder="Search here"
-                className="pl-9 bg-white"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-              />
-            </div>
-
-            {/* Date Range Picker */}
-            <DatePickerWithRange
-              className="w-[240px]"
-              date={dateRange}
-              onChange={(range) => {
-                setDateRange(range);
-                setPage(1);
-              }}
-            />
-
-            {/* Pagination Dropdown */}
-            <div className="flex items-center gap-2 text-sm text-slate-500 whitespace-nowrap">
-              <span>Show</span>
-              <Select
-                value={String(perPage)}
-                onValueChange={(value) => {
-                  setPerPage(Number(value));
-                }}
-              >
-                <SelectTrigger className="w-[70px] bg-white cursor-pointer">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="25">25</SelectItem>
-                  <SelectItem value="50">50</SelectItem>
-                  <SelectItem value="100">100</SelectItem>
-                </SelectContent>
-              </Select>
-              <span>Page</span>
-            </div>
-
-            {/* Reset Button */}
-            {(searchInput || dateRange) && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-9 px-3 rounded-md text-slate-500 hover:text-red-500 hover:bg-red-50 border border-slate-200 gap-1.5 text-xs font-medium"
-                onClick={() => {
-                  setSearchInput('');
-                  setSearch('');
-                  setDateRange(undefined);
+        <SearchPagination
+          searchValue={searchInput}
+          onSearchChange={setSearchInput}
+          searchPlaceholder="Search here"
+          page={meta.currentPage}
+          perPage={meta.perPage}
+          total={data?.isTotalExact ? meta.total : (data?.hasNextPage ? (meta.currentPage * meta.perPage) + 1 : meta.currentPage * meta.perPage)}
+          lastPage={data?.isTotalExact ? meta.lastPage : (data?.hasNextPage ? meta.currentPage + 1 : meta.currentPage)}
+          onPageChange={setPage}
+          onPerPageChange={(value) => {
+            setPerPage(value);
+            setPage(1);
+          }}
+          filters={
+            <div className="flex items-center gap-2 flex-wrap">
+              <DatePickerWithRange
+                className="w-[240px]"
+                date={dateRange}
+                onChange={(range) => {
+                  setDateRange(range);
                   setPage(1);
                 }}
-              >
-                <X className="h-3.5 w-3.5" />
-                Reset Filter
-              </Button>
-            )}
-          </div>
-
-
+              />
+              {(searchInput || dateRange) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 px-3 rounded-md text-slate-500 hover:text-red-500 hover:bg-red-50 border border-slate-200 gap-1.5 text-xs font-medium"
+                  onClick={() => {
+                    setSearchInput('');
+                    setSearch('');
+                    setDateRange(undefined);
+                    setPage(1);
+                  }}
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Reset Filter
+                </Button>
+              )}
+            </div>
+          }
+        >
           <PPNPembelianTable
             data={data?.data ?? []}
             meta={meta}
@@ -188,7 +165,7 @@ export default function DataPPNPembelianPage() {
               setOpenForm(true);
             }}
           />
-        </div>
+        </SearchPagination>
 
         <PPNPembelianFormDialog
           open={openForm}

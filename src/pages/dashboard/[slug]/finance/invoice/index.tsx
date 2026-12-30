@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
-import { Search } from 'lucide-react';
 import type { DoInvoice } from '@/@types/do-invoice.types';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import FinanceInvoiceTable from '@/components/features/finance/invoice/FinanceInvoiceTable';
 import FinanceInvoicePaymentModal from '@/components/features/finance/invoice/FinanceInvoicePaymentModal';
 import { useCompany } from '@/contexts/CompanyContext';
@@ -83,40 +81,26 @@ export default function FinanceInvoicePage() {
           subtitle="Kelola invoice ekspedisi dengan mudah"
         />
 
-        <div className="space-y-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center w-full sm:w-auto">
-              <div className="relative w-full sm:w-[320px]">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <Input
-                  placeholder="Search here"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  className="pl-9 bg-white"
-                />
-              </div>
-              <div className="flex items-center gap-2 text-sm text-slate-500 whitespace-nowrap">
-                <span>Show</span>
-                <Select value={String(perPage)} onValueChange={handlePerPageChange}>
-                  <SelectTrigger className="w-[70px] bg-white cursor-pointer">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="25">25</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
-                <span>Page</span>
-              </div>
-            </div>
-            {/* Export button placeholder matching existing UI patterns */}
+        <SearchPagination
+          searchValue={searchInput}
+          onSearchChange={setSearchInput}
+          searchPlaceholder="Search here"
+          page={data?.meta?.currentPage ?? page}
+          perPage={data?.meta?.perPage ?? perPage}
+          total={data?.meta?.total ?? (data?.data?.length ?? 0)}
+          lastPage={data?.meta?.lastPage ?? 1}
+          onPageChange={handlePageChange}
+          onPerPageChange={(value) => {
+            setPerPage(value);
+            setPage(1);
+          }}
+          actions={
             <Button type="button" variant="outline" className="w-full sm:w-auto">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>
               Export
             </Button>
-          </div>
-
+          }
+        >
           <FinanceInvoiceTable
             data={data?.data ?? []}
             meta={data?.meta ?? null}
@@ -130,7 +114,7 @@ export default function FinanceInvoicePage() {
             currentSortBy={orderBy}
             currentSortDirection={orderSort}
           />
-        </div>
+        </SearchPagination>
 
         <FinanceInvoicePaymentModal
           isOpen={isPaymentModalOpen}

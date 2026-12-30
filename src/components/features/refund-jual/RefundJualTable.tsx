@@ -144,13 +144,6 @@ export default function RefundJualTable({
         sortBy={sortKey}
         sortDirection={sortOrder === 'asc' ? 'asc' : 'desc'}
         onSortChange={onSort ? (key) => onSort(key as keyof RefundJual) : undefined}
-        meta={{
-          currentPage: pagination.currentPage,
-          perPage: pagination.perPage,
-          lastPage: pagination.lastPage,
-          total: pagination.total,
-        }}
-        onPageChange={onPageChange}
       />
 
       {selectedRefundId !== null && (

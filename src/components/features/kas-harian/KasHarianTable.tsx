@@ -543,13 +543,6 @@ export default function KasHarianTable({
             </div>
           ) : undefined
         }
-        meta={{
-          currentPage: page,
-          perPage: meta.perPage,
-          lastPage: meta.lastPage,
-          total: meta.total,
-        }}
-        onPageChange={onPageChange}
         sortBy={sortBy}
         sortDirection={sortDirection}
         onSortChange={(key, direction) => {

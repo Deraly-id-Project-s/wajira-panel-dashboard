@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { FinanceAsset } from '@/@types/finance-asset.types';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { CopyBox } from '@/components/ui/copy-box';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
@@ -217,6 +218,28 @@ export function FinanceAssetTable({
         [onExport, isExporting]
     );
 
+    if (hasPagination && onPageChange && onPerPageChange) {
+        return (
+            <SearchPagination
+                searchValue={search ?? ''}
+                onSearchChange={onSearchChange}
+                page={page}
+                perPage={perPage}
+                total={totalData}
+                lastPage={totalPages}
+                onPageChange={onPageChange}
+                onPerPageChange={onPerPageChange}
+                actions={onExport ? headerActions : undefined}
+            >
+                <BaseTable
+                    data={assets}
+                    columns={columns}
+                    loading={isLoading}
+                />
+            </SearchPagination>
+        );
+    }
+
     return (
         <BaseTable
             data={assets}
@@ -224,17 +247,7 @@ export function FinanceAssetTable({
             loading={isLoading}
             search={search}
             onSearchChange={onSearchChange}
-            showLimitChange={Boolean(onPerPageChange)}
-            perPage={perPage}
-            onPerPageChange={onPerPageChange}
             headerActions={onExport ? headerActions : undefined}
-            meta={hasPagination ? {
-                currentPage: page,
-                perPage,
-                lastPage: totalPages,
-                total: totalData,
-            } : undefined}
-            onPageChange={onPageChange}
         />
     );
 }

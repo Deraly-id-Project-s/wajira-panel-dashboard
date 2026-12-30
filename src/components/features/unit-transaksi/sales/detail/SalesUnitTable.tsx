@@ -14,6 +14,7 @@ import { useTypeUnits } from '@/hooks/useTypeUnit';
 import { toast } from 'sonner';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { CollapsibleBox } from '@/components/ui/collapsible-box';
 import { UnitTransactionSummaryFooter } from '@/components/features/unit-transaksi/UnitTransactionSummaryFooter';
 import { resolveResourceUuid } from '@/lib/utils';
@@ -367,35 +368,17 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
     <div className="space-y-4">
       <CollapsibleBox title="Detail Penjualan Unit" description="Rincian lengkap unit yang dijual">
         <div className="p-6">
-          <BaseTable
-            data={pagedData}
-            columns={columns}
-            loading={isLoading || isError}
-            showCheckbox={!isPaid}
-            selectedIds={selectedIds}
-            onSelectedIdsChange={setSelectedIds}
-            showLimitChange
+          <SearchPagination
+            page={currentPage}
             perPage={perPage}
+            total={items.length}
+            lastPage={totalPages}
+            onPageChange={setCurrentPage}
             onPerPageChange={(val) => {
               setPerPage(val);
               setCurrentPage(1);
             }}
-            meta={{
-              currentPage,
-              perPage,
-              lastPage: totalPages,
-              total: items.length,
-            }}
-            onPageChange={setCurrentPage}
-            footer={
-              <UnitTransactionSummaryFooter
-                items={items}
-                showCheckbox={!isPaid}
-                hasActions
-                isUsd={isUsd}
-              />
-            }
-            headerActions={
+            actions={
               <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
                 {canDelete && (
                   <Button
@@ -418,7 +401,24 @@ export function SalesUnitTable({ lineItems, salesId, onAddUnit, canCreate, canEd
                 )}
               </div>
             }
-          />
+          >
+            <BaseTable
+              data={pagedData}
+              columns={columns}
+              loading={isLoading || isError}
+              showCheckbox={!isPaid}
+              selectedIds={selectedIds}
+              onSelectedIdsChange={setSelectedIds}
+              footer={
+                <UnitTransactionSummaryFooter
+                  items={items}
+                  showCheckbox={!isPaid}
+                  hasActions
+                  isUsd={isUsd}
+                />
+              }
+            />
+          </SearchPagination>
         </div>
       </CollapsibleBox>
 

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CopyBox } from '@/components/ui/copy-box';
@@ -247,32 +248,23 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
           onBack={() => void router.push(`/dashboard/${slug}/transaksi/${listBasePath}`)}
         />
 
-        <BaseTable
-          data={refundQuery.data?.data ?? []}
-          columns={columns}
-          loading={refundQuery.isLoading || (Boolean(unitTransactionId) && isLoadingParent)}
-          searchPlaceholder="Cari kode refund..."
+        <SearchPagination
+          searchValue={search}
           onSearchChange={(val) => {
             setSearch(val);
             setPage(1);
           }}
-          showLimitChange
-          perPage={perPage}
+          searchPlaceholder="Cari kode refund..."
+          page={refundQuery.data?.meta?.currentPage ?? page}
+          perPage={refundQuery.data?.meta?.perPage ?? perPage}
+          total={refundQuery.data?.meta?.total ?? (refundQuery.data?.data?.length ?? 0)}
+          lastPage={refundQuery.data?.meta?.lastPage ?? 1}
+          onPageChange={setPage}
           onPerPageChange={(limit) => {
             setPerPage(limit);
             setPage(1);
           }}
-          meta={
-            refundQuery.data?.meta
-              ? {
-                  currentPage: refundQuery.data.meta.currentPage,
-                  perPage: refundQuery.data.meta.perPage,
-                  lastPage: refundQuery.data.meta.lastPage,
-                  total: refundQuery.data.meta.total,
-                }
-              : undefined
-          }
-          headerActions={
+          actions={
             canCreate ? (
               <Button
                 onClick={() =>
@@ -287,8 +279,13 @@ export function UnitTransactionRefundListView({ transactionType }: UnitTransacti
               </Button>
             ) : undefined
           }
-          onPageChange={setPage}
-        />
+        >
+          <BaseTable
+            data={refundQuery.data?.data ?? []}
+            columns={columns}
+            loading={refundQuery.isLoading || (Boolean(unitTransactionId) && isLoadingParent)}
+          />
+        </SearchPagination>
       </div>
 
       <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>

@@ -4,7 +4,6 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell, TableFoo
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
@@ -78,11 +77,6 @@ export interface BaseTableProps<T> {
   rowClassName?: string | ((item: T, index: number) => string); // Custom styling per row
   cellClassName?: string | ((item: T, column: ColumnDef<T>, index: number) => string); // Custom styling per cell
 
-  // Show / Limit page props
-  showLimitChange?: boolean;
-  perPage?: number;
-  onPerPageChange?: (value: number) => void;
-
   // Column Visibility props
   showColumnVisibility?: boolean;
   hiddenColumns?: Set<string | number> | (string | number)[];
@@ -97,15 +91,6 @@ export interface BaseTableProps<T> {
   sortDirection?: 'asc' | 'desc';
   onSortChange?: (key: string, direction: 'asc' | 'desc') => void;
   defaultSort?: { key: string; direction: 'asc' | 'desc' };
-
-  // Pagination props
-  meta?: {
-    currentPage: number;
-    perPage: number;
-    lastPage: number;
-    total: number;
-  };
-  onPageChange?: (page: number) => void;
 
   // Custom styling
   headerRowClassName?: string; // e.g. bg-[#f8f9fa] or bg-[#E9EEF5]
@@ -149,9 +134,6 @@ export default function BaseTable<T>({
   search,
   onSearchChange,
   headerActions,
-  showLimitChange = false,
-  perPage = 25,
-  onPerPageChange,
   showColumnVisibility = true,
   hiddenColumns,
   onHiddenColumnsChange,
@@ -163,8 +145,6 @@ export default function BaseTable<T>({
   sortDirection,
   onSortChange,
   defaultSort,
-  meta,
-  onPageChange,
   headerGroups,
   customHeader,
   bordered = true,
@@ -647,51 +627,6 @@ export default function BaseTable<T>({
     return selectableRows.length === 0;
   }, [selectableRows.length, selectedIds, isCheckboxDisabled]);
 
-  const currentPage = meta?.currentPage ?? 1;
-  const itemsPerPage = meta?.perPage ?? perPage;
-  const totalPages = meta?.lastPage ?? 1;
-  const totalEntries = meta?.total ?? sortedData.length;
-  const startIndex = totalEntries === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
-  const endIndex = startIndex === 0 ? 0 : startIndex + sortedData.length - 1;
-
-  const handlePageChange = (page: number) => {
-    onPageChange?.(page);
-  };
-
-  const handleItemsPerPageChange = (value: string) => {
-    onPerPageChange?.(Number(value));
-  };
-
-  const renderPageButtons = () => {
-    const buttons = [] as number[];
-    if (totalPages <= 5) {
-      for (let i = 1; i <= totalPages; i++) buttons.push(i);
-    } else if (currentPage <= 3) {
-      buttons.push(1, 2, 3, 4, 5);
-    } else if (currentPage >= totalPages - 2) {
-      for (let i = totalPages - 4; i <= totalPages; i++) buttons.push(i);
-    } else {
-      buttons.push(currentPage - 2, currentPage - 1, currentPage, currentPage + 1, currentPage + 2);
-    }
-
-    return buttons.map((pageNumber) => (
-      <Button
-        key={pageNumber}
-        variant="ghost"
-        size="sm"
-        className={cn(
-          'h-8 min-w-8 rounded-md border px-2 text-xs font-medium shadow-none sm:h-9 sm:min-w-9 sm:px-3 sm:text-sm',
-          pageNumber === currentPage
-            ? 'border-slate-200 bg-white text-slate-950 shadow-sm'
-            : 'border-transparent bg-transparent text-slate-700 hover:border-slate-200 hover:bg-white',
-        )}
-        onClick={() => handlePageChange(pageNumber)}
-      >
-        {pageNumber}
-      </Button>
-    ));
-  };
-
   const renderTableHeadCell = (
     col: ColumnDef<T>,
     idx: number,
@@ -808,7 +743,6 @@ export default function BaseTable<T>({
   const hasControls = Boolean(
     onSearchChange ||
     headerActions ||
-    showLimitChange ||
     addDateRangePicker ||
     showColumnVisibility ||
     showRefresh
@@ -816,7 +750,6 @@ export default function BaseTable<T>({
 
   const showDefaultControls = Boolean(
     onSearchChange ||
-    showLimitChange ||
     addDateRangePicker ||
     showColumnVisibility ||
     showRefresh
@@ -982,23 +915,6 @@ export default function BaseTable<T>({
                   onChange={handleDateRangeChange}
                   className="w-full sm:w-auto min-w-[260px]"
                 />
-              )}
-
-              {showLimitChange && onPerPageChange && (
-                <div className="flex items-center gap-2 whitespace-nowrap">
-                  <span className="text-xs font-medium text-slate-700 sm:text-sm">Show</span>
-                  <Select value={itemsPerPage.toString()} onValueChange={handleItemsPerPageChange}>
-                    <SelectTrigger className="h-9 w-[70px] bg-white text-xs border-slate-300 sm:text-sm">
-                      <SelectValue placeholder="25" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="25">25</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                      <SelectItem value="100">100</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <span className="text-xs font-medium text-slate-700 sm:text-sm">Page</span>
-                </div>
               )}
             </div>
 
@@ -1209,35 +1125,6 @@ export default function BaseTable<T>({
           {footer}
         </Table>
       </div>
-
-      {/* Pagination */}
-      {onPageChange && sortedData.length > 0 && (
-        <div className="flex flex-col gap-4 py-2 text-xs text-slate-500 sm:text-sm lg:flex-row lg:items-center lg:justify-between no-print">
-          <p>Showing {startIndex}-{endIndex} of {totalEntries} data</p>
-          <div className="flex flex-wrap items-center justify-end gap-1 text-slate-800">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 rounded-md px-2 text-xs font-medium hover:bg-transparent disabled:text-slate-300 sm:h-9 sm:text-sm"
-              disabled={currentPage <= 1}
-              onClick={() => handlePageChange(currentPage - 1)}
-            >
-              Previous
-            </Button>
-            {renderPageButtons()}
-
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 rounded-md px-2 text-xs font-medium hover:bg-transparent disabled:text-slate-300 sm:h-9 sm:text-sm"
-              disabled={currentPage >= totalPages}
-              onClick={() => handlePageChange(currentPage + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

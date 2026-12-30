@@ -7,6 +7,7 @@ import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import type { PenerimaanPiutang } from '@/@types/penerimaan-piutang.types';
 import type { LiabilityListMeta } from '@/types/pembayaran-hutang.types';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 
 interface Props {
     data: PenerimaanPiutang[];
@@ -145,23 +146,32 @@ export default function PenerimaanPiutangTable({ data, meta, loading, error, sea
                 </div>
             )}
 
-            <BaseTable
-                data={data}
-                columns={columns}
-                loading={loading}
-                search={search}
-                onSearchChange={onSearchChange}
-                showLimitChange={Boolean(onPerPageChange)}
-                perPage={perPage}
-                onPerPageChange={onPerPageChange}
-                meta={meta ? {
-                    currentPage: currentPage ?? 1,
-                    perPage: perPage ?? 25,
-                    lastPage: meta.lastPage || 1,
-                    total: meta.total || data.length,
-                } : undefined}
-                onPageChange={onPageChange}
-            />
+            {onPageChange && onPerPageChange ? (
+                <SearchPagination
+                    searchValue={search ?? ''}
+                    onSearchChange={onSearchChange}
+                    page={currentPage ?? 1}
+                    perPage={perPage ?? 25}
+                    total={meta?.total ?? data.length}
+                    lastPage={meta?.lastPage ?? 1}
+                    onPageChange={onPageChange}
+                    onPerPageChange={onPerPageChange}
+                >
+                    <BaseTable
+                        data={data}
+                        columns={columns}
+                        loading={loading}
+                    />
+                </SearchPagination>
+            ) : (
+                <BaseTable
+                    data={data}
+                    columns={columns}
+                    loading={loading}
+                    search={search}
+                    onSearchChange={onSearchChange}
+                />
+            )}
         </div>
     );
 }

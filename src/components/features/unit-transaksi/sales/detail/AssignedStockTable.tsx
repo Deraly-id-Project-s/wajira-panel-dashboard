@@ -1,5 +1,6 @@
 import { ReactNode, useCallback, useMemo, useState } from 'react';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { TableFooter, TableRow, TableCell } from '@/components/ui/table';
 import { CopyBox } from '@/components/ui/copy-box';
 import { Badge } from '@/components/ui/badge';
@@ -295,38 +296,35 @@ export function AssignedStockTable({
   );
 
   return (
-    <div className="space-y-4">
+    <SearchPagination
+      searchValue={search}
+      onSearchChange={(val) => {
+        setSearch(val);
+        setCurrentPage(1);
+      }}
+      searchPlaceholder="Cari warna, nomor mesin, nomor rangka, atau sub blok..."
+      page={currentPage}
+      perPage={perPage}
+      total={filteredItems.length}
+      lastPage={totalPages}
+      onPageChange={setCurrentPage}
+      onPerPageChange={(val) => {
+        setPerPage(val);
+        setCurrentPage(1);
+      }}
+      actions={headerActionsNode}
+    >
       <BaseTable
         data={pagedRows}
         columns={columns}
         headerRowClassName="bg-[#f8f9fa] border-b border-gray-200"
         loading={isLoading}
-        searchPlaceholder="Cari warna, nomor mesin, nomor rangka, atau sub blok..."
-        search={search}
-        onSearchChange={(val) => {
-          setSearch(val);
-          setCurrentPage(1);
-        }}
-        showLimitChange
-        perPage={perPage}
-        onPerPageChange={(val) => {
-          setPerPage(val);
-          setCurrentPage(1);
-        }}
         showCheckbox={!isPaid && !isSelectionLocked}
         selectedIds={stringSelectedIds}
         onSelectedIdsChange={handleSelectedIdsChange}
         getRowId={(item) => String(item.id)}
         isCheckboxDisabled={isCheckboxDisabled}
-        meta={{
-          currentPage,
-          perPage,
-          lastPage: totalPages,
-          total: filteredItems.length,
-        }}
-        onPageChange={setCurrentPage}
-        headerActions={headerActionsNode}
       />
-    </div>
+    </SearchPagination>
   );
 }

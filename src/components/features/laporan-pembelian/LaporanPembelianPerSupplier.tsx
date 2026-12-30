@@ -100,13 +100,6 @@ export default function LaporanPembelianPerSupplier({ data, pagination, isLoadin
       data={data}
       columns={columns}
       loading={isLoading}
-      meta={{
-        currentPage: pagination.currentPage,
-        perPage: pagination.perPage,
-        lastPage: pagination.lastPage,
-        total: pagination.total,
-      }}
-      onPageChange={onPageChange}
     />
   );
 }

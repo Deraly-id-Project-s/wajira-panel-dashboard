@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { Search, Plus, Upload } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import { DriverTable } from '@/components/features/driver/DriverTable';
 import { DeleteDriverModal } from '@/components/features/driver/DeleteDriverModal';
 import { ImportDriverModal } from '@/components/features/driver/ImportDriverModal';
@@ -131,68 +132,48 @@ export default function DriverPage() {
                 />
 
                 {/* Content */}
-                <div className="space-y-4">
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div className="flex items-center gap-4 w-full sm:w-auto">
-                            <div className="relative w-full sm:w-[300px]">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                                <Input
-                                    placeholder="Search here"
-                                    className="pl-9 bg-white"
-                                    value={searchInput}
-                                    onChange={(e) => setSearchInput(e.target.value)}
-                                />
-                            </div>
-                            <div className="flex items-center gap-2 text-sm text-slate-500 whitespace-nowrap">
-                                <span>Show</span>
-                                <Select value={perPage.toString()} onValueChange={(val) => { setPerPage(Number(val)); }}>
-                                    <SelectTrigger className="w-[70px] bg-white">
-                                        <SelectValue placeholder="25" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="25">25</SelectItem>
-                                        <SelectItem value="50">50</SelectItem>
-                                        <SelectItem value="100">100</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <span>Page</span>
-                            </div>
-                        </div>
-                        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-                            {canCreate && (
-                                <>
-                                    <Button onClick={() => setIsImportOpen(true)} variant="outline" className="w-full sm:w-auto">
-                                        <Upload className="h-4 w-4 mr-2" />
-                                        Import
-                                    </Button>
-                                    <Button onClick={handleExport} disabled={exportMutation.isPending} variant="outline" className="w-full sm:w-auto">
-                                        <Upload className="h-4 w-4 mr-2" />
-                                        {exportMutation.isPending ? 'Exporting...' : 'Export'}
-                                    </Button>
-                                    <Button onClick={handleAddClick} className="btn-primary-orange!">
-                                        <Plus className="h-4 w-4 mr-2" />
-                                        Tambah Data
-                                    </Button>
-                                </>
-                            )}
-                        </div>
-                    </div>
-
+                <SearchPagination
+                    searchValue={searchInput}
+                    onSearchChange={setSearchInput}
+                    searchPlaceholder="Search here"
+                    page={page}
+                    perPage={perPage}
+                    total={driversData?.meta?.total ?? driverList.length}
+                    lastPage={driversData?.meta?.lastPage ?? 1}
+                    onPageChange={setPage}
+                    onPerPageChange={(val) => {
+                        setPerPage(val);
+                        setPage(1);
+                    }}
+                    actions={
+                        canCreate ? (
+                            <>
+                                <Button onClick={() => setIsImportOpen(true)} variant="outline" className="w-full sm:w-auto">
+                                    <Upload className="h-4 w-4 mr-2" />
+                                    Import
+                                </Button>
+                                <Button onClick={handleExport} disabled={exportMutation.isPending} variant="outline" className="w-full sm:w-auto">
+                                    <Upload className="h-4 w-4 mr-2" />
+                                    {exportMutation.isPending ? 'Exporting...' : 'Export'}
+                                </Button>
+                                <Button onClick={handleAddClick} className="btn-primary-orange!">
+                                    <Plus className="h-4 w-4 mr-2" />
+                                    Tambah Data
+                                </Button>
+                            </>
+                        ) : undefined
+                    }
+                >
                     <DriverTable
                         data={driverList}
-                        meta={driversData?.meta}
-                        page={page}
-                        perPage={perPage}
                         isLoading={isLoading}
-                        onPageChange={setPage}
-                        onPerPageChange={setPerPage}
                         onView={handleViewClick}
                         onEdit={handleEditClick}
                         onDelete={handleDeleteClick}
                         canEdit={canEdit}
                         canDelete={canDelete}
                     />
-                </div>
+                </SearchPagination>
             </div>
 
             {/* Modals */}

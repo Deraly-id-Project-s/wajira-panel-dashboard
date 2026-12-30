@@ -3,10 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, CreditCard, Search, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
+import { SearchPagination } from '@/components/ui/search-pagination';
 import PembayaranHutangPaymentDialog from '@/components/features/pembayaran-hutang/PembayaranHutangPaymentDialog';
 import { usePenerimaanPiutangDetail } from '@/hooks/usePenerimaanPiutangDetail';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -209,96 +208,53 @@ export default function DetailPenerimaanPiutangPage() {
               <p className="text-sm text-gray-500">Kolom: No, KODE TERIMA, TANGGAL, KAS MASUK, JUMLAH TERIMA.</p>
             </div>
 
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-              <div className="relative w-full max-w-md">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <Input placeholder="Cari kode terima, tanggal, atau kas masuk" value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9 h-10" />
-              </div>
-
-              <div className="flex items-center gap-2 text-sm text-gray-600 md:shrink-0">
-                <span>Show</span>
-                <Select
-                  value={String(perPage)}
-                  onValueChange={(value) => {
-                    setPerPage(Number(value));
-                    setCurrentPage(1);
-                  }}
-                >
-                  <SelectTrigger className="h-9 w-20">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="25">25</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
-                <span>Page</span>
-              </div>
-            </div>
-
-            <div className="overflow-hidden rounded-md border border-gray-200">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-100/80 text-xs font-semibold uppercase tracking-wide text-gray-600">
-                  <tr className="border-b border-gray-200">
-                    <th className="px-4 py-3 text-left">No</th>
-                    <th className="px-4 py-3 text-left">KODE TERIMA</th>
-                    <th className="px-4 py-3 text-left">TANGGAL</th>
-                    <th className="px-4 py-3 text-left">KAS MASUK</th>
-                    <th className="px-4 py-3 text-right">JUMLAH TERIMA</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
-                  {paginatedRows.length > 0 ? (
-                    paginatedRows.map((row, index) => (
-                      <tr key={row.id} className="transition-colors hover:bg-gray-50/70">
-                        <td className="px-4 py-3 text-gray-600">{startIndex + index}</td>
-                        <td className="px-4 py-3 font-medium text-gray-900">{row.kodeTerima}</td>
-                        <td className="px-4 py-3 text-gray-700">{formatDate(row.tanggal)}</td>
-                        <td className="px-4 py-3 text-gray-700">{row.kasMasuk}</td>
-                        <td className="px-4 py-3 text-right font-medium text-emerald-600">{formatCurrency(row.jumlahTerima)}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-gray-500">
-                        Tidak ada data yang ditemukan.
-                      </td>
+            <SearchPagination
+              searchValue={search}
+              onSearchChange={setSearch}
+              searchPlaceholder="Cari kode terima, tanggal, atau kas masuk"
+              page={safeCurrentPage}
+              perPage={perPage}
+              total={filteredRows.length}
+              lastPage={Math.max(1, totalPages)}
+              onPageChange={setCurrentPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setCurrentPage(1);
+              }}
+            >
+              <div className="overflow-hidden rounded-md border border-gray-200">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-100/80 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                    <tr className="border-b border-gray-200">
+                      <th className="px-4 py-3 text-left">No</th>
+                      <th className="px-4 py-3 text-left">KODE TERIMA</th>
+                      <th className="px-4 py-3 text-left">TANGGAL</th>
+                      <th className="px-4 py-3 text-left">KAS MASUK</th>
+                      <th className="px-4 py-3 text-right">JUMLAH TERIMA</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex flex-col gap-3 text-sm text-gray-500 md:flex-row md:items-center md:justify-between">
-              <div>
-                Showing {filteredRows.length > 0 ? startIndex : 0}-{endIndex} of {filteredRows.length} data
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 bg-white">
+                    {paginatedRows.length > 0 ? (
+                      paginatedRows.map((row, index) => (
+                        <tr key={row.id} className="transition-colors hover:bg-gray-50/70">
+                          <td className="px-4 py-3 text-gray-600">{startIndex + index}</td>
+                          <td className="px-4 py-3 font-medium text-gray-900">{row.kodeTerima}</td>
+                          <td className="px-4 py-3 text-gray-700">{formatDate(row.tanggal)}</td>
+                          <td className="px-4 py-3 text-gray-700">{row.kasMasuk}</td>
+                          <td className="px-4 py-3 text-right font-medium text-emerald-600">{formatCurrency(row.jumlahTerima)}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-10 text-center text-gray-500">
+                          Tidak ada data yang ditemukan.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={safeCurrentPage <= 1} onClick={() => setCurrentPage((value) => Math.max(1, value - 1))}>
-                  <ChevronLeft className="mr-1 h-4 w-4" />
-                  Previous
-                </Button>
-
-                {pageNumbers.map((page, index) => (
-                  <Button
-                    key={index}
-                    variant={page === safeCurrentPage ? 'outline' : 'ghost'}
-                    size="sm"
-                    className={page === safeCurrentPage ? 'bg-gray-100' : ''}
-                    onClick={() => typeof page === 'number' && setCurrentPage(page)}
-                    disabled={typeof page !== 'number'}
-                  >
-                    {page}
-                  </Button>
-                ))}
-
-                <Button variant="outline" disabled={safeCurrentPage >= totalPages || totalPages === 0} onClick={() => setCurrentPage((value) => Math.min(totalPages, value + 1))}>
-                  Next
-                  <ChevronRight className="ml-1 h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+            </SearchPagination>
           </div>
 
           <PembayaranHutangPaymentDialog
