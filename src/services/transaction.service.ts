@@ -1,4 +1,10 @@
-import { Transaction, TransactionFlowCash, TransactionSummary, CreateTransactionRequest } from '@/@types/transaction.types';
+import {
+  Transaction,
+  TransactionFlowCash,
+  TransactionFlowStats,
+  TransactionSummary,
+  CreateTransactionRequest,
+} from '@/@types/transaction.types';
 import { apiClient } from '@/lib/api/client';
 import { ensureSuccess, type LaravelApiResponse, ApiResponseError } from '@/lib/api/response';
 
@@ -238,11 +244,18 @@ export const deleteTransaction = async (id: string): Promise<void> => {
   }
 };
 
-export const exportTransactions = async (companyId: string, search = ''): Promise<void> => {
+export const exportTransactions = async (
+  companyId: string,
+  search = '',
+  startDate?: string,
+  endDate?: string,
+): Promise<void> => {
   const response = await apiClient.get(`${basePath}/export`, {
     params: {
       company_id: companyId,
       description: search || undefined,
+      start_date: startDate || undefined,
+      end_date: endDate || undefined,
     },
     responseType: 'blob',
   });
@@ -274,6 +287,27 @@ export const syncTransactionFlowToCashFlow = async (
     `${basePath}/${id}/cash-flow-sync`,
     body ?? {},
   );
+  return ensureSuccess(response.data);
+};
+
+export const getTransactionStats = async (
+  companyId: string,
+  search = '',
+  startDate?: string,
+  endDate?: string,
+): Promise<TransactionFlowStats> => {
+  const response = await apiClient.get<LaravelApiResponse<TransactionFlowStats>>(
+    `${basePath}/stats`,
+    {
+      params: {
+        company_id: companyId,
+        description: search || undefined,
+        start_date: startDate || undefined,
+        end_date: endDate || undefined,
+      },
+    },
+  );
+
   return ensureSuccess(response.data);
 };
 

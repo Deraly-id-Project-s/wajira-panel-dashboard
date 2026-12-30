@@ -7,6 +7,7 @@ import {
   exportCashFlow,
   fetchCashFlow,
   fetchCashFlowDetail,
+  fetchCashFlowStats,
   syncCashFlowPpnData,
   syncCashFlowToTransactionFlow,
   toggleCashFlowPaymentStatus,
@@ -19,6 +20,7 @@ const CASH_FLOW_KEY = 'cash-flow';
 export const cashFlowKeys = {
   all: [CASH_FLOW_KEY] as const,
   list: (params: CashFlowFilterParams) => [CASH_FLOW_KEY, 'list', params] as const,
+  stats: (params: CashFlowFilterParams) => [CASH_FLOW_KEY, 'stats', params] as const,
   detail: (id: number | string | undefined) => [CASH_FLOW_KEY, 'detail', id] as const,
 };
 
@@ -35,6 +37,22 @@ export function useKasHarian(params: CashFlowFilterParams, options?: CashFlowQue
     placeholderData: keepPreviousData,
     retry: 2,
     staleTime: Infinity,
+    gcTime: 30 * 60 * 1000,
+    refetchInterval: options?.refetchInterval ?? false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+export function useKasHarianStats(params: CashFlowFilterParams, options?: CashFlowQueryOptions) {
+  return useQuery({
+    queryKey: cashFlowKeys.stats(params),
+    queryFn: () => fetchCashFlowStats(params),
+    enabled: options?.enabled ?? true,
+    placeholderData: keepPreviousData,
+    retry: 1,
+    staleTime: 1000 * 60 * 5,
     gcTime: 30 * 60 * 1000,
     refetchInterval: options?.refetchInterval ?? false,
     refetchIntervalInBackground: false,

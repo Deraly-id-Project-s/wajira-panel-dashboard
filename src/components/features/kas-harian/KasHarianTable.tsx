@@ -149,6 +149,7 @@ export default function KasHarianTable({
   meta,
   hasNextPage,
   isLoading,
+  isFetching,
   isError,
   errorMessage,
   onRetry,
@@ -515,7 +516,7 @@ export default function KasHarianTable({
           <p className="text-sm text-red-600">{errorMessage ?? 'Gagal memuat data transaksi kas harian'}</p>
           {onRetry ? (
             <Button type="button" variant="outline" onClick={onRetry} className="mt-3">
-              Retry
+              Muat Ulang
             </Button>
           ) : null}
         </div>
@@ -524,7 +525,8 @@ export default function KasHarianTable({
       <BaseTable
         data={sortedData}
         columns={columns}
-        loading={isLoading}
+        loading={isLoading || isFetching}
+        emptyMessage="Belum ada data transaksi kas harian pada periode yang dipilih."
         footer={
           sortedData.length > 0 ? (
             <TableSummaryFooterRow

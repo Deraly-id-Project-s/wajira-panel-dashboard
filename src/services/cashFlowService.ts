@@ -5,6 +5,7 @@ import type {
   CashFlowListResponse,
   CashFlowListResult,
   CashFlowPayload,
+  CashFlowStats,
   KasHarian,
 } from '@/@types/kas-harian.types';
 import { apiClient } from '@/lib/api/client';
@@ -776,6 +777,18 @@ export async function approveCashFlowUpdate(
   );
   const item = ensureSuccess(toSuccessPayload(response.data));
   return normalizeCashFlow(item);
+}
+
+export async function fetchCashFlowStats(params: CashFlowFilterParams = {}): Promise<CashFlowStats> {
+  const entries = Object.entries(params).filter(
+    ([, value]) => value !== undefined && value !== null && value !== '' && value !== 'all',
+  );
+  const cleanParams = Object.fromEntries(entries);
+  const response = await apiClient.get<LaravelApiResponse<CashFlowStats>>(`${BASE_PATH}/stats`, {
+    params: cleanParams,
+  });
+
+  return ensureSuccess(response.data);
 }
 
 export async function exportCashFlow(params: CashFlowExportParams = {}): Promise<void> {

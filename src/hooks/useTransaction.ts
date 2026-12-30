@@ -7,12 +7,32 @@ const KEYS = {
   list: (companyId: string, page: number, limit: number, search: string, startDate?: string, endDate?: string) => [...KEYS.all, 'list', companyId, page, limit, search, startDate, endDate] as const,
   detail: (id: string) => [...KEYS.all, 'detail', id] as const,
   summary: (companyId: string) => [...KEYS.all, 'summary', companyId] as const,
+  stats: (companyId: string, search: string, startDate?: string, endDate?: string) =>
+    [...KEYS.all, 'stats', companyId, search, startDate, endDate] as const,
 };
 
 export const useTransactions = (companyId: string, page: number, limit: number, search: string = '', startDate?: string, endDate?: string) =>
   useQuery({
     queryKey: KEYS.list(companyId, page, limit, search, startDate, endDate),
     queryFn: () => service.getTransactions(companyId, page, limit, search, startDate, endDate),
+    staleTime: 1000 * 60 * 5,
+    retry: 1,
+    refetchInterval: false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+export const useTransactionStats = (
+  companyId: string,
+  search: string = '',
+  startDate?: string,
+  endDate?: string,
+) =>
+  useQuery({
+    queryKey: KEYS.stats(companyId, search, startDate, endDate),
+    queryFn: () => service.getTransactionStats(companyId, search, startDate, endDate),
+    enabled: Boolean(companyId),
     staleTime: 1000 * 60 * 5,
     retry: 1,
     refetchInterval: false,
@@ -81,6 +101,15 @@ export const useSyncTransactionFlowToCashFlow = (companyId: string) => {
 
 export const useExportTransactions = () =>
   useMutation({
-    mutationFn: ({ companyId, search }: { companyId: string; search?: string }) =>
-      service.exportTransactions(companyId, search),
+    mutationFn: ({
+      companyId,
+      search,
+      startDate,
+      endDate,
+    }: {
+      companyId: string;
+      search?: string;
+      startDate?: string;
+      endDate?: string;
+    }) => service.exportTransactions(companyId, search, startDate, endDate),
   });

@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { Plus, Upload } from 'lucide-react';
+import { Activity, ArrowDownLeft, ArrowUpRight, Plus, RotateCcw, Scale, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 import type { CashFlowFilterParams, KasHarian, KasHarianListItem } from '@/@types/kas-harian.types';
 import type { PaginationMeta } from '@/@types/pagination.types';
@@ -11,13 +10,19 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { SearchPagination } from '@/components/ui/search-pagination';
-import { DatePickerWithRange } from '@/components/ui/date-range-picker';
+import { StatsCard } from '@/components/ui/stats-card';
+import {
+  DateRangeFilter,
+  getDefaultLast30DaysRange,
+  toIsoDateString,
+  validateDateRange,
+} from '@/components/ui/date-range-filter';
 import DeleteKasHarianDialog from '@/components/features/kas-harian/DeleteKasHarianDialog';
 import TogglePaymentStatusDialog from '@/components/features/kas-harian/TogglePaymentStatusDialog';
 import { ApproveCashFlowUpdateDialog } from '@/components/features/kas-harian/ApproveCashFlowUpdateDialog';
 import KasHarianTable, { KasHarianMonthFilter } from '@/components/features/kas-harian/KasHarianTable';
 import { useCompany } from '@/contexts/CompanyContext';
-import { useApproveCashFlowUpdate, useKasHarian, useSyncKasHarianPpnData } from '@/hooks/useKasHarian';
+import { useApproveCashFlowUpdate, useKasHarian, useKasHarianStats, useSyncKasHarianPpnData } from '@/hooks/useKasHarian';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import {
@@ -106,7 +111,7 @@ export function KasHarianListView({
   const [searchValue, setSearchValue] = useState('');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
-  const [date, setDate] = useState<DateRange | undefined>();
+  const [date, setDate] = useState<DateRange | undefined>(() => getDefaultLast30DaysRange());
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isToggleOpen, setIsToggleOpen] = useState(false);
@@ -136,8 +141,9 @@ export function KasHarianListView({
     setPage(1);
   };
 
-  const startDate = date?.from ? format(date.from, 'yyyy-MM-dd') : undefined;
-  const endDate = date?.to ? format(date.to, 'yyyy-MM-dd') : undefined;
+  const dateRangeError = useMemo(() => validateDateRange(date), [date]);
+  const startDate = dateRangeError ? undefined : toIsoDateString(date?.from);
+  const endDate = dateRangeError ? undefined : toIsoDateString(date?.to ?? date?.from);
 
   const kasHarianQuery = useKasHarian(
     {
@@ -153,6 +159,50 @@ export function KasHarianListView({
       refetchInterval: false,
     },
   );
+
+  const kasHarianStatsQuery = useKasHarianStats(
+    {
+      company_id: companyNumber || undefined,
+      start_date: startDate,
+      end_date: endDate,
+      search: searchValue || undefined,
+      month: selectedMonth !== 'all' ? selectedMonth : undefined,
+      ...defaultFilters,
+    },
+    {
+      enabled: !isCompanyLoading && companyNumber > 0,
+      refetchInterval: false,
+    },
+  );
+
+  const statsData = kasHarianStatsQuery.data;
+  const isStatsLoading = kasHarianStatsQuery.isLoading || isCompanyLoading;
+  const isStatsFetching = kasHarianStatsQuery.isFetching;
+  const isStatsError = kasHarianStatsQuery.isError;
+  const isStatsEmpty = !isStatsLoading && !isStatsError && (statsData?.total_transactions ?? 0) === 0;
+
+  const countTrend = useMemo(
+    () => (statsData?.daily_trend ?? []).map((point) => point.count),
+    [statsData?.daily_trend],
+  );
+  const debetTrend = useMemo(
+    () => (statsData?.daily_trend ?? []).map((point) => point.debet_total),
+    [statsData?.daily_trend],
+  );
+  const creditTrend = useMemo(
+    () => (statsData?.daily_trend ?? []).map((point) => point.credit_total),
+    [statsData?.daily_trend],
+  );
+  const netTrend = useMemo(
+    () => (statsData?.daily_trend ?? []).map((point) => point.net_total),
+    [statsData?.daily_trend],
+  );
+
+  const formatRupiah = (amount: number): string =>
+    `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(amount || 0))}`;
+
+  const formatCount = (count: number): string =>
+    new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(count || 0);
 
   const queryError = kasHarianQuery.error;
 
@@ -295,11 +345,81 @@ export function KasHarianListView({
                 className="w-full sm:w-auto"
               >
                 <Upload className="mr-2 h-4 w-4" />
-                {isExporting ? 'Exporting...' : 'Export'}
+                {isExporting ? 'Mengekspor...' : 'Ekspor'}
               </Button>
             </div>
           }
         />
+
+        {isStatsError ? (
+          <div className="flex flex-col gap-3 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center sm:justify-between">
+            <span>Ringkasan statistik kas harian belum dapat dimuat. Periksa koneksi Anda lalu coba lagi.</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void kasHarianStatsQuery.refetch()}
+              className="border-rose-200 bg-white text-rose-700 hover:bg-rose-100"
+            >
+              <RotateCcw className="mr-2 h-3.5 w-3.5" />
+              Muat Ulang
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatsCard
+              title="Total Transaksi"
+              value={formatCount(statsData?.total_transactions ?? 0)}
+              unitLabel={`${formatCount(statsData?.paid_count ?? 0)} lunas`}
+              icon={<Activity className="h-5 w-5" />}
+              iconContainerClassName="bg-blue-50 text-blue-600"
+              deltaPct={statsData?.comparison?.transactions_change_pct ?? null}
+              sparklineData={countTrend}
+              sparklineColor="#2563eb"
+              sparklineName="Transaksi"
+              isLoading={isStatsLoading || isStatsFetching}
+              isEmpty={isStatsEmpty}
+            />
+            <StatsCard
+              title="Total Kas Masuk"
+              value={formatRupiah(statsData?.total_debet ?? 0)}
+              unitLabel="akumulasi debet"
+              icon={<ArrowDownLeft className="h-5 w-5" />}
+              iconContainerClassName="bg-emerald-50 text-emerald-600"
+              deltaPct={statsData?.comparison?.debet_change_pct ?? null}
+              sparklineData={debetTrend}
+              sparklineColor="#16a34a"
+              sparklineName="Kas Masuk"
+              isLoading={isStatsLoading || isStatsFetching}
+              isEmpty={isStatsEmpty}
+            />
+            <StatsCard
+              title="Total Kas Keluar"
+              value={formatRupiah(statsData?.total_credit ?? 0)}
+              unitLabel="akumulasi kredit"
+              icon={<ArrowUpRight className="h-5 w-5" />}
+              iconContainerClassName="bg-rose-50 text-[#ed333b]"
+              deltaPct={statsData?.comparison?.credit_change_pct ?? null}
+              sparklineData={creditTrend}
+              sparklineColor="#ed333b"
+              sparklineName="Kas Keluar"
+              isLoading={isStatsLoading || isStatsFetching}
+              isEmpty={isStatsEmpty}
+            />
+            <StatsCard
+              title="Selisih Bersih"
+              value={formatRupiah(statsData?.net_balance ?? 0)}
+              unitLabel="masuk - keluar"
+              icon={<Scale className="h-5 w-5" />}
+              iconContainerClassName="bg-amber-50 text-amber-600"
+              sparklineData={netTrend}
+              sparklineColor="#f59e0b"
+              sparklineName="Selisih Bersih"
+              isLoading={isStatsLoading || isStatsFetching}
+              isEmpty={isStatsEmpty}
+            />
+          </div>
+        )}
 
         <SearchPagination
           searchValue={searchInput}
@@ -307,12 +427,12 @@ export function KasHarianListView({
           searchPlaceholder="Search here"
           searchAriaLabel={searchAriaLabel}
           filters={
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <DatePickerWithRange
-                date={date}
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-start gap-2">
+              <DateRangeFilter
+                value={date}
                 onChange={handleDateChange}
+                onReset={() => handleDateChange(undefined)}
                 placeholder="Pilih rentang tanggal"
-                className="w-full sm:w-[260px]"
               />
               <KasHarianMonthFilter
                 value={selectedMonth}

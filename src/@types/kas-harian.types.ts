@@ -422,6 +422,7 @@ export interface CashFlowFilterParams {
   company_id?: number;
   start_date?: string;
   end_date?: string;
+  month?: number | string;
   is_posted?: boolean;
   is_paid?: boolean;
   transaction_of?: string;
@@ -502,4 +503,29 @@ export interface KasHarianListItem {
   has_liability?: boolean;
   cash_liability?: CashLiabilitySummary | null;
   transaction_flows?: KasHarianLinkedTransactionFlow[];
+}
+
+export interface CashFlowDailyTrendPoint {
+  date: string;
+  count: number;
+  debet_total: number;
+  credit_total: number;
+  net_total: number;
+}
+
+export interface CashFlowStatsComparison {
+  transactions_change_pct: number | null;
+  debet_change_pct: number | null;
+  credit_change_pct: number | null;
+  period_days: number;
+}
+
+export interface CashFlowStats {
+  total_transactions: number;
+  paid_count: number;
+  total_debet: number;
+  total_credit: number;
+  net_balance: number;
+  daily_trend: CashFlowDailyTrendPoint[];
+  comparison?: CashFlowStatsComparison;
 }

@@ -97,3 +97,24 @@ export interface TransactionSummary {
   totalBcaIdr: number;
   totalCashIdr: number;
 }
+
+export interface TransactionFlowDailyTrendPoint {
+  date: string;
+  count: number;
+  total_value: number;
+}
+
+export interface TransactionFlowComparison {
+  transactions_change_pct: number | null;
+  value_change_pct: number | null;
+  period_days: number;
+}
+
+export interface TransactionFlowStats {
+  total_transactions: number;
+  total_value: number;
+  average_value: number;
+  highest_value: number;
+  daily_trend: TransactionFlowDailyTrendPoint[];
+  comparison?: TransactionFlowComparison;
+}
