@@ -45,10 +45,11 @@ interface NormalizedKasAccount {
   currencySymbol?: string | null;
 }
 
+const DISABLED_CURRENCY_TYPES = new Set(['sar', 'riyal']);
+
 const DEFAULT_KAS_ACCOUNTS: NormalizedKasAccount[] = [
   { id: undefined, code: 'bca_usd', label: 'BCA USD', kasGroup: 'bank', currency: 'usd', currencySymbol: '$' },
   { id: undefined, code: 'bca_idr', label: 'BCA IDR', kasGroup: 'bank', currency: 'idr', currencySymbol: 'Rp' },
-  { id: undefined, code: 'bsi_sar', label: 'BSI Riyal', kasGroup: 'bank', currency: 'sar', currencySymbol: '﷼' },
   { id: undefined, code: 'cash_idr', label: 'Cash', kasGroup: 'cash', currency: 'idr', currencySymbol: 'Rp' },
   { id: undefined, code: 'petty_cash', label: 'Kas Kecil', kasGroup: 'cash', currency: 'idr', currencySymbol: 'Rp' },
 ];
@@ -75,6 +76,7 @@ function buildDynamicKasColumnConfigs(
   const accountMap = new Map<string, NormalizedKasAccount>();
 
   const registerAccount = (acc: NormalizedKasAccount) => {
+    if (DISABLED_CURRENCY_TYPES.has(acc.currency.toLowerCase())) return;
     const mapKey = acc.code || `id:${acc.id}`;
     if (!mapKey || accountMap.has(mapKey)) return;
     accountMap.set(mapKey, acc);

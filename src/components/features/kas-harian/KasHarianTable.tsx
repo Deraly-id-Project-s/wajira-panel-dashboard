@@ -28,7 +28,6 @@ export interface KasHarianCurrencyPreference {
 export const DEFAULT_KAS_HARIAN_CURRENCY_PREFERENCES: KasHarianCurrencyPreference[] = [
   { currencyType: 'idr', label: 'IDR', symbol: 'Rp' },
   { currencyType: 'usd', label: 'USD', symbol: '$' },
-  { currencyType: 'sar', label: 'SAR/RIYAL', symbol: '﷼' },
 ];
 
 function getCashFlowCurrencyAmounts(
