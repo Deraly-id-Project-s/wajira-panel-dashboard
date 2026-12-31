@@ -21,7 +21,6 @@ import { DeleteTransactionDialog } from '@/components/features/transaction/Delet
 import { Activity, ArrowUpRight, BarChart3, Plus, RotateCcw, Upload, Wallet } from 'lucide-react';
 import { Transaction } from '@/@types/transaction.types';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
-import { LoadingState } from '@/components/ui/loading-state';
 import { toast } from 'sonner';
 
 const formatRupiah = (amount: number): string =>
@@ -257,20 +256,15 @@ export default function TransactionListPage() {
                         </>
                     }
                 >
-                    {isListLoading || isListFetching ? (
-                        <LoadingState variant="page" />
-                    ) : (data?.data?.length ?? 0) === 0 ? (
-                        <div className="rounded-md border border-slate-200 bg-white p-8 text-center">
-                            <p className="text-sm font-medium text-slate-700">
-                                Tidak ada data arus transaksi pada periode yang dipilih.
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                                Coba ubah rentang tanggal atau kata kunci pencarian.
-                            </p>
-                        </div>
-                    ) : (
-                        <TransactionTable data={data?.data || []} onEdit={handleEdit} onDelete={handleDelete} canEdit={canEdit} canDelete={canDelete} />
-                    )}
+                    <TransactionTable
+                        data={data?.data || []}
+                        loading={isListLoading || isListFetching}
+                        emptyMessage="Belum ada data arus transaksi pada periode yang dipilih."
+                        onEdit={handleEdit}
+                        onDelete={handleDelete}
+                        canEdit={canEdit}
+                        canDelete={canDelete}
+                    />
                 </SearchPagination>
 
                 {/* DELETE DIALOG */}

@@ -12,6 +12,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useOrderLists, useDeleteOrderList, useProcessOrderListInvoice, useUpdateOrderListState } from '@/hooks/useOrderList';
 import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { PageHeader } from '@/components/ui/page-header';
+import { HelperBox, type HelperStatusItem } from '@/components/common/helper-box';
 import { Button } from '@/components/ui/button';
 import { ReportTemplatePrintDialog } from '@/components/ui/report-template-print-dialog';
 import { SearchPagination } from '@/components/ui/search-pagination';
@@ -23,6 +24,49 @@ import { useQueryParamsTable } from '@/hooks/useQueryParamsTable';
 import { useReportTemplatePrint } from '@/hooks/useReportTemplatePrint';
 import { getCompanyName, getLetterheadByCompanyId, resolveCompanyId } from '@/lib/print-letterhead';
 import { resolveResourceUuid } from '@/lib/utils';
+
+const ORDER_LIST_STATUS_HELP: HelperStatusItem[] = [
+  {
+    key: 'draft',
+    label: 'Draft',
+    description:
+      'DO Order List masih berstatus draf awal. Rincian rute, tarif, customer, serta muatan masih dapat diubah atau dihapus sebelum diserahkan ke ekspedisi.',
+    note: 'Masih bisa diupdate',
+    isEditable: true,
+  },
+  {
+    key: 'deliver',
+    label: 'Deliver',
+    description:
+      'DO Order List telah dibuatkan DO Ekspedisi dan/atau diserahkan ke driver untuk persiapan pengiriman. Status masih dapat diubah selama seluruh ekspedisi terkait masih berstatus draft.',
+    note: 'Masih bisa diupdate',
+    isEditable: true,
+  },
+  {
+    key: 'process',
+    label: 'Process',
+    description:
+      'Pengiriman sedang diproses oleh driver atau sebagian ekspedisi terkait sudah berjalan. Order list tidak dapat dikembalikan ke draf.',
+  },
+  {
+    key: 'done',
+    label: 'Done',
+    description:
+      'Seluruh DO Ekspedisi pada order list ini telah selesai diproses. Status sudah terkunci dan dapat langsung diproses menjadi DO Invoice.',
+  },
+  {
+    key: 'failed',
+    label: 'Failed',
+    description: 'Proses DO Order List gagal dijalankan sehingga pengiriman tidak dapat diselesaikan.',
+    isException: true,
+  },
+  {
+    key: 'reject',
+    label: 'Reject',
+    description: 'DO Order List ditolak sehingga proses pengiriman pada order ini dibatalkan.',
+    isException: true,
+  },
+];
 
 export default function OrderListPage() {
   const router = useRouter();
@@ -97,6 +141,14 @@ export default function OrderListPage() {
   }, [selectedItem, deleteMutation]);
 
   const handleUpdateStatus = React.useCallback((item: OrderList, newStatus: OrderListStatus) => {
+    if (item.status === 'done') {
+      toast.warning('Status DO Order List yang sudah selesai tidak dapat diubah kembali.');
+      return;
+    }
+    if (item.status !== 'draft' && item.status !== 'deliver') {
+      toast.warning('Status DO Order List hanya dapat diubah ketika berstatus draft atau deliver.');
+      return;
+    }
     setStatusUpdateData({ item, newStatus });
     setStatusConfirmOpen(true);
   }, []);
@@ -226,6 +278,12 @@ export default function OrderListPage() {
                   Memperbarui data...
                 </span>
               )}
+              <HelperBox
+                title="Informasi Status DO Order List"
+                description="Pilih setiap tahap pada alur linier di bawah untuk melihat keterangan status dan ketentuan pembaruannya."
+                statuses={ORDER_LIST_STATUS_HELP}
+                triggerLabel="Informasi status DO Order List"
+              />
               <Button
                 type="button"
                 onClick={handleAdd}

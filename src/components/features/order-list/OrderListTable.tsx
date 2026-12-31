@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { cn, resolveResourceUuid } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import {
   getOrderStatusBadgeClassName,
@@ -63,46 +64,81 @@ export const OrderListTable = React.memo(function OrderListTable({
         header: 'STATUS',
         accessorKey: 'status',
         alignment: 'left',
-        cell: (item) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
+        cell: (item) => {
+          const isStatusEditable = canEdit && (item.status === 'draft' || item.status === 'deliver');
+
+          if (!isStatusEditable) {
+            return (
+              <span
                 className={cn(
-                  'inline-flex items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-colors hover:opacity-80 focus:outline-none',
+                  'inline-flex items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold',
                   getOrderStatusBadgeClassName(item.status)
                 )}
-                disabled={!canEdit}
               >
                 {getOrderStatusLabel(item.status)}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="center" className="w-[140px] rounded-md border-slate-200 shadow-lg p-1">
-              <div className="px-2 py-1.5 text-xs font-semibold text-slate-500">Ubah Status</div>
-              <DropdownMenuSeparator />
-              {ORDER_LIST_STATUS_OPTIONS.map((option) => (
-                <DropdownMenuItem
-                  key={option.value}
-                  disabled={item.status === option.value}
-                  onSelect={() => {
-                    if (item.status !== option.value && onUpdateStatus) {
-                      onUpdateStatus(item, option.value);
-                    }
-                  }}
-                  className={cn('cursor-pointer rounded-md px-2.5 py-2 text-xs font-medium', item.status === option.value && 'bg-slate-100 opacity-50')}
+              </span>
+            );
+          }
+
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    'inline-flex items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-colors hover:opacity-80 focus:outline-none',
+                    getOrderStatusBadgeClassName(item.status)
+                  )}
                 >
-                  {option.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ),
+                  {getOrderStatusLabel(item.status)}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="center" className="w-[140px] rounded-md border-slate-200 shadow-lg p-1">
+                <div className="px-2 py-1.5 text-xs font-semibold text-slate-500">Ubah Status</div>
+                <DropdownMenuSeparator />
+                {ORDER_LIST_STATUS_OPTIONS.filter((opt) => opt.value === 'draft' || opt.value === 'deliver').map((option) => (
+                  <DropdownMenuItem
+                    key={option.value}
+                    disabled={item.status === option.value}
+                    onSelect={() => {
+                      if (item.status !== option.value && onUpdateStatus) {
+                        onUpdateStatus(item, option.value);
+                      }
+                    }}
+                    className={cn('cursor-pointer rounded-md px-2.5 py-2 text-xs font-medium', item.status === option.value && 'bg-slate-100 opacity-50')}
+                  >
+                    {option.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        },
       },
       {
         header: 'NAMA CUSTOMER',
         accessorKey: 'customer.name',
         sortable: true,
-        cell: (item) => item?.customer?.name ? <ReferenceLink href={`/dashboard/${slugStr}/master/customer?search=${item?.customer}`}>{item.customer?.name}</ReferenceLink> : '-',
+        cell: (item) => {
+          const customerNames = Array.from(
+            new Set(
+              [
+                ...(item.customers ?? []).map((c) => c.name),
+                ...(item.tarifs ?? []).map((t) => t.customer?.name),
+                item?.customer?.name,
+              ].filter((name): name is string => Boolean(name && name !== '-')),
+            ),
+          );
+          const primaryName = customerNames[0];
+
+          if (!primaryName) return '-';
+
+          return (
+            <ReferenceLink href={`/dashboard/${slugStr}/master/customer?search=${encodeURIComponent(primaryName)}`}>
+              {customerNames.join(', ')}
+            </ReferenceLink>
+          );
+        },
       },
       {
         header: 'TUJUAN KIRIM',
@@ -145,7 +181,49 @@ export const OrderListTable = React.memo(function OrderListTable({
         header: 'PPN',
         accessorKey: 'ppn',
         alignment: 'left',
-        cell: (item) => <span className="text-sm text-gray-700">{currenciesFormat('idr', item.ppn)}</span>,
+        cell: (item) => {
+          const isAttached = Boolean(item.hasPpn || (item.ppn ?? 0) > 0);
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <span className="text-sm text-gray-700 tabular-nums">{currenciesFormat('idr', item.ppn)}</span>
+              <Badge
+                variant="outline"
+                className={cn(
+                  'rounded-full px-2 py-0 text-[10px] font-medium',
+                  isAttached
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : 'border-slate-200 bg-slate-100 text-slate-500',
+                )}
+              >
+                {isAttached ? 'PPN' : 'Tanpa PPN'}
+              </Badge>
+            </div>
+          );
+        },
+      },
+      {
+        header: 'PPH',
+        accessorKey: 'pph',
+        alignment: 'left',
+        cell: (item) => {
+          const isAttached = Boolean(item.hasPph || (item.pph ?? 0) > 0);
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <span className="text-sm text-gray-700 tabular-nums">{currenciesFormat('idr', item.pph ?? 0)}</span>
+              <Badge
+                variant="outline"
+                className={cn(
+                  'rounded-full px-2 py-0 text-[10px] font-medium',
+                  isAttached
+                    ? 'border-blue-200 bg-blue-50 text-blue-700'
+                    : 'border-slate-200 bg-slate-100 text-slate-500',
+                )}
+              >
+                {isAttached ? 'PPh' : 'Tanpa PPh'}
+              </Badge>
+            </div>
+          );
+        },
       },
       {
         header: 'AKSI',
@@ -197,7 +275,7 @@ export const OrderListTable = React.memo(function OrderListTable({
                   <Truck className="mr-2 h-4 w-4" />
                   Proses DO Ekspedisi
                 </DropdownMenuItem>
-              ) : item.status === 'deliver' ? (
+              ) : (
                 <DropdownMenuItem
                   onSelect={() => {
                     if (onUpdateStatus) onUpdateStatus(item, 'draft');
@@ -208,30 +286,13 @@ export const OrderListTable = React.memo(function OrderListTable({
                   <RotateCcw className="mr-2 h-4 w-4" />
                   Jadikan Draft
                 </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem
-                  onSelect={() => {
-                    onProcessInvoice(item);
-                  }}
-                  disabled={
-                    !canEdit ||
-                    item.status !== 'done' ||
-                    item.isHasInvoice ||
-                    !item.canMarkDone ||
-                    processingInvoiceId === item.id
-                  }
-                  className="cursor-pointer rounded-md px-3 py-2 text-sm font-medium text-orange-700 focus:bg-orange-50 focus:text-orange-800"
-                >
-                  <FileText className="mr-2 h-4 w-4" />
-                  {item.isHasInvoice ? 'Invoice Sudah Dibuat' : 'Proses DO Invoice'}
-                </DropdownMenuItem>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
         ),
       },
     ],
-    [onDetail, onEdit, onDelete, onUpdateStatus, onProcessInvoice, processingInvoiceId, canEdit, canDelete, slugStr]
+    [onDetail, onEdit, onDelete, onUpdateStatus, canEdit, canDelete, slugStr]
   );
 
   return (

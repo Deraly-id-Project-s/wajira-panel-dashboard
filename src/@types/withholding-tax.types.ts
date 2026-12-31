@@ -75,6 +75,7 @@ export interface WithholdingTaxPayload {
   company_id?: number | string;
   source: string;
   cash_id?: number | null;
+  do_invoice_id?: number | null;
   unit_transaction_id?: number | null;
   withholding_number: string;
   withholding_age?: number;
@@ -89,6 +90,7 @@ export interface WithholdingTaxListParams extends PaginationParams {
   source?: string;
   company_id?: number | string;
   cash_id?: number | string;
+  do_invoice_id?: number | string;
   withholding_number?: string;
   withholding_age?: number | string;
   pph_amount?: number | string;

@@ -15,6 +15,8 @@ import { useKas } from '@/hooks/useKas';
 
 interface Props {
   data: Transaction[];
+  loading?: boolean;
+  emptyMessage?: string;
   onEdit: (trx: Transaction) => void;
   onDelete: (trx: Transaction) => void;
   onSyncCashFlow?: (trx: Transaction) => void;
@@ -178,7 +180,16 @@ function getKasColumnValue(trx: Transaction, cfg: KasColumnConfig): { amount: nu
   };
 }
 
-export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEdit, canDelete }: Props) {
+export function TransactionTable({
+  data,
+  loading = false,
+  emptyMessage = 'Belum ada data arus transaksi.',
+  onEdit,
+  onDelete,
+  onSyncCashFlow,
+  canEdit,
+  canDelete,
+}: Props) {
   const { companyId } = useCompany();
   const { data: kasResponse } = useKas(companyId || undefined);
   const kasList = useMemo(() => kasResponse?.data ?? [], [kasResponse?.data]);
@@ -405,8 +416,10 @@ export function TransactionTable({ data, onEdit, onDelete, onSyncCashFlow, canEd
     <BaseTable
       data={data}
       columns={columns}
+      loading={loading}
+      emptyMessage={emptyMessage}
       headerGroups={headerGroups}
-      footer={footer}
+      footer={data.length > 0 ? footer : undefined}
     />
   );
 }

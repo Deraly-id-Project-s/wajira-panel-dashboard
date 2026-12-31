@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input';
 import { InputDate } from '@/components/ui/input-date';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { SearchableSelect, type SearchableSelectOption } from '@/components/features/vehicle-data/SearchableSelect';
+import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
 import { useCreateWithholdingTax, useUpdateWithholdingTax } from '@/hooks/useWithholdingTax';
+import { useDoInvoices } from '@/hooks/useDoInvoice';
 import { useKas } from '@/hooks/useKas';
 import { toast } from 'sonner';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -45,6 +46,7 @@ export default function BuktiPotongForm({ item, companyId, onSuccess: onFinish, 
   const effectiveCompanyId = String(sessionCompanyId || getStoredCompanyId() || companyId || '');
   const [source, setSource] = useState<'internal' | 'external'>('internal');
   const [cashId, setCashId] = useState<string>('');
+  const [doInvoiceId, setDoInvoiceId] = useState<string>('');
   const [unitTransactionId, setUnitTransactionId] = useState<string>('');
   const [noInvoice, setNoInvoice] = useState<string>('');
   const [withholdingNumber, setWithholdingNumber] = useState('');
@@ -55,11 +57,26 @@ export default function BuktiPotongForm({ item, companyId, onSuccess: onFinish, 
   const [paymentDate, setPaymentDate] = useState<string>(() => getFormattedPaymentDate(item?.payment_date));
 
   const { data: kasData, isLoading: isLoadingKas } = useKas(effectiveCompanyId);
+  const { data: doInvoicesData, isLoading: isLoadingDoInvoices } = useDoInvoices({
+    page: 1,
+    perPage: 100,
+    company_id: effectiveCompanyId || undefined,
+    enabled: Boolean(effectiveCompanyId),
+  });
 
   const { mutate: createItem, isPending: isCreating } = useCreateWithholdingTax();
   const { mutate: updateItem, isPending: isUpdating } = useUpdateWithholdingTax();
 
   const isPending = isCreating || isUpdating;
+
+  const doInvoiceOptions: SearchableSelectOption[] = useMemo(() => {
+    const list = doInvoicesData?.data ?? [];
+    return list.map((inv: any) => ({
+      value: String(inv.id),
+      label: inv.code || `INV-${inv.id}`,
+      subtitle: inv.subject || inv.date || undefined,
+    }));
+  }, [doInvoicesData]);
 
   const kasOptions: SearchableSelectOption[] = useMemo(() => {
     if (!kasData?.data) return [];
@@ -84,6 +101,7 @@ export default function BuktiPotongForm({ item, companyId, onSuccess: onFinish, 
     if (item) {
       setSource((item.source as 'internal' | 'external') || 'internal');
       setCashId(item.cash_id ? String(item.cash_id) : '');
+      setDoInvoiceId(item.do_invoice_id ? String(item.do_invoice_id) : '');
       setUnitTransactionId(item.unit_transaction_id ? String(item.unit_transaction_id) : '');
       setNoInvoice(item.no_invoice || '');
       setWithholdingNumber(item.withholding_number || '');
@@ -95,6 +113,7 @@ export default function BuktiPotongForm({ item, companyId, onSuccess: onFinish, 
     } else {
       setSource('internal');
       setCashId('');
+      setDoInvoiceId('');
       setUnitTransactionId('');
       setNoInvoice('');
       setWithholdingNumber('');
@@ -159,6 +178,10 @@ export default function BuktiPotongForm({ item, companyId, onSuccess: onFinish, 
 
     if (cashId) {
       payload.cash_id = Number(cashId);
+    }
+
+    if (doInvoiceId) {
+      payload.do_invoice_id = Number(doInvoiceId);
     }
 
     if (unitTransactionId && unitTransactionId.trim() !== '') {
@@ -251,6 +274,30 @@ export default function BuktiPotongForm({ item, companyId, onSuccess: onFinish, 
           <p className="mt-1 text-sm text-slate-500">Masukkan nomor invoice, nomor bukti potong, dan masa pemotongan.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-2">
+            <Label>DO Invoice Terkait</Label>
+            <SearchableSelect
+              value={doInvoiceId}
+              onChange={(val) => {
+                setDoInvoiceId(val);
+                if (val) {
+                  const matched = (doInvoicesData?.data ?? []).find((inv: any) => String(inv.id) === val);
+                  if (matched?.code) {
+                    setNoInvoice(matched.code);
+                  }
+                }
+              }}
+              options={doInvoiceOptions}
+              placeholder="Pilih DO Invoice (opsional)"
+              searchPlaceholder="Cari nomor invoice..."
+              emptyText="DO Invoice tidak ditemukan"
+              loading={isLoadingDoInvoices}
+              allowClear
+              clearLabel="-- Tanpa DO Invoice --"
+              disabled={isPending}
+              className="bg-white"
+            />
+          </div>
           <div className="space-y-2">
             <Label>Nomor Invoice <RequiredMark /></Label>
             <Input

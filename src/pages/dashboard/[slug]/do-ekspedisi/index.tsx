@@ -18,12 +18,63 @@ import {
   useDoEkspedisis,
 } from '@/hooks/useDoEkspedisi';
 import { PageHeader } from '@/components/ui/page-header';
+import { HelperBox, type HelperStatusItem } from '@/components/common/helper-box';
 import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useQueryParamsTable } from '@/hooks/useQueryParamsTable';
 import { useReportTemplatePrint } from '@/hooks/useReportTemplatePrint';
 import { getCompanyName, getLetterheadByCompanyId, resolveCompanyId } from '@/lib/print-letterhead';
 import { resolveResourceUuid } from '@/lib/utils';
+
+const DO_EKSPEDISI_STATUS_HELP: HelperStatusItem[] = [
+  {
+    key: 'draft',
+    label: 'Draft',
+    description:
+      'Draf awal DO Ekspedisi yang dibuat dari DO Order List dan belum dikonfirmasi ke driver. Data masih dapat diubah.',
+    note: 'Masih bisa diupdate',
+    isEditable: true,
+  },
+  {
+    key: 'confirm',
+    label: 'Confirm',
+    description:
+      'DO Ekspedisi telah dikonfirmasi oleh driver atau operasional dan siap memasuki tahap pengiriman.',
+  },
+  {
+    key: 'process',
+    label: 'Process',
+    description:
+      'Armada dan driver sedang dalam proses pengiriman muatan di lapangan sesuai rute dan tujuan yang ditentukan.',
+  },
+  {
+    key: 'done',
+    label: 'Done',
+    description:
+      'Pengiriman telah selesai dilaksanakan di tujuan. Status bersifat final dan akan memperbarui status DO Order List terkait.',
+  },
+  {
+    key: 'failed',
+    label: 'Failed',
+    description:
+      'Pengiriman gagal diselesaikan karena kendala operasional atau pembatalan proses di lapangan.',
+    isException: true,
+  },
+  {
+    key: 'pending',
+    label: 'Pending',
+    description:
+      'Pengiriman ditunda sementara waktu menunggu kesiapan atau konfirmasi lanjutan sebelum diproses kembali.',
+    isException: true,
+  },
+  {
+    key: 'reject',
+    label: 'Reject',
+    description:
+      'Penolakan DO Ekspedisi oleh driver atau operasional sehingga penugasan pengiriman dibatalkan.',
+    isException: true,
+  },
+];
 
 export default function DOEkspedisiPage() {
   const router = useRouter();
@@ -144,19 +195,27 @@ export default function DOEkspedisiPage() {
             />
           }
           actions={
-            search ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSearchInput('');
-                  updateQuery({ search: undefined, page: 1 });
-                }}
-                className="rounded-md border-slate-200 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer h-9 text-xs px-3"
-              >
-                Reset
-              </Button>
-            ) : null
+            <div className="flex items-center gap-2">
+              {search && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearchInput('');
+                    updateQuery({ search: undefined, page: 1 });
+                  }}
+                  className="rounded-md border-slate-200 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer h-9 text-xs px-3"
+                >
+                  Reset
+                </Button>
+              )}
+              <HelperBox
+                title="Informasi Status DO Ekspedisi"
+                description="Pilih setiap tahap pada alur linier di bawah untuk melihat keterangan status pengiriman."
+                statuses={DO_EKSPEDISI_STATUS_HELP}
+                triggerLabel="Informasi status DO Ekspedisi"
+              />
+            </div>
           }
         >
           <DOEkspedisiTable

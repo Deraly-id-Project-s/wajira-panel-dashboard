@@ -10,6 +10,7 @@ const orderListCargoItemSchema = z.object({
 const orderListItemSchema = z.object({
   localId: z.string(),
   id: z.number().optional(),
+  customerId: z.string().min(1, 'Customer wajib dipilih'),
   tarifId: z.string().min(1, 'Tarif wajib dipilih'),
   vehicleType: z.enum(['towing', 'cdd', 'fuso']),
   vehicleId: z.string().min(1, 'Kendaraan wajib dipilih'),
@@ -22,13 +23,24 @@ const orderListItemSchema = z.object({
   expeditionInvoice: z.coerce.number().min(0),
 });
 
+const safeNonNegativeNumber = (fallback = 0) =>
+  z.preprocess((value) => {
+    if (value === '' || value === null || value === undefined) return fallback;
+    const num = typeof value === 'number' ? value : Number(value);
+    return Number.isFinite(num) ? num : fallback;
+  }, z.number().min(0, 'Nilai tidak boleh negatif'));
+
 export const orderListFormSchema = z.object({
-  customerId: z.string().min(1, 'Customer wajib dipilih'),
+  customerId: z.string().optional().default(''),
   status: z.enum(['draft', 'deliver', 'process', 'done', 'reject']),
-  invoiceBill: z.coerce.number().min(0),
-  ppn: z.coerce.number().min(0),
-  pph: z.coerce.number().min(0).optional(),
-  ujDriver: z.coerce.number().min(0),
+  hasPpn: z.boolean().default(false),
+  hasPph: z.boolean().default(false),
+  ppnRate: safeNonNegativeNumber(1.1),
+  pphRate: safeNonNegativeNumber(2),
+  invoiceBill: safeNonNegativeNumber(0),
+  ppn: safeNonNegativeNumber(0),
+  pph: safeNonNegativeNumber(0),
+  ujDriver: safeNonNegativeNumber(0),
   note: z.string().optional().default(''),
   items: z.array(orderListItemSchema).min(1, 'Minimal satu tarif harus ditambahkan'),
 }).superRefine((values, context) => {

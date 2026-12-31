@@ -118,16 +118,28 @@ export function DoInvoiceForm({ mode, initialData }: DoInvoiceFormProps) {
     return records.filter((ol) => {
       const id = Number(ol.id);
       if (selectedIdsSet.has(id)) return false;
+      if (ol.status !== 'done') return false;
       if (ol.isHasInvoice && !initialOrderIds.has(id)) return false;
       return true;
     });
   }, [orderListQuery.data?.data, selectedIdsSet, initialOrderIds]);
 
+  const resolveOrderCustomerName = (ol: OrderList) => {
+    const routeCustomers = Array.from(
+      new Set(
+        (ol.tarifs ?? [])
+          .map((t) => t.customer?.name)
+          .filter((name): name is string => Boolean(name)),
+      ),
+    );
+    return routeCustomers.join(', ') || ol.customer?.name || '-';
+  };
+
   const orderOptions = React.useMemo<SearchableSelectOption[]>(
     () =>
       availableOrderLists.map((ol) => ({
         value: String(ol.id),
-        label: `${ol.code} — ${ol.customer?.name || '-'}`,
+        label: `${ol.code} — ${resolveOrderCustomerName(ol)}`,
         subtitle: `Tagihan: ${currenciesFormat('idr', Number(ol.billInvoice ?? 0))}`,
       })),
     [availableOrderLists],
@@ -145,7 +157,7 @@ export function DoInvoiceForm({ mode, initialData }: DoInvoiceFormProps) {
         id: Number(matched.id),
         doOrderlistId: Number(matched.id),
         code: matched.code || `OL #${matched.id}`,
-        customerName: matched.customer?.name || '-',
+        customerName: resolveOrderCustomerName(matched),
         billInvoice: Number(matched.billInvoice ?? 0),
         hasPpn: false,
       },

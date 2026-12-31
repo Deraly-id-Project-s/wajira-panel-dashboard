@@ -1,14 +1,20 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { clearStoredCompanyId, getStoredCompanyId, setStoredCompanyId } from "@/lib/session/storage"
 import { getToken } from "@/lib/auth"
 import { Company, fetchUserCompanies } from "@/services/company.service"
 
 type CompanyAccessStatus = "idle" | "loading" | "ready" | "error"
 
+const ACTIVE_COMPANY_LOGO_KEY = "active_company_logo_url"
+
 interface CompanyContextValue {
     companyId: string | null
     isLoading: boolean
     companies: Company[]
+    activeCompany: Company | null
+    activeCompanyLogoUrl: string | null
+    isSingleCompany: boolean
+    hasMultipleCompanies: boolean
     companyAccessStatus: CompanyAccessStatus
     companyAccessError: string | null
     setCompanyId: (id: string) => void
@@ -40,11 +46,22 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
     function setCompanyId(id: string) {
         setStoredCompanyId(id)
         setCompanyIdState(id)
+        if (typeof window !== "undefined") {
+            const matched = companiesRef.current.find((c) => String(c.id) === String(id))
+            if (matched?.logo_url) {
+                localStorage.setItem(ACTIVE_COMPANY_LOGO_KEY, matched.logo_url)
+            } else {
+                localStorage.removeItem(ACTIVE_COMPANY_LOGO_KEY)
+            }
+        }
     }
 
     function clearCompanyId() {
         clearStoredCompanyId()
         setCompanyIdState(null)
+        if (typeof window !== "undefined") {
+            localStorage.removeItem(ACTIVE_COMPANY_LOGO_KEY)
+        }
     }
 
     const isCompanyAccessVerified = useCallback(() => {
@@ -98,12 +115,33 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
         return request
     }, [])
 
+    const isSingleCompany = companies.length === 1
+    const hasMultipleCompanies = companies.length > 1
+
+    const activeCompany = useMemo(() => {
+        if (companies.length === 0) return null
+        if (isSingleCompany) return companies[0]
+        return companies.find((c) => String(c.id) === String(companyId)) ?? null
+    }, [companies, companyId, isSingleCompany])
+
+    const activeCompanyLogoUrl = useMemo(() => {
+        if (activeCompany?.logo_url) return activeCompany.logo_url
+        if (typeof window !== "undefined") {
+            return localStorage.getItem(ACTIVE_COMPANY_LOGO_KEY)
+        }
+        return null
+    }, [activeCompany])
+
     return (
         <CompanyContext.Provider
             value={{
                 companyId,
                 isLoading,
                 companies,
+                activeCompany,
+                activeCompanyLogoUrl,
+                isSingleCompany,
+                hasMultipleCompanies,
                 companyAccessStatus,
                 companyAccessError,
                 setCompanyId,

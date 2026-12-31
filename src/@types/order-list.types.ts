@@ -42,6 +42,8 @@ export interface OrderListTarifItem {
   doOrderListId: number;
   tarifId: number;
   deliveryDestination: string;
+  customerId?: number | null;
+  customer?: OrderListCustomer;
   vehicleType?: OrderListVehicleType | null;
   vehicleId?: number | null;
   driverId?: number | null;
@@ -75,10 +77,14 @@ export interface OrderList {
   id: number;
   uuid?: string;
   code: string;
-  customerId: number;
+  customerId?: number;
   status: OrderListStatus;
   isHasInvoice: boolean;
   canMarkDone: boolean;
+  hasPpn?: boolean;
+  hasPph?: boolean;
+  ppnRate?: number | null;
+  pphRate?: number | null;
   vehicleType?: OrderListVehicleType | null;
   billInvoice: number;
   ppn: number;
@@ -96,6 +102,7 @@ export interface OrderList {
   deliveryDestination: string;
   vehicles: OrderListVehicle[];
   customer?: OrderListCustomer;
+  customers?: OrderListCustomer[];
   tarifs: OrderListTarifItem[];
   expeditions: unknown[];
   createdAt?: string;
@@ -135,19 +142,31 @@ export interface OrderListTarifItemListParams extends PaginationParams {
 }
 
 export interface CreateOrderListPayload {
-  customer_id: number;
+  customer_id?: number;
   company_id: number;
   description?: string;
+  has_ppn?: boolean;
+  has_pph?: boolean;
+  ppn_rate?: number | null;
+  ppn_amount?: number | null;
+  pph_rate?: number | null;
+  pph_amount?: number | null;
 }
 
 export interface UpdateOrderListPayload {
-  customer_id: number;
+  customer_id?: number;
   status: Exclude<OrderListStatus, 'reject'> | OrderListStatus;
   invoice_bill: number;
   bill_invoice?: number;
   vehicle_type?: OrderListVehicleType;
   note?: string;
   description?: string;
+  has_ppn?: boolean;
+  has_pph?: boolean;
+  ppn_rate?: number | null;
+  ppn_amount?: number | null;
+  pph_rate?: number | null;
+  pph_amount?: number | null;
   uj_driver?: number;
   loading_in?: string;
   loading_out?: string;
@@ -155,6 +174,7 @@ export interface UpdateOrderListPayload {
 
 export interface CreateOrderListTarifPayload {
   do_orderlist_id: number;
+  customer_id?: number;
   tarif_id: number;
   vehicle_type: OrderListVehicleType;
   delivery_destination: string;
@@ -164,6 +184,7 @@ export interface CreateOrderListTarifPayload {
 
 export interface UpdateOrderListTarifPayload {
   delivery_destination: string;
+  customer_id?: number;
   tarif_id?: number;
   vehicle_type?: OrderListVehicleType;
   vehicle_id?: number;

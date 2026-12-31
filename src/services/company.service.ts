@@ -10,6 +10,15 @@ export interface CompanyModule {
   updated_at?: string | null;
 }
 
+export interface CompanyPreferenceSummary {
+  id?: number;
+  company_id?: number;
+  logo_path?: string | null;
+  logo_dark_path?: string | null;
+  app_name?: string | null;
+  primary_color?: string | null;
+}
+
 export interface Company {
   id: number;
   uuid?: string;
@@ -18,6 +27,8 @@ export interface Company {
   code?: string;
   description?: string | null;
   type?: string;
+  logo_url?: string | null;
+  company_preference?: CompanyPreferenceSummary | null;
   created_at?: string | null;
   updated_at?: string | null;
   modules?: CompanyModule[];

@@ -47,6 +47,7 @@ export const getWithholdingTaxList = async (params: WithholdingTaxListParams): P
       source: params.source,
       company_id: params.company_id,
       cash_id: params.cash_id,
+      do_invoice_id: params.do_invoice_id,
       withholding_number: params.withholding_number,
       withholding_age: params.withholding_age,
       pph_amount: params.pph_amount,
@@ -76,6 +77,7 @@ export const createWithholdingTax = async (payload: WithholdingTaxPayload): Prom
     
     if (payload.source) data.append('source', payload.source);
     if (payload.cash_id != null) data.append('cash_id', String(payload.cash_id));
+    if (payload.do_invoice_id != null) data.append('do_invoice_id', String(payload.do_invoice_id));
     if (payload.unit_transaction_id != null) data.append('unit_transaction_id', String(payload.unit_transaction_id));
     if (payload.withholding_number) data.append('withholding_number', payload.withholding_number);
     if (payload.withholding_age != null && !Number.isNaN(payload.withholding_age)) data.append('withholding_age', String(payload.withholding_age));
@@ -102,6 +104,7 @@ export const updateWithholdingTax = async (id: string | number, payload: Withhol
     
     if (payload.source) data.append('source', payload.source);
     if (payload.cash_id != null) data.append('cash_id', String(payload.cash_id));
+    if (payload.do_invoice_id != null) data.append('do_invoice_id', String(payload.do_invoice_id));
     if (payload.unit_transaction_id != null) data.append('unit_transaction_id', String(payload.unit_transaction_id));
     if (payload.withholding_number) data.append('withholding_number', payload.withholding_number);
     if (payload.withholding_age != null && !Number.isNaN(payload.withholding_age)) data.append('withholding_age', String(payload.withholding_age));

@@ -211,9 +211,8 @@ export function UserLogReportPageView() {
     if (canViewDetail) {
       cols.push({
         header: 'Aksi',
-        className: 'w-[72px] text-right',
         cell: (item) => (
-          <div className="flex justify-end">
+          <div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button

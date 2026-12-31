@@ -10,6 +10,8 @@ import type { Tarif } from '@/@types/tarif.types';
 import { SearchableSelect, type SearchableSelectOption } from '@/components/features/vehicle-data/SearchableSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -49,6 +51,7 @@ import { applyApiFormErrors } from '@/utils/apiErrorHandler';
 export interface OrderListFormItemValue {
   localId: string;
   id?: number;
+  customerId: string;
   tarifId: string;
   vehicleType: OrderListVehicleType;
   vehicleId: string;
@@ -125,6 +128,7 @@ const toItemDefaults = (order?: OrderList | null): OrderListFormItemValue[] => {
     return [
       {
         localId: createItemId(),
+        customerId: '',
         tarifId: '',
         vehicleType: 'fuso',
         vehicleId: '',
@@ -142,6 +146,7 @@ const toItemDefaults = (order?: OrderList | null): OrderListFormItemValue[] => {
   return order.tarifs.map((item) => ({
     localId: createItemId(),
     id: item.id,
+    customerId: item.customerId ? String(item.customerId) : order.customerId ? String(order.customerId) : '',
     tarifId: item.tarifId ? String(item.tarifId) : item.tarif?.id ? String(item.tarif.id) : '',
     vehicleType: item.vehicleType ?? 'fuso',
     vehicleId: item.vehicleId ? String(item.vehicleId) : '',
@@ -211,6 +216,7 @@ export function OrderListForm({
 
   const [localCustomers, setLocalCustomers] = React.useState<any[]>([]);
   const [isCreateCustomerOpen, setIsCreateCustomerOpen] = React.useState(false);
+  const [activeCustomerIndex, setActiveCustomerIndex] = React.useState<number | null>(null);
 
   const [localTarifRecords, setLocalTarifRecords] = React.useState<Tarif[]>([]);
   const [isCreateTarifOpen, setIsCreateTarifOpen] = React.useState(false);
@@ -257,8 +263,11 @@ export function OrderListForm({
 
       toast.success('Customer berhasil ditambahkan');
       setLocalCustomers((prev) => [...prev, created]);
-      setValue('customerId', String(created.id), { shouldValidate: true, shouldDirty: true });
+      if (activeCustomerIndex !== null) {
+        setValue(`items.${activeCustomerIndex}.customerId`, String(created.id), { shouldValidate: true, shouldDirty: true });
+      }
       setIsCreateCustomerOpen(false);
+      setActiveCustomerIndex(null);
       customerForm.reset({
         name: '',
         address: '',
@@ -449,6 +458,10 @@ export function OrderListForm({
     defaultValues: {
       customerId: initialData?.customerId ? String(initialData.customerId) : '',
       status: initialData?.status ?? 'draft',
+      hasPpn: Boolean(initialData?.hasPpn),
+      hasPph: Boolean(initialData?.hasPph),
+      ppnRate: Number(initialData?.ppnRate ?? 1.1),
+      pphRate: Number(initialData?.pphRate ?? 2),
       invoiceBill: Number(initialData?.billInvoice ?? 0),
       ppn: Number(initialData?.ppn ?? 0),
       pph: Number(initialData?.pph ?? 0),
@@ -471,6 +484,10 @@ export function OrderListForm({
     reset({
       customerId: initialData?.customerId ? String(initialData.customerId) : '',
       status: initialData?.status ?? 'draft',
+      hasPpn: Boolean(initialData?.hasPpn),
+      hasPph: Boolean(initialData?.hasPph),
+      ppnRate: Number(initialData?.ppnRate ?? 1.1),
+      pphRate: Number(initialData?.pphRate ?? 2),
       invoiceBill: Number(initialData?.billInvoice ?? 0),
       ppn: Number(initialData?.ppn ?? 0),
       pph: Number(initialData?.pph ?? 0),
@@ -486,10 +503,16 @@ export function OrderListForm({
   });
 
   const watchedItems = useWatch({ control, name: 'items' });
-  const customerId = useWatch({ control, name: 'customerId' });
+  const watchedHasPpn = useWatch({ control, name: 'hasPpn' });
+  const watchedHasPph = useWatch({ control, name: 'hasPph' });
+  const watchedPpnRate = useWatch({ control, name: 'ppnRate' });
+  const watchedPphRate = useWatch({ control, name: 'pphRate' });
   const invoiceBill = useWatch({ control, name: 'invoiceBill' });
   const watchedPpn = useWatch({ control, name: 'ppn' });
   const watchedPph = useWatch({ control, name: 'pph' });
+
+  const isPpnCustomRef = React.useRef(false);
+  const isPphCustomRef = React.useRef(false);
 
   const watchedUjDriver = useWatch({ control, name: 'ujDriver' });
 const collectSelectedItemIds = (
@@ -645,12 +668,34 @@ const collectSelectedItemIds = (
           bill_invoice: Number(invoiceBill),
         });
 
-        setValue('ppn', formula.ppn.value, { shouldDirty: true });
-        setValue('pph', formula.pph.value, { shouldDirty: true });
-        setValue('ujDriver', formula.uj_driver, { shouldDirty: true });
-
         setPpnInfo({ name: formula.ppn.name, rate: formula.ppn.rate });
         setPphInfo({ name: formula.pph.name, rate: formula.pph.rate });
+
+        if (initialData?.ppnRate == null) {
+          setValue('ppnRate', formula.ppn.rate, { shouldDirty: false });
+        }
+        if (initialData?.pphRate == null) {
+          setValue('pphRate', formula.pph.rate, { shouldDirty: false });
+        }
+
+        const activePpnRate = Number(initialData?.ppnRate ?? formula.ppn.rate ?? 0);
+        const activePphRate = Number(initialData?.pphRate ?? formula.pph.rate ?? 0);
+
+        if (!isPpnCustomRef.current) {
+          setValue(
+            'ppn',
+            watchedHasPpn ? Math.round(Number(invoiceBill || 0) * (activePpnRate / 100)) : 0,
+            { shouldDirty: true },
+          );
+        }
+        if (!isPphCustomRef.current) {
+          setValue(
+            'pph',
+            watchedHasPph ? Math.round(Number(invoiceBill || 0) * (activePphRate / 100)) : 0,
+            { shouldDirty: true },
+          );
+        }
+        setValue('ujDriver', formula.uj_driver, { shouldDirty: true });
       } catch (error) {
         console.error('Failed to fetch formula:', error);
       } finally {
@@ -659,7 +704,31 @@ const collectSelectedItemIds = (
     };
 
     fetchFormula();
-  }, [vehicleType, tarifIds, invoiceBill, setValue]);
+  }, [vehicleType, tarifIds, invoiceBill, watchedHasPpn, watchedHasPph, initialData?.ppnRate, initialData?.pphRate, setValue]);
+
+  React.useEffect(() => {
+    const baseBill = Number(invoiceBill || 0);
+    if (!watchedHasPpn) {
+      setValue('ppn', 0);
+      return;
+    }
+    if (!isPpnCustomRef.current) {
+      const rate = Number(watchedPpnRate ?? 0);
+      setValue('ppn', Math.round(baseBill * (rate / 100)), { shouldDirty: true });
+    }
+  }, [invoiceBill, watchedHasPpn, watchedPpnRate, setValue]);
+
+  React.useEffect(() => {
+    const baseBill = Number(invoiceBill || 0);
+    if (!watchedHasPph) {
+      setValue('pph', 0);
+      return;
+    }
+    if (!isPphCustomRef.current) {
+      const rate = Number(watchedPphRate ?? 0);
+      setValue('pph', Math.round(baseBill * (rate / 100)), { shouldDirty: true });
+    }
+  }, [invoiceBill, watchedHasPph, watchedPphRate, setValue]);
 
   const onInvalid = (errs: any) => {
     console.error('Form validation failed:', errs);
@@ -703,50 +772,11 @@ const collectSelectedItemIds = (
             {/* ── Section 1: Informasi Utama ── */}
             <div>
               <h2 className="text-lg font-semibold text-foreground tracking-tight">Informasi Utama</h2>
-              <p className="text-sm text-gray-500 mt-1">Pilih pelanggan dan tentukan catatan atau keterangan tambahan</p>
+              <p className="text-sm text-gray-500 mt-1">Tentukan catatan atau keterangan tambahan pesanan</p>
               <div className="h-px bg-muted/60" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField
-                control={control}
-                name="customerId"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col min-w-0 relative pb-5">
-                    <FormLabel className="text-sm font-medium">Customer<RequiredMark /></FormLabel>
-                    <FormControl>
-                      <SelectAdd
-                        onAdd={() => {
-                          customerForm.reset({
-                            name: '',
-                            address: '',
-                            npwp: '',
-                            pic: '',
-                            phone: '',
-                            map_link: '',
-                          });
-                          setIsCreateCustomerOpen(true);
-                        }}
-                        addLabel="Tambah customer"
-                        addVariant="default"
-                      >
-                        <SearchableSelect
-                          value={field.value}
-                          onChange={field.onChange}
-                          options={mergedCustomerOptions}
-                          placeholder="Pilih customer"
-                          searchPlaceholder="Cari customer..."
-                          loading={customerLoading}
-                          onSearchChange={onCustomerSearch}
-                          className="bg-transparent"
-                        />
-                      </SelectAdd>
-                    </FormControl>
-                    <FormMessage className="absolute bottom-0 text-[11px] leading-none mt-0" />
-                  </FormItem>
-                )}
-              />
-
+            <div className="grid grid-cols-1 gap-6">
               <FormField
                 control={control}
                 name="note"
@@ -801,7 +831,47 @@ const collectSelectedItemIds = (
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FormField
+                        control={control}
+                        name={`items.${index}.customerId`}
+                        render={({ field: customerField }) => (
+                          <FormItem className="flex flex-col min-w-0 relative pb-5">
+                            <FormLabel className="text-sm font-medium">Customer<RequiredMark /></FormLabel>
+                            <FormControl>
+                              <SelectAdd
+                                onAdd={() => {
+                                  setActiveCustomerIndex(index);
+                                  customerForm.reset({
+                                    name: '',
+                                    address: '',
+                                    npwp: '',
+                                    pic: '',
+                                    phone: '',
+                                    map_link: '',
+                                  });
+                                  setIsCreateCustomerOpen(true);
+                                }}
+                                addLabel="Tambah customer"
+                                addVariant="default"
+                              >
+                                <SearchableSelect
+                                  value={customerField.value}
+                                  onChange={customerField.onChange}
+                                  options={mergedCustomerOptions}
+                                  placeholder="Pilih customer"
+                                  searchPlaceholder="Cari customer..."
+                                  loading={customerLoading}
+                                  onSearchChange={onCustomerSearch}
+                                  className="bg-transparent"
+                                />
+                              </SelectAdd>
+                            </FormControl>
+                            <FormMessage className="absolute bottom-0 text-[11px] leading-none mt-0" />
+                          </FormItem>
+                        )}
+                      />
+
                       <FormField
                         control={control}
                         name={`items.${index}.tarifId`}
@@ -860,7 +930,7 @@ const collectSelectedItemIds = (
                       </FormItem>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                       <FormField
                         control={control}
                         name={`items.${index}.deliveryDestination`}
@@ -1078,6 +1148,7 @@ const collectSelectedItemIds = (
                 const currentVehicleType = watchedItems?.[0]?.vehicleType ?? 'fuso';
                 append({
                   localId: createItemId(),
+                  customerId: '',
                   tarifId: '',
                   vehicleType: currentVehicleType,
                   vehicleId: '',
@@ -1112,7 +1183,7 @@ const collectSelectedItemIds = (
                     <FormLabel className="text-sm font-medium">Uang Jalan Driver (Total)</FormLabel>
                     <FormControl>
                       <MoneyInput
-                        value={field.value}
+                        value={Number(field.value ?? 0)}
                         onChangeValue={field.onChange}
                         placeholder="Masukkan nominal UJ driver"
                         className="bg-transparent"
@@ -1131,7 +1202,7 @@ const collectSelectedItemIds = (
                     <FormLabel className="text-sm font-medium">Invoice Ekspedisi<RequiredMark /></FormLabel>
                     <FormControl>
                       <MoneyInput
-                        value={field.value}
+                        value={Number(field.value ?? 0)}
                         onChangeValue={field.onChange}
                         placeholder="Masukkan nominal invoice"
                         className="bg-transparent"
@@ -1142,53 +1213,197 @@ const collectSelectedItemIds = (
                 )}
               />
 
-              <FormField
-                control={control}
-                name="ppn"
-                render={({ field }) => (
-                  <FormItem className="relative pb-5">
-                    <FormLabel className="text-sm font-medium">
-                      PPN {ppnInfo ? `(${ppnInfo.name} - ${ppnInfo.rate}%)` : ''}
-                    </FormLabel>
-                    <FormControl>
-                      <MoneyInput
-                        value={field.value}
-                        onChangeValue={field.onChange}
-                        disabled
-                        placeholder="Terisi otomatis..."
-                        className="bg-slate-50 border-slate-200 cursor-not-allowed"
-                      />
-                    </FormControl>
-                    <FormMessage className="absolute bottom-0 text-[11px] leading-none mt-0" />
-                  </FormItem>
-                )}
-              />
+              <div className="space-y-2">
+                <FormField
+                  control={control}
+                  name="ppn"
+                  render={({ field }) => (
+                    <FormItem className="relative pb-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <FormLabel className="text-sm font-medium">
+                          PPN ({Number(watchedPpnRate ?? ppnInfo?.rate ?? 1.1)}%)
+                        </FormLabel>
+                        <FormField
+                          control={control}
+                          name="ppnRate"
+                          render={({ field: rateField }) => (
+                            <div className="flex items-center gap-1">
+                              <Input
+                                type="number"
+                                step="0.1"
+                                min={0}
+                                max={100}
+                                disabled={!watchedHasPpn}
+                                value={Number(rateField.value ?? 0)}
+                                onChange={(e) => {
+                                  isPpnCustomRef.current = false;
+                                  const raw = parseFloat(e.target.value);
+                                  const nextRate = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;
+                                  rateField.onChange(nextRate);
+                                }}
+                                className="h-7 w-16 px-2 text-right text-xs tabular-nums bg-white disabled:bg-slate-50"
+                                aria-label="Persentase PPN"
+                              />
+                              <span className="text-xs text-slate-500">%</span>
+                            </div>
+                          )}
+                        />
+                      </div>
+                      <FormControl>
+                        <MoneyInput
+                          value={Number(field.value ?? 0)}
+                          onChangeValue={(val) => {
+                            isPpnCustomRef.current = true;
+                            field.onChange(Number.isFinite(val) ? val : 0);
+                          }}
+                          disabled={!watchedHasPpn}
+                          placeholder={watchedHasPpn ? 'Masukkan nominal PPN' : 'Centang untuk mengisi PPN'}
+                          className={
+                            watchedHasPpn
+                              ? 'bg-transparent'
+                              : 'bg-slate-50 border-slate-200 cursor-not-allowed'
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage className="text-[11px] leading-none mt-1" />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={control}
+                  name="hasPpn"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                      <FormControl>
+                        <Checkbox
+                          checked={Boolean(field.value)}
+                          onCheckedChange={(checked) => {
+                            const next = Boolean(checked);
+                            isPpnCustomRef.current = false;
+                            field.onChange(next);
+                            if (!next) {
+                              setValue('ppn', 0, { shouldDirty: true });
+                            }
+                          }}
+                        />
+                      </FormControl>
+                      <FormLabel className="text-xs font-medium text-slate-700 cursor-pointer">
+                        Tambahkan PPN
+                      </FormLabel>
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-              <FormField
-                control={control}
-                name="pph"
-                render={({ field }) => (
-                  <FormItem className="relative pb-5">
-                    <FormLabel className="text-sm font-medium">
-                      PPh {pphInfo ? `(${pphInfo.name} - ${pphInfo.rate}%)` : ''}
-                    </FormLabel>
-                    <FormControl>
-                      <MoneyInput
-                        value={field.value}
-                        onChangeValue={field.onChange}
-                        disabled
-                        placeholder="Terisi otomatis..."
-                        className="bg-slate-50 border-slate-200 cursor-not-allowed"
-                      />
-                    </FormControl>
-                    <FormMessage className="absolute bottom-0 text-[11px] leading-none mt-0" />
-                  </FormItem>
-                )}
-              />
+              <div className="space-y-2">
+                <FormField
+                  control={control}
+                  name="pph"
+                  render={({ field }) => (
+                    <FormItem className="relative pb-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <FormLabel className="text-sm font-medium">
+                          PPh ({Number(watchedPphRate ?? pphInfo?.rate ?? 2)}%)
+                        </FormLabel>
+                        <FormField
+                          control={control}
+                          name="pphRate"
+                          render={({ field: rateField }) => (
+                            <div className="flex items-center gap-1">
+                              <Input
+                                type="number"
+                                step="0.1"
+                                min={0}
+                                max={100}
+                                disabled={!watchedHasPph}
+                                value={Number(rateField.value ?? 0)}
+                                onChange={(e) => {
+                                  isPphCustomRef.current = false;
+                                  const raw = parseFloat(e.target.value);
+                                  const nextRate = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;
+                                  rateField.onChange(nextRate);
+                                }}
+                                className="h-7 w-16 px-2 text-right text-xs tabular-nums bg-white disabled:bg-slate-50"
+                                aria-label="Persentase PPh"
+                              />
+                              <span className="text-xs text-slate-500">%</span>
+                            </div>
+                          )}
+                        />
+                      </div>
+                      <FormControl>
+                        <MoneyInput
+                          value={Number(field.value ?? 0)}
+                          onChangeValue={(val) => {
+                            isPphCustomRef.current = true;
+                            field.onChange(Number.isFinite(val) ? val : 0);
+                          }}
+                          disabled={!watchedHasPph}
+                          placeholder={watchedHasPph ? 'Masukkan nominal PPh' : 'Centang untuk mengisi PPh'}
+                          className={
+                            watchedHasPph
+                              ? 'bg-transparent'
+                              : 'bg-slate-50 border-slate-200 cursor-not-allowed'
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage className="text-[11px] leading-none mt-1" />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={control}
+                  name="hasPph"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                      <FormControl>
+                        <Checkbox
+                          checked={Boolean(field.value)}
+                          onCheckedChange={(checked) => {
+                            const next = Boolean(checked);
+                            isPphCustomRef.current = false;
+                            field.onChange(next);
+                            if (!next) {
+                              setValue('pph', 0, { shouldDirty: true });
+                            }
+                          }}
+                        />
+                      </FormControl>
+                      <FormLabel className="text-xs font-medium text-slate-700 cursor-pointer">
+                        Tambahkan PPh
+                      </FormLabel>
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
 
-            <div className="rounded-md border border-dashed border-slate-200 bg-slate-50/50 p-4 text-sm text-slate-600 font-medium">
-              Ringkasan biaya: UJ Driver {formatOrderCurrency(watchedUjDriver)} • Invoice {formatOrderCurrency(invoiceBill)} • PPN {formatOrderCurrency(watchedPpn)} • PPh {formatOrderCurrency(watchedPph)}
+            <div className="flex flex-col gap-2 rounded-md border border-dashed border-slate-200 bg-slate-50/50 p-4 text-sm text-slate-600 font-medium sm:flex-row sm:items-center sm:justify-between">
+              <span>
+                Ringkasan biaya: UJ Driver {formatOrderCurrency(Number(watchedUjDriver ?? 0))} • Invoice {formatOrderCurrency(Number(invoiceBill ?? 0))} • PPN {formatOrderCurrency(Number(watchedPpn ?? 0))} • PPh {formatOrderCurrency(Number(watchedPph ?? 0))}
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge
+                  variant="outline"
+                  className={
+                    watchedHasPpn
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 rounded-full text-[11px]'
+                      : 'border-slate-200 bg-slate-100 text-slate-600 rounded-full text-[11px]'
+                  }
+                >
+                  {watchedHasPpn ? 'Melampirkan PPN' : 'Tanpa PPN'}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={
+                    watchedHasPph
+                      ? 'border-blue-200 bg-blue-50 text-blue-700 rounded-full text-[11px]'
+                      : 'border-slate-200 bg-slate-100 text-slate-600 rounded-full text-[11px]'
+                  }
+                >
+                  {watchedHasPph ? 'Melampirkan PPh' : 'Tanpa PPh'}
+                </Badge>
+              </div>
             </div>
 
             {/* ── Form Actions ── */}

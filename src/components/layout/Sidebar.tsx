@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useCompanyMenu } from '@/hooks/use-company-menu';
 import { MenuItem } from '@/types/menu.types';
 import { clearCompanyScopedQueries } from '@/lib/session/query-cache';
+import { CompanyLogo } from '@/components/common/CompanyLogo';
 import Image from 'next/image';
 import { AuthService } from '@/features/auth/services/auth.service';
 
@@ -279,8 +280,20 @@ function CompanySelector({
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { setCompanyId } = useCompany();
-  const selectedCompany = companies.find((c) => String(c.id) === String(companyId));
+  const { setCompanyId, isSingleCompany, activeCompany, activeCompanyLogoUrl } = useCompany();
+  const selectedCompany = activeCompany ?? companies.find((c) => String(c.id) === String(companyId));
+
+  if (isSingleCompany && selectedCompany) {
+    return (
+      <div className="flex w-full items-center gap-2.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-left shadow-xs">
+        <CompanyLogo name={selectedCompany.name} logoUrl={activeCompanyLogoUrl} size="sm" />
+        <div className="flex flex-col overflow-hidden text-left">
+          <span className="text-[10px] uppercase font-semibold text-red-400">Perusahaan</span>
+          <span className="text-sm font-medium text-gray-900 truncate uppercase">{selectedCompany.name}</span>
+        </div>
+      </div>
+    );
+  }
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -306,12 +319,15 @@ function CompanySelector({
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button className="flex w-full items-center justify-between rounded-md border cursor-pointer border-gray-300 bg-white px-3 py-1.5 text-left shadow-xs hover:bg-gray-50 transition-colors">
-          <div className="flex flex-col overflow-hidden text-left">
-            <span className="text-[10px] uppercase font-semibold text-red-400">Perusahaan</span>
-            <span className="font-medium text-gray-900 truncate uppercase">{selectedCompany ? selectedCompany.name : 'Select Company'}</span>
+        <button className="flex w-full items-center justify-between gap-2 rounded-md border cursor-pointer border-gray-300 bg-white px-3 py-1.5 text-left shadow-xs hover:bg-gray-50 transition-colors">
+          <div className="flex items-center gap-2.5 overflow-hidden text-left">
+            <CompanyLogo name={selectedCompany?.name} logoUrl={selectedCompany?.logo_url} size="sm" />
+            <div className="flex flex-col overflow-hidden text-left">
+              <span className="text-[10px] uppercase font-semibold text-red-400">Perusahaan</span>
+              <span className="font-medium text-gray-900 truncate uppercase">{selectedCompany ? selectedCompany.name : 'Pilih Perusahaan'}</span>
+            </div>
           </div>
-          <ChevronDown className={cn('h-4 w-4 text-gray-500 transition-transform', isOpen && 'rotate-180')} />
+          <ChevronDown className={cn('h-4 w-4 shrink-0 text-gray-500 transition-transform', isOpen && 'rotate-180')} />
         </button>
       </PopoverTrigger>
 
@@ -321,10 +337,13 @@ function CompanySelector({
             <button
               key={company.id}
               onClick={() => handleSelectCompany(company)}
-              className={cn('flex cursor-pointer w-full items-center justify-between rounded-md px-2 py-2 text-sm text-left hover:bg-gray-100', String(company.id) === String(companyId) && 'bg-gray-100')}
+              className={cn('flex cursor-pointer w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-left hover:bg-gray-100', String(company.id) === String(companyId) && 'bg-gray-100')}
             >
-              <span className="uppercase text-left">{company.name}</span>
-              {String(company.id) === String(companyId) && <Check className="h-4 w-4 text-primary" />}
+              <span className="flex items-center gap-2 min-w-0">
+                <CompanyLogo name={company.name} logoUrl={company.logo_url} size="sm" />
+                <span className="uppercase text-left truncate">{company.name}</span>
+              </span>
+              {String(company.id) === String(companyId) && <Check className="h-4 w-4 shrink-0 text-primary" />}
             </button>
           ))}
         </div>

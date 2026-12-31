@@ -889,20 +889,33 @@ export function OrderListDetailView({
       >
         <div className="space-y-6">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <Field
-              label="Customer"
-              value={
-                data.customer?.name ? (
-                  <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${data.customer.name}`}>
-                    {data.customer.name}
-                  </ReferenceLink>
-                ) : (
-                  '-'
-                )
-              }
-              icon={CircleUserRound}
-            />
-            <Field label="Kode Customer" value={data.customer?.code || '-'} icon={ClipboardList} />
+            {(() => {
+              const routeCustomers = Array.from(
+                new Set(
+                  routes
+                    .map((r) => r.customer?.name)
+                    .filter((name): name is string => Boolean(name)),
+                ),
+              );
+              const primaryCustomer = routeCustomers[0] || data.customer?.name;
+
+              return (
+                <Field
+                  label="Customer"
+                  value={
+                    primaryCustomer ? (
+                      <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${encodeURIComponent(primaryCustomer)}`}>
+                        {routeCustomers.length > 1 ? routeCustomers.join(', ') : primaryCustomer}
+                      </ReferenceLink>
+                    ) : (
+                      '-'
+                    )
+                  }
+                  icon={CircleUserRound}
+                />
+              );
+            })()}
+            <Field label="Kode Customer" value={routes[0]?.customer?.code || data.customer?.code || '-'} icon={ClipboardList} />
             <Field label="Tipe Armada" value={getOrderVehicleTypeLabel(data)} icon={Truck} />
             <Field label="DO Ekspedisi" value={`${expeditions.length} data`} icon={FileText} />
           </div>
@@ -989,6 +1002,19 @@ export function OrderListDetailView({
                     <RouteFlowIllustration route={route} />
 
                     <div className="grid gap-5 border-b border-slate-100 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <Field
+                        label="Customer"
+                        value={
+                          route.customer?.name ? (
+                            <ReferenceLink href={`/dashboard/${slug}/master/customer?search=${encodeURIComponent(route.customer.name)}`}>
+                              {route.customer.name}
+                            </ReferenceLink>
+                          ) : (
+                            '-'
+                          )
+                        }
+                        icon={CircleUserRound}
+                      />
                       <Field label="Jarak" value={`${Number(tarif?.distance ?? 0).toLocaleString('id-ID')} KM`} icon={Route} />
                       <Field
                         label="Kendaraan"

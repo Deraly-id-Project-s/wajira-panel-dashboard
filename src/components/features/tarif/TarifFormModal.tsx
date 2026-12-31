@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { SelectAdd } from '@/components/ui/select-add';
+import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/searchable-select';
 import { Plus, Trash2, MapPin, ArrowUp, ArrowDown } from 'lucide-react';
 import RequiredMark from '@/components/ui/required-mark';
 import { RouteFormModal } from '@/components/features/route/RouteFormModal';
@@ -77,6 +77,15 @@ export function TarifFormModal({ isOpen, onClose, onSave, isSubmitting = false }
                 .filter((id): id is string => Boolean(id))
         );
     }, [watchedRoutes]);
+
+    const routeSelectOptions = useMemo<SearchableSelectOption[]>(
+        () =>
+            routeOptions.map((opt) => ({
+                value: String(opt.id),
+                label: opt.name,
+            })),
+        [routeOptions]
+    );
 
     const handleRemoveRoute = (indexToRemove: number) => {
         const currentRoutes = form.getValues('routes') || [];
@@ -223,48 +232,29 @@ export function TarifFormModal({ isOpen, onClose, onSave, isSubmitting = false }
                                                 <Controller
                                                     control={form.control}
                                                     name={`routes.${index}.routeId`}
-                                                    render={({ field: routeField }) => (
-                                                        <SelectAdd
-                                                            onAdd={() => handleQuickAddRoute(index)}
-                                                            addLabel="Tambah Rute"
-                                                            addVariant="outline"
-                                                            containerClassName="w-full"
-                                                        >
-                                                            <Select
-                                                                value={routeField.value}
-                                                                onValueChange={routeField.onChange}
-                                                                disabled={isLoadingRoutes}
-                                                            >
-                                                                <SelectTrigger className="bg-white w-full h-9 text-xs">
-                                                                    <SelectValue placeholder={isLoadingRoutes ? 'Memuat rute...' : 'Pilih Rute'} />
-                                                                </SelectTrigger>
-                                                                <SelectContent className="max-h-56">
-                                                                    {routeOptions.map((opt) => {
-                                                                        const optIdStr = String(opt.id);
-                                                                        const isSelectedElsewhere =
-                                                                            optIdStr !== routeField.value && selectedRouteIds.has(optIdStr);
+                                                    render={({ field: routeField }) => {
+                                                        const disabledRouteIds = Array.from(selectedRouteIds).filter(
+                                                            (id) => id !== routeField.value
+                                                        );
 
-                                                                        return (
-                                                                            <SelectItem
-                                                                                key={opt.id}
-                                                                                value={optIdStr}
-                                                                                disabled={isSelectedElsewhere}
-                                                                            >
-                                                                                <span className="flex items-center justify-between w-full gap-2">
-                                                                                    <span>{opt.name}</span>
-                                                                                    {isSelectedElsewhere && (
-                                                                                        <span className="text-[10px] text-slate-400 italic shrink-0">
-                                                                                            (Sudah dipilih)
-                                                                                        </span>
-                                                                                    )}
-                                                                                </span>
-                                                                            </SelectItem>
-                                                                        );
-                                                                    })}
-                                                                </SelectContent>
-                                                            </Select>
-                                                        </SelectAdd>
-                                                    )}
+                                                        return (
+                                                            <SearchableSelect
+                                                                value={routeField.value}
+                                                                onChange={routeField.onChange}
+                                                                options={routeSelectOptions}
+                                                                placeholder={isLoadingRoutes ? 'Memuat rute...' : 'Pilih Rute'}
+                                                                searchPlaceholder="Cari rute..."
+                                                                emptyText="Rute tidak ditemukan"
+                                                                loading={isLoadingRoutes}
+                                                                disabled={isLoadingRoutes}
+                                                                disabledValues={disabledRouteIds}
+                                                                disabledLabel="Sudah dipilih"
+                                                                onActionClick={() => handleQuickAddRoute(index)}
+                                                                actionLabel="Tambah Rute"
+                                                                className="bg-white w-full h-9 text-xs"
+                                                            />
+                                                        );
+                                                    }}
                                                 />
 
                                                 <Controller

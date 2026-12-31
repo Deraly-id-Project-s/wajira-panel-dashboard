@@ -253,6 +253,8 @@ const mapOrderListTarifItem = (item: any, parent?: any): OrderListTarifItem => {
       item.pivot?.deliveryDestination,
     ),
     vehicleType,
+    customerId: item.customer_id != null ? Number(item.customer_id) : (item.customer?.id != null ? Number(item.customer.id) : null),
+    customer: mapOrderListCustomer(item.customer),
     vehicleId: item.vehicle_id != null ? Number(item.vehicle_id) : null,
     driverId: item.driver_id != null ? Number(item.driver_id) : null,
     vehicle: item.vehicle ? mapOrderListVehicle(item.vehicle) : undefined,
@@ -314,6 +316,20 @@ const mapOrderList = (item: any): OrderList => {
       : [];
   const tarifs = composeOrderListTarifs(tarifSource.map((entry: any) => mapOrderListTarifItem(entry, dataItem)), tarifItemSource.map((entry: any) => mapOrderListTarifLoadItem(entry)));
   const firstTarif = tarifs[0];
+  const rawCustomers = Array.isArray(dataItem?.customers)
+    ? dataItem.customers
+        .map((entry: any) => mapOrderListCustomer(entry))
+        .filter((entry: OrderListCustomer | undefined): entry is OrderListCustomer => Boolean(entry))
+    : [];
+  const tarifCustomers = tarifs
+    .map((entry) => entry.customer)
+    .filter((entry): entry is OrderListCustomer => Boolean(entry));
+  const mergedCustomers = Array.from(
+    new Map(
+      [...rawCustomers, ...tarifCustomers].map((customer) => [customer.id || customer.name, customer]),
+    ).values(),
+  );
+  const primaryCustomer = firstTarif?.customer ?? mergedCustomers[0] ?? mapOrderListCustomer(dataItem?.customer);
 
   return {
     id: Number(dataItem?.id ?? 0),
@@ -323,6 +339,10 @@ const mapOrderList = (item: any): OrderList => {
     status: (dataItem?.status ?? 'draft') as OrderList['status'],
     isHasInvoice: dataItem?.is_has_invoice === true || dataItem?.is_has_invoice === 1 || dataItem?.is_has_invoice === '1',
     canMarkDone: dataItem?.can_mark_done === true || dataItem?.can_mark_done === 1 || dataItem?.can_mark_done === '1',
+    hasPpn: Boolean(dataItem?.has_ppn),
+    hasPph: Boolean(dataItem?.has_pph),
+    ppnRate: dataItem?.ppn_rate != null ? toNumber(dataItem.ppn_rate) : null,
+    pphRate: dataItem?.pph_rate != null ? toNumber(dataItem.pph_rate) : null,
     vehicleType: normalizeVehicleType(dataItem?.vehicle_type ?? dataItem?.vehicleType ?? firstTarif?.vehicleType),
     billInvoice: toNumber(dataItem?.bill_invoice ?? dataItem?.invoice_bill),
     ppn: toNumber(dataItem?.ppn),
@@ -339,7 +359,8 @@ const mapOrderList = (item: any): OrderList => {
     invCdd: dataItem?.inv_cdd != null ? toNumber(dataItem.inv_cdd) : null,
     invFuso: dataItem?.inv_fuso != null ? toNumber(dataItem.inv_fuso) : null,
     vehicles: Array.isArray(dataItem?.vehicles) ? dataItem.vehicles.map(mapOrderListVehicle) : [],
-    customer: mapOrderListCustomer(dataItem?.customer),
+    customer: primaryCustomer,
+    customers: mergedCustomers.length ? mergedCustomers : (primaryCustomer ? [primaryCustomer] : []),
     tarifs,
     expeditions: Array.isArray(dataItem?.expeditions) ? dataItem.expeditions : [],
     createdAt: dataItem?.created_at,
@@ -349,21 +370,33 @@ const mapOrderList = (item: any): OrderList => {
 
 const buildCreateOrderListBody = (payload: CreateOrderListPayload) => {
   const body = new FormData();
-  body.append('customer_id', String(payload.customer_id));
+  if (payload.customer_id != null) body.append('customer_id', String(payload.customer_id));
   body.append('company_id', String(payload.company_id));
   if (payload.description != null) body.append('description', payload.description);
+  if (payload.has_ppn !== undefined) body.append('has_ppn', payload.has_ppn ? '1' : '0');
+  if (payload.ppn_rate != null) body.append('ppn_rate', String(payload.ppn_rate));
+  if (payload.ppn_amount != null) body.append('ppn_amount', String(payload.ppn_amount));
+  if (payload.has_pph !== undefined) body.append('has_pph', payload.has_pph ? '1' : '0');
+  if (payload.pph_rate != null) body.append('pph_rate', String(payload.pph_rate));
+  if (payload.pph_amount != null) body.append('pph_amount', String(payload.pph_amount));
   return body;
 };
 
 const buildUpdateOrderListBody = (payload: UpdateOrderListPayload) => {
   const body = new URLSearchParams();
-  body.append('customer_id', String(payload.customer_id));
+  if (payload.customer_id != null) body.append('customer_id', String(payload.customer_id));
   body.append('status', payload.status);
   body.append('invoice_bill', String(payload.invoice_bill));
   body.append('bill_invoice', String(payload.bill_invoice ?? payload.invoice_bill));
   if (payload.vehicle_type) body.append('vehicle_type', payload.vehicle_type);
   if (payload.description != null) body.append('description', payload.description);
   else if (payload.note != null) body.append('description', payload.note);
+  if (payload.has_ppn !== undefined) body.append('has_ppn', payload.has_ppn ? '1' : '0');
+  if (payload.ppn_rate != null) body.append('ppn_rate', String(payload.ppn_rate));
+  if (payload.ppn_amount != null) body.append('ppn_amount', String(payload.ppn_amount));
+  if (payload.has_pph !== undefined) body.append('has_pph', payload.has_pph ? '1' : '0');
+  if (payload.pph_rate != null) body.append('pph_rate', String(payload.pph_rate));
+  if (payload.pph_amount != null) body.append('pph_amount', String(payload.pph_amount));
   if (payload.uj_driver != null) body.append('uj_driver', String(payload.uj_driver));
   if (payload.loading_in != null) body.append('loading_in', payload.loading_in);
   if (payload.loading_out != null) body.append('loading_out', payload.loading_out);
@@ -373,6 +406,7 @@ const buildUpdateOrderListBody = (payload: UpdateOrderListPayload) => {
 const buildCreateOrderListTarifBody = (payload: CreateOrderListTarifPayload) => {
   const body = new FormData();
   body.append('do_orderlist_id', String(payload.do_orderlist_id));
+  if (payload.customer_id != null) body.append('customer_id', String(payload.customer_id));
   body.append('tarif_id', String(payload.tarif_id));
   body.append('vehicle_type', payload.vehicle_type);
   body.append('delivery_destination', payload.delivery_destination);

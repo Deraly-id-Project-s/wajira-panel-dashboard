@@ -84,14 +84,20 @@ export default function CreateOrderListPage() {
         return;
       }
       const created = await createOrderMutation.mutateAsync({
-        customer_id: Number(values.customerId),
         company_id: Number(companyId),
         description: values.note,
+        has_ppn: Boolean(values.hasPpn),
+        ppn_rate: values.hasPpn ? Number(values.ppnRate ?? 1.1) : null,
+        ppn_amount: values.hasPpn ? Math.round(Number(values.ppn ?? 0)) : null,
+        has_pph: Boolean(values.hasPph),
+        pph_rate: values.hasPph ? Number(values.pphRate ?? 2) : null,
+        pph_amount: values.hasPph ? Math.round(Number(values.pph ?? 0)) : null,
       });
 
       for (const item of values.items) {
         const createdTarif = await createTarifMutation.mutateAsync({
           do_orderlist_id: created.id,
+          customer_id: Number(item.customerId),
           tarif_id: Number(item.tarifId),
           vehicle_type: item.vehicleType,
           delivery_destination: item.deliveryDestination,

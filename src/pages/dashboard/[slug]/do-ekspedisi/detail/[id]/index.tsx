@@ -58,6 +58,10 @@ export default function DetailDOEkspedisiPage() {
 
   const updateStatus = async (status: 'draft' | 'process' | 'done') => {
     if (!id || !detailQuery.data) return;
+    if (String(detailQuery.data.status).toLowerCase() === 'done') {
+      toast.warning('Status DO Ekspedisi yang sudah selesai tidak dapat diubah kembali.');
+      return;
+    }
 
     const now = new Date().toISOString();
     try {

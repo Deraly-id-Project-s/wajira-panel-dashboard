@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 
 import { Card } from '@/components/ui/card';
+import { CompanyLogo } from '@/components/common/CompanyLogo';
 import { Company } from '@/services/company.service';
 import { getToken } from '@/lib/auth';
 import { useCompany } from '@/contexts/CompanyContext';
@@ -11,6 +12,7 @@ export default function SelectCompanyPage() {
   const router = useRouter();
   const {
     companies,
+    isSingleCompany,
     companyAccessStatus,
     companyAccessError,
     setCompanyId,
@@ -28,6 +30,18 @@ export default function SelectCompanyPage() {
     void loadCompanies().catch(() => undefined);
   }, [router, loadCompanies]);
 
+  // Auto-select and redirect immediately when user only has access to 1 company
+  useEffect(() => {
+    if (companyAccessStatus !== 'ready' || !isSingleCompany) return;
+
+    const onlyCompany = companies[0];
+    if (!onlyCompany) return;
+
+    setCompanyId(String(onlyCompany.id));
+    const targetPath = onlyCompany.slug ? `/dashboard/${onlyCompany.slug}` : '/dashboard';
+    void router.replace(targetPath);
+  }, [companyAccessStatus, isSingleCompany, companies, setCompanyId, router]);
+
   function handleSelect(company: Company) {
     setCompanyId(String(company.id));
     if (company.slug) {
@@ -38,7 +52,11 @@ export default function SelectCompanyPage() {
     }
   }
 
-  if (companyAccessStatus === 'idle' || companyAccessStatus === 'loading') {
+  if (
+    companyAccessStatus === 'idle' ||
+    companyAccessStatus === 'loading' ||
+    (companyAccessStatus === 'ready' && isSingleCompany)
+  ) {
     return (
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F5F6F8] px-4 font-sans">
         <div className="h-12 w-12 animate-spin rounded-full border-4 border-orange-200 border-t-orange-500" />
@@ -101,7 +119,7 @@ export default function SelectCompanyPage() {
           <div className="space-y-3">
             {companies.length === 0 && (
               <p className="py-6 text-center text-sm text-gray-500">
-                Akun Anda belum memiliki akses ke perusahaan mana pun.
+                Anda belum memiliki akses ke perusahaan mana pun. Hubungi administrator.
               </p>
             )}
             {companies.map((company) => (
@@ -128,7 +146,10 @@ export default function SelectCompanyPage() {
                   hover:shadow-sm
                 "
               >
-                <span className="text-[#111827] text-[15px] font-medium group-hover:text-black transition-colors uppercase">{company.name}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <CompanyLogo name={company.name} logoUrl={company.logo_url} size="md" />
+                  <span className="text-[#111827] text-[15px] font-medium group-hover:text-black transition-colors uppercase truncate">{company.name}</span>
+                </span>
 
                 {/* Arrow Icon */}
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-[#9CA3AF] group-hover:text-[#6B7280] transform group-hover:translate-x-1 transition-all duration-300">
