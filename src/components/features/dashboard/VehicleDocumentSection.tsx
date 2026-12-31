@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/api/client';
 import { EmptyState } from '@/components/common/EmptyState';
 import { SectionCard } from '@/components/common/SectionCard';
 import { SkeletonBlock } from '@/components/common/SkeletonBlock';
-import { StatsCard, type StatsCardTone } from '@/components/features/dashboard/StatsCard';
+import { CompactStatsCard, type CompactStatsTone } from '@/components/features/dashboard/CompactStatsCard';
 import { cn } from '@/lib/utils';
 
 interface StatDetail {
@@ -111,18 +111,19 @@ export function VehicleDocumentOverviewCard({ companyId, startDate, endDate }: S
     <SectionCard
       title="Overview Dokumen Kendaraan"
       description="Ringkasan pengajuan dan penyelesaian dokumen legalitas kendaraan"
+      className="p-4 sm:p-5"
     >
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {metrics.map((metric) => (
           <div
             key={metric.label}
             className={cn(
-              'rounded-md border p-4 text-center transition-colors duration-200 hover:bg-white',
+              'rounded-md border p-3 text-center transition-colors duration-200 hover:bg-white',
               metric.boxClass,
             )}
           >
-            <p className="text-xs font-medium text-slate-600 sm:text-[13px]">{metric.label}</p>
-            <p className={cn('mt-2 text-2xl font-bold tabular-nums', metric.toneClass)}>
+            <p className="text-xs font-medium text-slate-600">{metric.label}</p>
+            <p className={cn('mt-1.5 text-xl font-bold tabular-nums sm:text-2xl', metric.toneClass)}>
               {metric.value.toLocaleString('id-ID')}
             </p>
           </div>
@@ -150,7 +151,7 @@ export function VehicleRegistrationOverview({ companyId, startDate, endDate }: S
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <SkeletonBlock variant="stats-grid" count={4} />
         <SkeletonBlock variant="stats-grid" count={3} />
       </div>
@@ -169,10 +170,10 @@ export function VehicleRegistrationOverview({ companyId, startDate, endDate }: S
     );
   }
 
-  const registrationCards: Array<{
+  const cards: Array<{
     title: string;
     value: number;
-    tone: StatsCardTone;
+    tone: CompactStatsTone;
     icon: React.ComponentType<{ className?: string }>;
     sublabel?: string;
   }> = [
@@ -180,15 +181,6 @@ export function VehicleRegistrationOverview({ companyId, startDate, endDate }: S
     { title: 'Daftar BPKB', value: data.bpkb_register_stats, tone: 'emerald', icon: FileCheck },
     { title: 'Daftar STNK', value: data.stnk_register_stats, tone: 'amber', icon: FileText },
     { title: 'Daftar SKPD', value: data.skpd_register_stats, tone: 'slate', icon: FileSpreadsheet },
-  ];
-
-  const outstandingCards: Array<{
-    title: string;
-    value: number;
-    tone: StatsCardTone;
-    icon: React.ComponentType<{ className?: string }>;
-    sublabel?: string;
-  }> = [
     { title: 'Outstanding BPKB', value: data.bpkb_outstanding_stats, tone: 'rose', icon: FileX, sublabel: 'Tindak lanjut' },
     { title: 'Outstanding STNK', value: data.stnk_outstanding_stats, tone: 'rose', icon: FileUp, sublabel: 'Tindak lanjut' },
     { title: 'Outstanding SKPD', value: data.skpd_outstanding_stats, tone: 'rose', icon: FileEdit, sublabel: 'Tindak lanjut' },
@@ -198,32 +190,19 @@ export function VehicleRegistrationOverview({ companyId, startDate, endDate }: S
     <SectionCard
       title="Status Registrasi & Outstanding Dokumen"
       description="Pantauan faktur masuk, dokumen terdaftar, serta berkas yang masih menunggu penyelesaian"
+      className="p-4 sm:p-5"
     >
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {registrationCards.map((card) => (
-            <StatsCard
-              key={card.title}
-              title={card.title}
-              value={card.value}
-              tone={card.tone}
-              icon={card.icon}
-            />
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {outstandingCards.map((card) => (
-            <StatsCard
-              key={card.title}
-              title={card.title}
-              value={card.value}
-              tone={card.tone}
-              icon={card.icon}
-              sublabel={card.sublabel}
-            />
-          ))}
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((card) => (
+          <CompactStatsCard
+            key={card.title}
+            title={card.title}
+            value={card.value}
+            tone={card.tone}
+            icon={card.icon}
+            sublabel={card.sublabel}
+          />
+        ))}
       </div>
     </SectionCard>
   );

@@ -27,7 +27,7 @@ export default function SelectCompanyPage() {
       return;
     }
 
-    void loadCompanies().catch(() => undefined);
+    void loadCompanies({ forceRefresh: true }).catch(() => undefined);
   }, [router, loadCompanies]);
 
   // Auto-select and redirect immediately when user only has access to 1 company

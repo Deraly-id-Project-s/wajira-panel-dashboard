@@ -24,7 +24,7 @@ export function BounceLoader({
 }: BounceLoaderProps) {
   const duration = `${2.1 / speedMultiplier}s`;
   const delay = `-${1.05 / speedMultiplier}s`;
-  const resolvedColor = color || 'rgba(237, 51, 59, 0.75)';
+  const resolvedColor = color || 'color-mix(in srgb, var(--company-primary, #ed333b) 75%, transparent)';
 
   const containerStyle = {
     '--bl-size': `${size}px`,

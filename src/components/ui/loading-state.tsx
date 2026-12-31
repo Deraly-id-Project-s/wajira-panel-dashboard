@@ -34,7 +34,7 @@ export interface LoadingStateProps {
   description?: React.ReactNode | null;
   /**
    * Warna loader.
-   * @default "#ff3b47"
+   * @default "var(--company-primary, #ed333b)"
    */
   color?: string;
   /**
@@ -52,7 +52,7 @@ export function LoadingState({
   loaderType = 'sliding-squares',
   text,
   description,
-  color = '#ff3b47',
+  color = 'var(--company-primary, #ed333b)',
   className,
   iconClassName,
 }: LoadingStateProps) {
@@ -142,12 +142,12 @@ export function LoadingState({
       return <SlidingSquaresLoader size={getSlidingSquaresSize()} color={color} className={iconClassName} />;
     }
     if (effectiveLoaderType === 'bounce') {
-      return <BounceLoader size={getBounceSize()} className={iconClassName} />;
+      return <BounceLoader size={getBounceSize()} color={color} className={iconClassName} />;
     }
     if (effectiveLoaderType === 'hash') {
-      return <HashLoader size={getHashSize()} className={iconClassName} />;
+      return <HashLoader size={getHashSize()} color={color} className={iconClassName} />;
     }
-    return <Loader2 className={cn('animate-spin', getIconClassName(), iconClassName)} />;
+    return <Loader2 className={cn('animate-spin', getIconClassName(), iconClassName)} style={{ color }} />;
   };
 
   return (

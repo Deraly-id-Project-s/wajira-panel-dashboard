@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '@/contexts/CompanyContext';
 import { Company } from '@/services/company.service';
-import { getPreferences, getPreferenceValue, PreferenceItem, updatePreference } from '@/services/preference.service';
+import { getPreferences, getPreferenceValue, getStoredSidebarRtl, PreferenceItem, setStoredSidebarRtl, updatePreference } from '@/services/preference.service';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -288,7 +288,7 @@ function CompanySelector({
       <div className="flex w-full items-center gap-2.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-left shadow-xs">
         <CompanyLogo name={selectedCompany.name} logoUrl={activeCompanyLogoUrl} size="sm" />
         <div className="flex flex-col overflow-hidden text-left">
-          <span className="text-[10px] uppercase font-semibold text-red-400">Perusahaan</span>
+          <span className="text-[10px] uppercase font-semibold text-[var(--company-primary,#ed333b)]">Perusahaan</span>
           <span className="text-sm font-medium text-gray-900 truncate uppercase">{selectedCompany.name}</span>
         </div>
       </div>
@@ -323,7 +323,7 @@ function CompanySelector({
           <div className="flex items-center gap-2.5 overflow-hidden text-left">
             <CompanyLogo name={selectedCompany?.name} logoUrl={selectedCompany?.logo_url} size="sm" />
             <div className="flex flex-col overflow-hidden text-left">
-              <span className="text-[10px] uppercase font-semibold text-red-400">Perusahaan</span>
+              <span className="text-[10px] uppercase font-semibold text-[var(--company-primary,#ed333b)]">Perusahaan</span>
               <span className="font-medium text-gray-900 truncate uppercase">{selectedCompany ? selectedCompany.name : 'Pilih Perusahaan'}</span>
             </div>
           </div>
@@ -332,7 +332,7 @@ function CompanySelector({
       </PopoverTrigger>
 
       <PopoverContent className="w-64 p-2" align="start">
-        <div className="space-y-1 text-left">
+        <div className="max-h-72 overflow-y-auto space-y-1 text-left">
           {companies.map((company) => (
             <button
               key={company.id}
@@ -357,6 +357,8 @@ interface SidebarProps {
   onDesktopCollapsedChange?: (collapsed: boolean) => void;
   sidebarWidth?: number;
   onSidebarWidthChange?: (width: number) => void;
+  isRtl?: boolean;
+  onRtlChange?: (rtl: boolean) => void;
 }
 
 export function Sidebar({
@@ -364,6 +366,8 @@ export function Sidebar({
   onDesktopCollapsedChange,
   sidebarWidth: controlledSidebarWidth,
   onSidebarWidthChange,
+  isRtl: controlledRtl,
+  onRtlChange,
 }: SidebarProps = {}) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -372,7 +376,16 @@ export function Sidebar({
   const [internalDesktopCollapsed, setInternalDesktopCollapsed] = useState(() => {
     return readStoredSidebarCollapsed();
   });
+  const [internalRtl, setInternalRtl] = useState(() => getStoredSidebarRtl(companyId));
   const isDesktopCollapsed = controlledDesktopCollapsed ?? internalDesktopCollapsed;
+  const isRtl = controlledRtl ?? internalRtl;
+  const handleRtlToggle = (nextRtl: boolean) => {
+    if (controlledRtl === undefined) {
+      setInternalRtl(nextRtl);
+      setStoredSidebarRtl(nextRtl, companyId);
+    }
+    onRtlChange?.(nextRtl);
+  };
   const [isHovered, setIsHovered] = useState(false);
   const [isCompanySelectorOpen, setIsCompanySelectorOpen] = useState(false);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -481,7 +494,7 @@ export function Sidebar({
     const onMouseMove = (moveEvent: MouseEvent) => {
       if (!isResizingRef.current) return;
       const delta = moveEvent.clientX - startXRef.current;
-      setSidebarWidth(startWidthRef.current + delta);
+      setSidebarWidth(isRtl ? startWidthRef.current - delta : startWidthRef.current + delta);
     };
 
     const onMouseUp = () => {
@@ -496,7 +509,7 @@ export function Sidebar({
     document.addEventListener('mouseup', onMouseUp);
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
-  }, [sidebarWidth, setSidebarWidth]);
+  }, [sidebarWidth, setSidebarWidth, isRtl]);
 
   const { menus, isLoading: isMenuLoading } = useCompanyMenu(companies);
   const slugQuery = router.query.slug;
@@ -531,7 +544,13 @@ export function Sidebar({
   ]);
 
   const sidebarContent = (
-    <aside className="flex h-full w-full flex-col border-r border-gray-200 bg-[#F9FAFB] text-left">
+    <aside
+      className={cn(
+        "flex h-full w-full flex-col border-gray-200 text-left transition-colors duration-200 border-r",
+        isRtl && "md:border-l md:border-r-0"
+      )}
+      style={{ backgroundColor: 'var(--company-sidebar-bg, var(--sidebar))' }}
+    >
       <div className={cn("flex h-16 shrink-0 items-center border-b border-gray-200", !isExpanded ? "px-0 justify-center" : "px-4")}>
         <div className="flex w-full items-center gap-2">
           {!isExpanded ? (
@@ -590,11 +609,28 @@ export function Sidebar({
               </div>
             ) : (
               visibleMenus.map((item, index) => (
-                <SidebarNavItem key={index} item={item} isCollapsed={!isExpanded} />
+                <SidebarNavItem key={index} item={item} isCollapsed={!isExpanded} isRtl={isRtl} />
               ))
             )}
           </nav>
         </TooltipProvider>
+      </div>
+
+      <div className={cn("shrink-0 border-t border-gray-200/80 py-3", !isExpanded ? "px-2 flex justify-center" : "px-4")}>
+        <label
+          htmlFor="sidebar-rtl-toggle"
+          className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 hover:text-[var(--company-primary)] transition-colors cursor-pointer select-none"
+          title="Alihkan posisi sidebar (kiri/kanan)"
+        >
+          <input
+            id="sidebar-rtl-toggle"
+            type="checkbox"
+            checked={isRtl}
+            onChange={(e) => handleRtlToggle(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 accent-[var(--company-primary,#ed333b)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--company-primary,#94a3b8)] cursor-pointer"
+          />
+          {isExpanded && <span>RTL</span>}
+        </label>
       </div>
     </aside>
   );
@@ -613,7 +649,7 @@ export function Sidebar({
         className={cn(
           "hidden md:flex h-full transition-[width] duration-300 ease-in-out",
           isDesktopCollapsed && isHovered
-            ? "absolute left-0 top-0 bottom-0 z-30 shadow-xl"
+            ? cn("absolute top-0 bottom-0 z-30 shadow-xl", isRtl ? "right-0" : "left-0")
             : "relative"
         )}
         style={{ width: isExpanded ? sidebarWidth : 72 }}
@@ -627,10 +663,18 @@ export function Sidebar({
         {!isDesktopCollapsed && (
           <div
             onMouseDown={handleResizeMouseDown}
-            className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize z-10 group hover:bg-orange-400/30 transition-colors"
+            className={cn(
+              "absolute top-0 bottom-0 w-1.5 cursor-col-resize z-10 group hover:bg-[color-mix(in_srgb,var(--company-primary)_25%,transparent)] transition-colors",
+              isRtl ? "left-0" : "right-0"
+            )}
             title="Geser untuk mengubah lebar sidebar"
           >
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-0.5 h-12 rounded-full bg-gray-300 group-hover:bg-orange-400 transition-colors" />
+            <div
+              className={cn(
+                "absolute top-1/2 -translate-y-1/2 w-0.5 h-12 rounded-full bg-gray-300 group-hover:bg-[var(--company-primary)] transition-colors",
+                isRtl ? "left-0" : "right-0"
+              )}
+            />
           </div>
         )}
       </div>
@@ -720,7 +764,7 @@ function SidebarMenuLabel({ label, maxWidth }: { label: string; maxWidth?: numbe
 }
 
 
-function SidebarNavItem({ item, isCollapsed }: { item: MenuItem; isCollapsed?: boolean }) {
+function SidebarNavItem({ item, isCollapsed, isRtl }: { item: MenuItem; isCollapsed?: boolean; isRtl?: boolean }) {
   const router = useRouter();
 
   const isActiveRoute = (href?: string, exact?: boolean) => {
@@ -784,12 +828,12 @@ function SidebarNavItem({ item, isCollapsed }: { item: MenuItem; isCollapsed?: b
         className={cn(
           'flex items-center justify-start text-left rounded-md py-[9px] text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
           isCollapsed ? 'w-10 h-10 justify-center p-0' : 'w-full px-3',
-          isSelfActive ? 'sidebar-menu-primary' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+          isSelfActive ? 'sidebar-menu-primary' : 'text-slate-600 sidebar-nav-hover',
         )}
         aria-current={isSelfActive ? 'page' : undefined}
       >
         <div className="flex items-center gap-3 min-w-0 flex-1 text-left justify-start">
-          {item.icon && <item.icon className={cn("w-[18px] h-[18px] shrink-0", isSelfActive ? "text-white" : "text-slate-500")} />}
+          {item.icon && <item.icon className={cn("w-[18px] h-[18px] shrink-0 transition-colors", isSelfActive ? "text-white" : "text-slate-500")} />}
           {!isCollapsed && <SidebarMenuLabel label={item.label} />}
         </div>
       </Link>
@@ -803,7 +847,7 @@ function SidebarNavItem({ item, isCollapsed }: { item: MenuItem; isCollapsed?: b
               {linkElement}
             </span>
           </TooltipTrigger>
-          <TooltipContent side="right" className="font-medium text-xs">
+          <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
             {item.label}
           </TooltipContent>
         </Tooltip>
@@ -817,15 +861,15 @@ function SidebarNavItem({ item, isCollapsed }: { item: MenuItem; isCollapsed?: b
       className={cn(
         'flex items-center justify-between text-left rounded-md py-[9px] text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer',
         isCollapsed ? 'w-10 h-10 justify-center p-0' : 'w-full px-3',
-        isChildActive ? 'text-orange-600 bg-orange-50/80 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+        isChildActive ? 'sidebar-parent-active' : 'text-slate-600 sidebar-nav-hover',
       )}
     >
       <div className={cn("flex items-center gap-3 min-w-0 flex-1", isCollapsed ? "text-center justify-center" : "text-left justify-start")}>
-        {item.icon && <item.icon className={cn("w-[18px] h-[18px] shrink-0", isChildActive ? "text-orange-600" : "text-slate-500")} />}
+        {item.icon && <item.icon className={cn("w-[18px] h-[18px] shrink-0 transition-colors", isChildActive ? "text-[var(--company-primary,#ed333b)]" : "text-slate-500")} />}
         {!isCollapsed && <SidebarMenuLabel label={item.label} />}
       </div>
       {!isCollapsed && item.children && (
-        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-200 ml-1', open && 'rotate-180', isChildActive ? 'text-orange-600' : 'text-slate-400')} />
+        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-200 ml-1', open && 'rotate-180', isChildActive ? 'text-[var(--company-primary,#ed333b)]' : 'text-slate-400')} />
       )}
     </button>
   );
@@ -838,7 +882,7 @@ function SidebarNavItem({ item, isCollapsed }: { item: MenuItem; isCollapsed?: b
             {buttonElement}
           </span>
         </TooltipTrigger>
-        <TooltipContent side="right" className="font-medium text-xs">
+        <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
           {item.label}
         </TooltipContent>
       </Tooltip>
@@ -853,6 +897,7 @@ function SidebarNavItem({ item, isCollapsed }: { item: MenuItem; isCollapsed?: b
               item={child}
               isActiveRoute={isActiveRoute}
               hasActiveChild={hasActiveChild}
+              isRtl={isRtl}
             />
           ))}
         </div>
@@ -865,10 +910,12 @@ function SidebarSubNavItem({
   item,
   isActiveRoute,
   hasActiveChild,
+  isRtl,
 }: {
   item: MenuItem;
   isActiveRoute: (href?: string, exact?: boolean) => boolean;
   hasActiveChild: (menuItem: MenuItem) => boolean;
+  isRtl?: boolean;
 }) {
   const isSubChildActive = item.children?.some(hasActiveChild) || false;
   const [open, setOpen] = useState(isSubChildActive);
@@ -886,7 +933,7 @@ function SidebarSubNavItem({
         href={item.href || '#'}
         className={cn(
           'group relative ml-1 flex items-center justify-start text-left rounded-md pl-3 pr-2 py-2 text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary overflow-hidden w-full',
-          active ? 'sidebar-menu-primary' : 'text-slate-600 hover:bg-orange-50/60 hover:text-orange-600',
+          active ? 'sidebar-menu-primary' : 'text-slate-600 sidebar-nav-hover',
         )}
         aria-current={active ? 'page' : undefined}
       >
@@ -901,7 +948,7 @@ function SidebarSubNavItem({
             {subLink}
           </span>
         </TooltipTrigger>
-        <TooltipContent side="right" className="font-medium text-xs">
+        <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
           {item.label}
         </TooltipContent>
       </Tooltip>
@@ -917,15 +964,15 @@ function SidebarSubNavItem({
               onClick={() => setOpen(!open)}
               className={cn(
                 'flex w-full items-center justify-between text-left rounded-md pl-3 pr-2 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer',
-                isSubChildActive ? 'text-orange-600 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                isSubChildActive ? 'sidebar-parent-active' : 'text-slate-600 sidebar-nav-hover',
               )}
             >
               <span className="min-w-0 flex-1 truncate text-left"><SidebarMenuLabel label={item.label} /></span>
-              <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-200 ml-1 shrink-0', open && 'rotate-180', isSubChildActive ? 'text-orange-600' : 'text-slate-400')} />
+              <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-200 ml-1 shrink-0', open && 'rotate-180', isSubChildActive ? 'text-[var(--company-primary,#ed333b)]' : 'text-slate-400')} />
             </button>
           </span>
         </TooltipTrigger>
-        <TooltipContent side="right" className="font-medium text-xs">
+        <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
           {item.label}
         </TooltipContent>
       </Tooltip>
@@ -941,7 +988,7 @@ function SidebarSubNavItem({
                 href={subChild.href || '#'}
                 className={cn(
                   'group relative ml-2 flex items-center justify-start text-left rounded-md pl-3 pr-2 py-2 text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary overflow-hidden w-full',
-                  active ? 'sidebar-menu-primary' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                  active ? 'sidebar-menu-primary' : 'text-slate-600 sidebar-nav-hover',
                 )}
                 aria-current={active ? 'page' : undefined}
               >
@@ -956,7 +1003,7 @@ function SidebarSubNavItem({
                     {childLink}
                   </span>
                 </TooltipTrigger>
-                <TooltipContent side="right" className="font-medium text-xs">
+                <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
                   {subChild.label}
                 </TooltipContent>
               </Tooltip>

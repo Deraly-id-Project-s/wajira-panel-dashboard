@@ -228,3 +228,50 @@ export const updatePreference = async (
 
   return updatedList;
 };
+
+export const SIDEBAR_RTL_PREFERENCE_KEY = 'sidebar_rtl';
+
+const parseRtlFlag = (value: unknown): boolean => {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value === 1;
+  if (typeof value === 'string') return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
+  return false;
+};
+
+export const getStoredSidebarRtl = (companyId?: string | number | null): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (companyId) {
+      const cached = getCachedPreferences(companyId);
+      const entry = cached?.find((item) => item.key === SIDEBAR_RTL_PREFERENCE_KEY);
+      if (entry !== undefined) {
+        return parseRtlFlag(entry.value);
+      }
+    }
+    const fallback = localStorage.getItem(SIDEBAR_RTL_PREFERENCE_KEY);
+    return fallback ? parseRtlFlag(fallback) : false;
+  } catch (err) {
+    console.warn('[PreferenceService] Failed to read RTL preference:', err);
+    return false;
+  }
+};
+
+export const setStoredSidebarRtl = (rtl: boolean, companyId?: string | number | null): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(SIDEBAR_RTL_PREFERENCE_KEY, String(rtl));
+    if (companyId) {
+      const current = getCachedPreferences(companyId) || [];
+      const index = current.findIndex((item) => item.key === SIDEBAR_RTL_PREFERENCE_KEY);
+      const next = [...current];
+      if (index >= 0) {
+        next[index] = { ...next[index], value: rtl };
+      } else {
+        next.push({ key: SIDEBAR_RTL_PREFERENCE_KEY, value: rtl });
+      }
+      setCachedPreferences(companyId, next);
+    }
+  } catch (err) {
+    console.warn('[PreferenceService] Failed to save RTL preference:', err);
+  }
+};

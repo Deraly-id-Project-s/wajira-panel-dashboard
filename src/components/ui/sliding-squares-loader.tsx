@@ -16,7 +16,7 @@ export interface SlidingSquaresLoaderProps extends React.HTMLAttributes<HTMLDivE
  */
 export function SlidingSquaresLoader({
   size = 40,
-  color = '#ff3b47',
+  color = 'var(--company-primary, #ed333b)',
   speedMultiplier = 1,
   className,
   style,

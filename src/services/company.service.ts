@@ -16,7 +16,18 @@ export interface CompanyPreferenceSummary {
   logo_path?: string | null;
   logo_dark_path?: string | null;
   app_name?: string | null;
+  legal_name?: string | null;
+  tagline?: string | null;
   primary_color?: string | null;
+  secondary_color?: string | null;
+  accent_color?: string | null;
+  background_color?: string | null;
+  text_color?: string | null;
+  sidebar_color?: string | null;
+  topbar_color?: string | null;
+  sidebar_opacity?: number | string | null;
+  topbar_opacity?: number | string | null;
+  theme_mode?: string | null;
 }
 
 export interface Company {
@@ -41,9 +52,11 @@ interface FetchUserCompaniesOptions {
 }
 
 export async function fetchUserCompanies(options: FetchUserCompaniesOptions = {}): Promise<Company[]> {
-  const CACHE_KEY = 'user_companies';
+  const CACHE_KEY = 'user_companies_v3';
 
   if (!options.forceRefresh && typeof window !== 'undefined') {
+    localStorage.removeItem('user_companies');
+    localStorage.removeItem('user_companies_v2');
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) {
       try {
@@ -59,24 +72,32 @@ export async function fetchUserCompanies(options: FetchUserCompaniesOptions = {}
 
   const response = await apiClient.get<CompanyListApiResponse>('/wapi/global/company');
   const data = ensureSuccess(response.data);
-  const list = Array.isArray(data) ? data : data ? [data] : [];
-  const filtered = list.filter((company) => company.id !== 5);
+  const rawList = Array.isArray(data) ? data : data ? [data] : [];
+  const list = rawList.map((company) => ({
+    ...company,
+    name:
+      company.name ||
+      company.company_preference?.legal_name ||
+      company.description ||
+      company.slug,
+  }));
 
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(filtered));
+      localStorage.setItem(CACHE_KEY, JSON.stringify(list));
     } catch (err) {
       console.warn('[CompanyService] Failed to save companies to localStorage:', err);
     }
   }
 
-  // Filter out PT Adhiyas Agradasta (id = 5) from frontend display globally
-  return filtered;
+  return list;
 }
 
 export function clearCachedUserCompanies(): void {
   if (typeof window !== 'undefined') {
     localStorage.removeItem('user_companies');
+    localStorage.removeItem('user_companies_v2');
+    localStorage.removeItem('user_companies_v3');
   }
 }
 
@@ -84,4 +105,49 @@ export async function fetchCompanyDetail(slug: string): Promise<Company> {
   const response = await apiClient.get<LaravelApiResponse<Company>>(`/wapi/global/company/${slug}`);
   const data = ensureSuccess(response.data);
   return data;
+}
+
+export interface PublicCompanyPreference extends CompanyPreferenceSummary {
+  domain?: string | null;
+  domains?: string[] | null;
+  description?: string | null;
+  logo_url?: string | null;
+  logo_dark_url?: string | null;
+  landing_background_path?: string | null;
+  landing_background_url?: string | null;
+  landing_title?: string | null;
+  landing_subtitle?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  address?: string | null;
+  city?: string | null;
+  province?: string | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  maintenance_mode?: boolean;
+  maintenance_message?: string | null;
+  company?: {
+    id: number;
+    uuid?: string;
+    slug: string;
+    code?: string;
+    description?: string | null;
+    type?: string | null;
+  } | null;
+}
+
+export async function fetchCompanyPreferenceByDomain(domain?: string): Promise<PublicCompanyPreference | null> {
+  try {
+    const response = await apiClient.get<LaravelApiResponse<PublicCompanyPreference | null>>(
+      '/wapi/global/company-preference/by-domain',
+      {
+        params: domain ? { domain } : undefined,
+      },
+    );
+    return ensureSuccess(response.data) ?? null;
+  } catch (err) {
+    console.warn('[CompanyService] Failed to fetch company preference by domain:', err);
+    return null;
+  }
 }

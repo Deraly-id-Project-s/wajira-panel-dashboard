@@ -1,13 +1,17 @@
-import { CustomerOverview, ProductOverview } from '@/@types/dashboard';
+import { useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { ApexOptions } from 'apexcharts';
+import { ArrowUpDown, Package, Users } from 'lucide-react';
+import type { CustomerOverview, ProductOverview } from '@/@types/dashboard';
+import { EmptyState } from '@/components/common/EmptyState';
+import { SectionCard } from '@/components/common/SectionCard';
+import { SkeletonBlock } from '@/components/common/SkeletonBlock';
 import { ApexChart } from '@/components/ui/apex-chart';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 import { ReferenceLink } from '@/components/ui/reference-link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ArrowUpDown, Package } from 'lucide-react';
-import router from 'next/router';
-import { useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 interface CustomerOverviewCardProps {
   data?: CustomerOverview;
@@ -20,13 +24,13 @@ interface ProductOverviewCardProps {
 }
 
 const DONUT_COLORS = [
-  '#3B82F6', // Blue
-  '#10B981', // Emerald
-  '#F59E0B', // Amber
-  '#8B5CF6', // Purple
-  '#EC4899', // Pink
-  '#06B6D4', // Cyan
-  '#6366F1', // Indigo
+  '#3B82F6',
+  '#10B981',
+  '#F59E0B',
+  '#8B5CF6',
+  '#EC4899',
+  '#06B6D4',
+  '#6366F1',
 ];
 
 const escapeHtml = (value: unknown) =>
@@ -41,43 +45,51 @@ const escapeHtml = (value: unknown) =>
     return entities[char];
   });
 
-function StatItem({
+function CompactMetricTile({
   label,
   value,
-  value2
+  secondaryValue,
 }: {
   label: string;
   value: React.ReactNode;
-  value2?: React.ReactNode;
+  secondaryValue?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-start text-center">
-      <p className="mb-2 text-[13px] font-medium text-slate-500">{label}</p>
-      <div className="flex flex-col items-center gap-1">
-        <p className="text-base font-bold text-slate-900">{value}</p>
-        {value2 && <p className="text-base font-bold text-slate-900">{value2}</p>}
-      </div>
+    <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 text-center transition-colors duration-200 hover:bg-white">
+      <p className="text-[11px] font-medium text-slate-500 sm:text-xs">{label}</p>
+      <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums sm:text-base">{value}</p>
+      {secondaryValue ? (
+        <p className="mt-0.5 text-xs font-semibold text-slate-600 tabular-nums">{secondaryValue}</p>
+      ) : null}
     </div>
   );
 }
 
-function LoadingCard() {
-  return <div className="h-80 animate-pulse rounded-md bg-slate-100" />;
-}
-
 export function CustomerOverviewCard({ data, isLoading }: CustomerOverviewCardProps) {
+  const router = useRouter();
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>(null);
 
-  if (isLoading) return <LoadingCard />;
-  if (!data) return null;
+  const sortedCustomers = useMemo(() => {
+    if (!data?.topCustomers) return [];
+    return [...data.topCustomers].sort((a, b) => {
+      if (sortOrder === 'asc') return a.revenue - b.revenue;
+      if (sortOrder === 'desc') return b.revenue - a.revenue;
+      return 0;
+    });
+  }, [data?.topCustomers, sortOrder]);
 
-  const { slug } = router.query;
+  if (isLoading) return <SkeletonBlock variant="section" count={3} />;
+  if (!data) {
+    return (
+      <EmptyState
+        icon={Users}
+        title="Ringkasan pelanggan belum tersedia"
+        description="Belum ada data pelanggan yang tercatat pada periode ini."
+      />
+    );
+  }
 
-  const sortedCustomers = [...data.topCustomers].sort((a, b) => {
-    if (sortOrder === 'asc') return a.revenue - b.revenue;
-    if (sortOrder === 'desc') return b.revenue - a.revenue;
-    return 0; // Default if null
-  });
+  const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
 
   const toggleSort = () => {
     if (sortOrder === null) setSortOrder('desc');
@@ -86,49 +98,94 @@ export function CustomerOverviewCard({ data, isLoading }: CustomerOverviewCardPr
   };
 
   return (
-    <Card className="rounded-md border border-slate-200 bg-white shadow-sm">
-      <CardHeader>
-        <CardTitle className="text-center text-[17px] font-bold text-slate-900">Overview Customer</CardTitle>
-      </CardHeader>
-      <CardContent className="p-7 space-y-6">
-        <div className="grid grid-cols-3 gap-4 items-start">
-          <StatItem label="Jumlah Customer" value={data.totalCustomers.toString()} />
-          <StatItem
-            label="Total Pendapatan"
-            value={currenciesFormat('idr', data.totalRevenue.idr)}
-            value2={currenciesFormat('usd', data.totalRevenue.usd)}
-          />
-          <StatItem label="Rata-rata pendapatan dari customer" value={data.averageRevenue.toString()} />
-        </div>
+    <SectionCard
+      title="Overview Pelanggan"
+      description="Ringkasan jumlah pelanggan, pendapatan, dan kontribusi teratas"
+      action={
+        <Badge
+          variant="outline"
+          className="rounded-full border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600"
+        >
+          <Users className="mr-1 h-3 w-3 text-[var(--company-primary,#ed333b)]" />
+          {data.totalCustomers.toLocaleString('id-ID')} pelanggan
+        </Badge>
+      }
+      className="h-full p-4 sm:p-5"
+      contentClassName="space-y-4"
+    >
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <CompactMetricTile
+          label="Jumlah Pelanggan"
+          value={data.totalCustomers.toLocaleString('id-ID')}
+        />
+        <CompactMetricTile
+          label="Total Pendapatan"
+          value={currenciesFormat('idr', data.totalRevenue.idr)}
+          secondaryValue={
+            data.totalRevenue.usd > 0 ? currenciesFormat('usd', data.totalRevenue.usd) : undefined
+          }
+        />
+        <CompactMetricTile
+          label="Rata-Rata Pendapatan"
+          value={currenciesFormat('idr', data.averageRevenue)}
+        />
+      </div>
 
-        <div className="overflow-x-auto rounded-md border-none">
+      {sortedCustomers.length > 0 ? (
+        <div className="overflow-x-auto rounded-md border border-slate-100">
           <Table>
-            <TableHeader className="bg-[#f8f9fa]">
-              <TableRow className="border-none hover:bg-transparent">
-                <TableHead className="h-10 text-[13px] font-medium text-slate-700">Nama Customer</TableHead>
-                <TableHead
-                  className="h-10 text-right text-[13px] font-medium text-slate-700 cursor-pointer select-none transition-colors hover:text-slate-900"
-                  onClick={toggleSort}
-                >
-                  <div className="flex items-center justify-end gap-2">
-                    Pemasukan
-                    <ArrowUpDown className={`h-3 w-3 ${sortOrder !== null ? 'text-slate-700' : 'text-slate-300'}`} />
-                  </div>
+            <TableHeader className="bg-slate-50/80">
+              <TableRow className="border-slate-100 hover:bg-transparent">
+                <TableHead className="h-9 text-xs font-semibold text-slate-600">Nama Pelanggan</TableHead>
+                <TableHead className="h-9 text-right text-xs font-semibold text-slate-600">
+                  <button
+                    type="button"
+                    onClick={toggleSort}
+                    className="inline-flex items-center justify-end gap-1.5 rounded px-1 py-0.5 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--company-primary,#94a3b8)]/40 cursor-pointer"
+                  >
+                    <span>Pemasukan</span>
+                    <ArrowUpDown
+                      className={cn(
+                        'h-3 w-3 transition-colors',
+                        sortOrder !== null
+                          ? 'text-[var(--company-primary,#0f172a)]'
+                          : 'text-slate-400',
+                      )}
+                    />
+                  </button>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {sortedCustomers.map((customer, idx) => (
-                <TableRow key={`${customer.name}-${idx}`} className="border-b border-slate-50 last:border-none hover:bg-slate-50/50">
-                  <TableCell className="py-[14px] text-[13px] font-medium text-slate-800"><ReferenceLink href={`/dashboard/${slug}/customers?search=${customer.name}`}>{customer.name}</ReferenceLink></TableCell>
-                  <TableCell className="py-[14px] text-right text-[13px] text-slate-700">{currenciesFormat('idr', customer.revenue)}</TableCell>
+                <TableRow
+                  key={`${customer.name}-${idx}`}
+                  className="border-slate-100 transition-colors hover:bg-slate-50/70"
+                >
+                  <TableCell className="py-2.5 text-xs font-medium text-slate-800 sm:text-[13px]">
+                    <ReferenceLink
+                      href={`/dashboard/${slug}/customers?search=${encodeURIComponent(customer.name)}`}
+                    >
+                      {customer.name}
+                    </ReferenceLink>
+                  </TableCell>
+                  <TableCell className="py-2.5 text-right text-xs font-semibold text-slate-700 tabular-nums sm:text-[13px]">
+                    {currenciesFormat('idr', customer.revenue)}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
-      </CardContent>
-    </Card>
+      ) : (
+        <EmptyState
+          icon={Users}
+          title="Belum ada pemasukan pelanggan"
+          description="Data transaksi pelanggan pada periode ini masih kosong."
+          className="py-6"
+        />
+      )}
+    </SectionCard>
   );
 }
 
@@ -163,9 +220,9 @@ export function ProductOverviewCard({ data, isLoading }: ProductOverviewCardProp
       labels: donutData.map((item) => item.name),
       colors: DONUT_COLORS,
       dataLabels: { enabled: false },
-      stroke: { width: 3, colors: ['#ffffff'] },
+      stroke: { width: 2, colors: ['#ffffff'] },
       legend: { show: false },
-      plotOptions: { pie: { donut: { size: '70%' } } },
+      plotOptions: { pie: { donut: { size: '72%' } } },
       tooltip: {
         custom: ({ seriesIndex }) => {
           const item = donutData[seriesIndex];
@@ -185,8 +242,16 @@ export function ProductOverviewCard({ data, isLoading }: ProductOverviewCardProp
     [donutData],
   );
 
-  if (isLoading) return <LoadingCard />;
-  if (!data) return null;
+  if (isLoading) return <SkeletonBlock variant="section" count={2} />;
+  if (!data) {
+    return (
+      <EmptyState
+        icon={Package}
+        title="Ringkasan produk belum tersedia"
+        description="Belum ada data penjualan produk yang tercatat pada periode ini."
+      />
+    );
+  }
 
   const toggleSort = () => {
     if (sortOrder === null) setSortOrder('desc');
@@ -195,86 +260,130 @@ export function ProductOverviewCard({ data, isLoading }: ProductOverviewCardProp
   };
 
   return (
-    <Card className="rounded-md border border-slate-200 bg-white shadow-sm h-full flex flex-col justify-between">
-      <CardHeader>
-        <CardTitle className="text-center text-[17px] font-bold text-slate-900">Overview Produk</CardTitle>
-      </CardHeader>
-      <CardContent className="p-7 space-y-6">
-        {/* Donut Chart Component */}
-        <div className="flex flex-col items-center justify-center">
-          {donutData.length > 0 ? (
-            <>
-              <div className="relative h-[180px] w-full max-w-[240px]">
-                <ApexChart
-                  type="donut"
-                  series={donutData.map((item) => item.value)}
-                  options={donutOptions}
-                  height={180}
-                />
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-2xl font-bold text-slate-900">{data.totalSold}</span>
-                  <span className="text-[11px] font-medium text-slate-500">Terjual</span>
-                </div>
-              </div>
+    <SectionCard
+      title="Overview Produk"
+      description="Distribusi penjualan berdasarkan tipe unit dan merk"
+      action={
+        <Badge
+          variant="outline"
+          className="rounded-full border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600"
+        >
+          <Package className="mr-1 h-3 w-3 text-[var(--company-primary,#ed333b)]" />
+          {data.totalSold.toLocaleString('id-ID')} terjual
+        </Badge>
+      }
+      className="h-full p-4 sm:p-5"
+      contentClassName="space-y-4"
+    >
+      <div className="grid grid-cols-2 gap-2.5">
+        <CompactMetricTile
+          label="Jumlah Jenis Produk"
+          value={data.totalProducts.toLocaleString('id-ID')}
+        />
+        <CompactMetricTile
+          label="Total Produk Terjual"
+          value={data.totalSold.toLocaleString('id-ID')}
+        />
+      </div>
 
-              {/* Chart Legend */}
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-3 max-w-full">
-                {donutData.map((item, idx) => (
-                  <div key={item.name} className="flex items-center gap-1.5 text-xs text-slate-600">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: DONUT_COLORS[idx % DONUT_COLORS.length] }}
-                    />
-                    <span className="font-medium text-slate-700">{item.name}:</span>
-                    <span className="font-semibold text-slate-900">{item.value}</span>
-                  </div>
-                ))}
+      <div className="flex flex-col items-center justify-center rounded-md border border-slate-100 bg-slate-50/40 p-3">
+        {donutData.length > 0 ? (
+          <>
+            <div className="relative h-[165px] w-full max-w-[220px]">
+              <ApexChart
+                type="donut"
+                series={donutData.map((item) => item.value)}
+                options={donutOptions}
+                height={165}
+              />
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-xl font-bold text-slate-900 tabular-nums">
+                  {data.totalSold.toLocaleString('id-ID')}
+                </span>
+                <span className="text-[11px] font-medium text-slate-500">Terjual</span>
               </div>
-            </>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-6 text-slate-400">
-              <Package className="h-10 w-10 mb-1 opacity-50" />
-              <p className="text-xs">Belum ada data penjualan produk</p>
             </div>
-          )}
-        </div>
 
-        {/* Statistics Grid */}
-        <div className="grid grid-cols-2 gap-4 items-start border-t border-slate-100 pt-6">
-          <StatItem label="Jumlah Jenis Produk" value={data.totalProducts.toString()} />
-          <StatItem label="Total Produk Terjual" value={data.totalSold.toLocaleString('id-ID')} />
-        </div>
-
-        {/* Table */}
-        <div className="overflow-x-auto rounded-md border-none">
-          <Table>
-            <TableHeader className="bg-[#f8f9fa]">
-              <TableRow className="border-none hover:bg-transparent">
-                <TableHead className="h-10 text-[13px] font-medium text-slate-700">Nama Produk</TableHead>
-                <TableHead className="h-10 text-[13px] font-medium text-slate-700">Merk</TableHead>
-                <TableHead
-                  className="h-10 text-right text-[13px] font-medium text-slate-700 cursor-pointer select-none transition-colors hover:text-slate-900"
-                  onClick={toggleSort}
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+              {donutData.map((item, idx) => (
+                <div
+                  key={item.name}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] text-slate-600"
                 >
-                  <div className="flex items-center justify-end gap-2">
-                    Quantity
-                    <ArrowUpDown className={`h-3 w-3 ${sortOrder !== null ? 'text-slate-700' : 'text-slate-300'}`} />
-                  </div>
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: DONUT_COLORS[idx % DONUT_COLORS.length] }}
+                  />
+                  <span className="font-medium text-slate-700">{item.name}:</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    {item.value.toLocaleString('id-ID')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-4 text-slate-400">
+            <Package className="mb-1 h-8 w-8 opacity-50" />
+            <p className="text-xs">Belum ada data penjualan produk</p>
+          </div>
+        )}
+      </div>
+
+      {sortedProducts.length > 0 ? (
+        <div className="overflow-x-auto rounded-md border border-slate-100">
+          <Table>
+            <TableHeader className="bg-slate-50/80">
+              <TableRow className="border-slate-100 hover:bg-transparent">
+                <TableHead className="h-9 text-xs font-semibold text-slate-600">Nama Produk</TableHead>
+                <TableHead className="h-9 text-xs font-semibold text-slate-600">Merk</TableHead>
+                <TableHead className="h-9 text-right text-xs font-semibold text-slate-600">
+                  <button
+                    type="button"
+                    onClick={toggleSort}
+                    className="inline-flex items-center justify-end gap-1.5 rounded px-1 py-0.5 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--company-primary,#94a3b8)]/40 cursor-pointer"
+                  >
+                    <span>Jumlah</span>
+                    <ArrowUpDown
+                      className={cn(
+                        'h-3 w-3 transition-colors',
+                        sortOrder !== null
+                          ? 'text-[var(--company-primary,#0f172a)]'
+                          : 'text-slate-400',
+                      )}
+                    />
+                  </button>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {sortedProducts.map((product, idx) => (
-                <TableRow key={`${product.name}-${idx}`} className="border-b border-slate-50 last:border-none hover:bg-slate-50/50">
-                  <TableCell className="py-[14px] text-[13px] font-medium text-slate-800">{product.name}</TableCell>
-                  <TableCell className="py-[14px] text-[13px] text-slate-600">{product.brandName || '-'}</TableCell>
-                  <TableCell className="py-[14px] text-right text-[13px] text-slate-700">{product.quantity}</TableCell>
+                <TableRow
+                  key={`${product.name}-${idx}`}
+                  className="border-slate-100 transition-colors hover:bg-slate-50/70"
+                >
+                  <TableCell className="py-2.5 text-xs font-medium text-slate-800 sm:text-[13px]">
+                    {product.name}
+                  </TableCell>
+                  <TableCell className="py-2.5 text-xs text-slate-600 sm:text-[13px]">
+                    {product.brandName || '-'}
+                  </TableCell>
+                  <TableCell className="py-2.5 text-right text-xs font-semibold text-slate-700 tabular-nums sm:text-[13px]">
+                    {product.quantity.toLocaleString('id-ID')}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
-      </CardContent>
-    </Card>
+      ) : (
+        <EmptyState
+          icon={Package}
+          title="Belum ada produk terjual"
+          description="Daftar penjualan produk pada periode ini masih kosong."
+          className="py-6"
+        />
+      )}
+    </SectionCard>
   );
 }

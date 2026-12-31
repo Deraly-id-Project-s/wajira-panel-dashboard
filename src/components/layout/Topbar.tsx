@@ -236,7 +236,10 @@ export function Topbar() {
 
   return (
     <>
-      <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 md:px-6">
+      <header
+        className="flex h-16 items-center justify-between border-b border-gray-200 px-4 md:px-6 backdrop-blur-xs transition-colors duration-200"
+        style={{ backgroundColor: 'var(--company-topbar-bg, var(--background))' }}
+      >
         {/* Left — spacer on mobile (hamburger is fixed, handled by Sidebar) */}
         <div className="flex items-center gap-3 flex-1 mr-4 md:mr-0 md:flex-initial">
           {/* Spacer so content doesn't sit behind hamburger on mobile */}

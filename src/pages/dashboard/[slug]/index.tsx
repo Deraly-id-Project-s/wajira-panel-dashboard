@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { DateRange } from 'react-day-picker';
 import { format } from 'date-fns';
@@ -88,6 +88,17 @@ export default function DashboardPage() {
   };
 
   const isLoadingDisplay = isLoading || isFiltering;
+  const visibleAccounts = useMemo(
+    () =>
+      (data?.accounts || []).filter(
+        (account) =>
+          account.currency !== 'SAR' &&
+          account.code?.toLowerCase() !== 'bsi_sar' &&
+          !account.name?.toLowerCase().includes('bsi') &&
+          !account.name?.toLowerCase().includes('riyal'),
+      ),
+    [data?.accounts],
+  );
   const hasActivePeriod = Boolean(activeDateRange.start || activeDateRange.end);
   const activePeriodLabel = hasActivePeriod
     ? `Periode: ${
@@ -103,7 +114,7 @@ export default function DashboardPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+      <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-300">
         <PageHeader
           title="Statistik Dashboard"
           subtitle={
@@ -161,7 +172,7 @@ export default function DashboardPage() {
           }
         />
 
-        <Card className="hero-box transition-shadow duration-200 hover:shadow-md">
+        <Card className="hero-box py-4 px-5 sm:px-6 transition-shadow duration-200 hover:shadow-md">
           <div className="absolute -right-12 -top-16 h-40 w-40 rounded-full border-[24px] border-yellow-200/50" />
           <div className="absolute -bottom-4 right-20 h-10 w-10 rounded-full bg-yellow-300/40" />
           <div className="relative flex flex-row items-center gap-4 sm:gap-5">
@@ -207,7 +218,12 @@ export default function DashboardPage() {
 
         {/* Permission: dashboard:cash-value */}
         {hasPermission('dashboard:cash-value') && (
-          <FinanceOverview accounts={data?.accounts || []} isLoading={isLoadingDisplay} isError={isError} />
+          <FinanceOverview
+            accounts={visibleAccounts}
+            financeSeries={data?.financeSeries || []}
+            isLoading={isLoadingDisplay}
+            isError={isError}
+          />
         )}
 
         {/* Permission: dashboard:cash-stat-value */}
@@ -216,7 +232,7 @@ export default function DashboardPage() {
             <div className="lg:col-span-3">
               <FinanceChart
                 data={data?.financeSeries || []}
-                accounts={data?.accounts || []}
+                accounts={visibleAccounts}
                 isLoading={isLoadingDisplay}
                 startDate={activeDateRange.start}
                 endDate={activeDateRange.end}

@@ -4,10 +4,13 @@ import { Sidebar } from "./Sidebar"
 import { Topbar } from "./Topbar"
 import { getToken } from "@/lib/auth"
 import { useCompany } from "@/contexts/CompanyContext"
+import { useCompanyPalette } from "@/hooks/useCompanyPalette"
 import { cn } from "@/lib/utils"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Button } from "@/components/ui/button"
 import { clearCompanyScopedQueries } from "@/lib/session/query-cache"
+import { getStoredCompanyId } from "@/lib/session/storage"
+import { getStoredSidebarRtl, setStoredSidebarRtl } from "@/services/preference.service"
 import { useQueryClient } from "@tanstack/react-query"
 
 const SIDEBAR_MIN_WIDTH = 180;
@@ -33,6 +36,7 @@ interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children, minimal = false }: DashboardLayoutProps) {
+    useCompanyPalette()
     const router = useRouter()
     const queryClient = useQueryClient()
     const {
@@ -67,6 +71,18 @@ export function DashboardLayout({ children, minimal = false }: DashboardLayoutPr
     });
 
     const [sidebarWidth, setSidebarWidth] = useState(() => readStoredSidebarWidth());
+    const [isRtl, setIsRtl] = useState(() => getStoredSidebarRtl(getStoredCompanyId()));
+
+    useEffect(() => {
+        if (companyId) {
+            setIsRtl(getStoredSidebarRtl(companyId));
+        }
+    }, [companyId]);
+
+    const handleRtlChange = (nextRtl: boolean) => {
+        setIsRtl(nextRtl);
+        setStoredSidebarRtl(nextRtl, companyId);
+    };
 
     const handleDesktopCollapsedChange = (collapsed: boolean) => {
         setIsDesktopSidebarCollapsed(collapsed);
@@ -232,7 +248,7 @@ export function DashboardLayout({ children, minimal = false }: DashboardLayoutPr
     }
 
     return (
-        <div className="fixed inset-0 flex w-full overflow-hidden bg-background">
+        <div className={cn("fixed inset-0 flex w-full overflow-hidden bg-background transition-all duration-300", isRtl && "md:flex-row-reverse")}>
             {/* ── Desktop Sidebar (hidden on mobile) ── */}
             <div
                 className={cn(
@@ -246,12 +262,14 @@ export function DashboardLayout({ children, minimal = false }: DashboardLayoutPr
                     onDesktopCollapsedChange={handleDesktopCollapsedChange}
                     sidebarWidth={sidebarWidth}
                     onSidebarWidthChange={setSidebarWidth}
+                    isRtl={isRtl}
+                    onRtlChange={handleRtlChange}
                 />
             </div>
 
             {/* ── Mobile Sidebar (rendered inside Sidebar component itself) ── */}
             <div className="print:hidden md:hidden">
-                <Sidebar />
+                <Sidebar isRtl={isRtl} onRtlChange={handleRtlChange} />
             </div>
 
             {/* ── Main content area ── */}

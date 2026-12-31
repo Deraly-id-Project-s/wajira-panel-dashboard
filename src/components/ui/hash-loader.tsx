@@ -25,7 +25,7 @@ export function HashLoader({
   const thickness = Math.max(2, Math.round(size / 5));
   const offset = Math.round(size / 2);
   const duration = `${2 / speedMultiplier}s`;
-  const resolvedColor = color || 'currentColor';
+  const resolvedColor = color || 'var(--company-primary, currentColor)';
 
   const containerStyle = {
     '--hl-size': `${size}px`,
