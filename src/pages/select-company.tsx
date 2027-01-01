@@ -147,7 +147,11 @@ export default function SelectCompanyPage() {
                 "
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <CompanyLogo name={company.name} logoUrl={company.logo_url} size="md" />
+                  <CompanyLogo
+                    name={company.name}
+                    logoUrl={company.company_preference?.logo_path || company.logo_url}
+                    size="md"
+                  />
                   <span className="text-[#111827] text-[15px] font-medium group-hover:text-black transition-colors uppercase truncate">{company.name}</span>
                 </span>
 

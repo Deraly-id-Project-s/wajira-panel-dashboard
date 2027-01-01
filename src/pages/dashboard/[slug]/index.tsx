@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import Image from 'next/image';
 import { DateRange } from 'react-day-picker';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -30,6 +29,7 @@ import {
 
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useCompany } from '@/contexts/CompanyContext';
+import { getParsedImageUrl } from '@/lib/utils/image';
 import { dashboardService } from '@/lib/api/dashboard.service';
 import { useAuthMe } from '@/features/auth/hooks/use-auth-me';
 import { AuthService } from '@/features/auth/services/auth.service';
@@ -44,7 +44,10 @@ export default function DashboardPage() {
   const [isFiltering, setIsFiltering] = useState(false);
   const [isRefreshingCache, setIsRefreshingCache] = useState(false);
 
-  const { companyId } = useCompany();
+  const { companyId, activeCompany, activeCompanyLogoUrl } = useCompany();
+  const heroLogoSrc =
+    getParsedImageUrl(activeCompany?.company_preference?.logo_path || activeCompanyLogoUrl) ||
+    '/wajira-logo.png';
   const { data: profile } = useAuthMe();
   const { data, isLoading, isError, refetch } = useDashboardData(activeDateRange.start, activeDateRange.end);
   const { data: dashboardPermissions = [], isLoading: isLoadingPermissions } = useQuery<string[]>({
@@ -177,17 +180,18 @@ export default function DashboardPage() {
           <div className="absolute -bottom-4 right-20 h-10 w-10 rounded-full bg-yellow-300/40" />
           <div className="relative flex flex-row items-center gap-4 sm:gap-5">
             <div className="rounded-full bg-white p-2 shadow-xs">
-              <Image
-                width={56}
-                height={56}
-                src="/wajira-logo.png"
-                alt="Logo Wajira"
-                className="object-contain"
-                priority
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={heroLogoSrc}
+                alt={activeCompany?.name ? `Logo ${activeCompany.name}` : 'Logo Wajira'}
+                className="h-14 w-14 object-contain"
+                onError={(e) => {
+                  e.currentTarget.src = '/wajira-logo.png';
+                }}
               />
             </div>
             <div className="space-y-0.5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-white/90">
+              <p className="text-xs font-semibold text-white/90">
                 Selamat datang kembali
               </p>
               <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">

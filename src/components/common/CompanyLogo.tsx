@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { getParsedImageUrl } from '@/lib/utils/image';
 import { cn } from '@/lib/utils';
 
 export interface CompanyLogoProps {
@@ -46,7 +47,11 @@ export function CompanyLogo({
     setHasError(false);
   }, [logoUrl]);
 
-  const showImage = Boolean(logoUrl && logoUrl.trim().length > 0 && !hasError);
+  const resolvedUrl =
+    logoUrl && logoUrl.trim() === '/wajira-logo.png'
+      ? '/wajira-logo.png'
+      : getParsedImageUrl(logoUrl);
+  const showImage = Boolean(resolvedUrl && !hasError);
   const initials = getCompanyInitials(name);
 
   return (
@@ -60,7 +65,7 @@ export function CompanyLogo({
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={logoUrl as string}
+          src={resolvedUrl}
           alt={name ? `Logo ${name}` : 'Logo Perusahaan'}
           className="h-full w-full object-contain p-0.5"
           onError={() => setHasError(true)}

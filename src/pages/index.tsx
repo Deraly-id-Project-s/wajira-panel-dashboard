@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { getParsedImageUrl } from "@/lib/utils/image"
 import { fetchCompanyPreferenceByDomain, type PublicCompanyPreference } from "@/services/company.service"
 
 const DEFAULT_PALETTE = {
@@ -77,10 +78,9 @@ export default function Home() {
     preference?.landing_subtitle ||
     preference?.description ||
     "Sistem dashboard internal yang modern dan responsif untuk memantau performa keuangan, penjualan, dan operasional perusahaan Anda secara waktu nyata."
-  const logoSrc = preference?.logo_url || preference?.logo_path || "/wajira-logo.png"
+  const logoSrc = getParsedImageUrl(preference?.logo_path || preference?.logo_url) || "/wajira-logo.png"
   const footerBgSrc =
-    preference?.landing_background_url ||
-    preference?.landing_background_path ||
+    getParsedImageUrl(preference?.landing_background_path || preference?.landing_background_url) ||
     "/wajira-footer-design.png"
 
   const locationText = [preference?.address, preference?.city, preference?.province].filter(Boolean).join(", ")
@@ -92,7 +92,8 @@ export default function Home() {
   return (
     <>
       <Head>
-        <meta name="robots" content="noindex, nofollow" />
+        <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+        <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />
         <title>{preference?.meta_title || appName}</title>
         {preference?.meta_description ? (
           <meta name="description" content={preference.meta_description} />
@@ -100,33 +101,6 @@ export default function Home() {
       </Head>
 
       <div className="relative min-h-screen bg-gradient-to-b from-background to-slate-50/70 pb-40 flex flex-col">
-        {/* ================= HEADER ================= */}
-        <header className="relative z-[100] border-b border-slate-200/80 bg-white/85 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3.5">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white p-1.5 shadow-xs">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={logoSrc}
-                  alt={legalName}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900 sm:text-base">{legalName}</p>
-                <p className="truncate text-xs text-slate-500">{tagline}</p>
-              </div>
-            </div>
-
-            <Link href="/dashboard" className="shrink-0">
-              <Button size="sm" className="btn-primary! rounded-full px-5 shadow-xs">
-                Masuk ke Dashboard
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-        </header>
-
         {/* ================= HERO ================= */}
         <main className="relative z-[100] mx-auto w-full max-w-7xl px-6 py-16 sm:py-24 flex-1 flex flex-col items-center justify-center">
           {preference?.maintenance_mode ? (

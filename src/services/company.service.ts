@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/client';
 import { LaravelApiResponse, ensureSuccess } from '@/lib/api/response';
+import { getParsedImageUrl } from '@/lib/utils/image';
 
 export interface CompanyModule {
   id: number;
@@ -75,6 +76,9 @@ export async function fetchUserCompanies(options: FetchUserCompaniesOptions = {}
   const rawList = Array.isArray(data) ? data : data ? [data] : [];
   const list = rawList.map((company) => ({
     ...company,
+    logo_url:
+      getParsedImageUrl(company.company_preference?.logo_path || company.logo_url) ||
+      null,
     name:
       company.name ||
       company.company_preference?.legal_name ||

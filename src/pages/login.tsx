@@ -8,6 +8,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { useLogin } from '@/features/auth/hooks/use-login';
 import { getAccessToken, checkTokenValidity, removeAccessToken } from '@/lib/auth/token';
 import { clearStoredCompanyId, clearStoredPermissions } from '@/lib/session/storage';
+import { getParsedImageUrl } from '@/lib/utils/image';
 import { fetchCompanyPreferenceByDomain, type PublicCompanyPreference } from '@/services/company.service';
 
 const DEFAULT_PALETTE = {
@@ -112,7 +113,8 @@ export default function LoginPage() {
 
   const appName = preference?.app_name || preference?.legal_name || 'WAJIRA DASH';
   const legalName = preference?.legal_name || 'Wajira Logistics & Enterprise';
-  const logoSrc = preference?.logo_url || preference?.logo_path || '/wajira-logo.png';
+  const logoSrc = getParsedImageUrl(preference?.logo_path || preference?.logo_url) || '/wajira-logo.png';
+  const bgSrc = getParsedImageUrl(preference?.landing_background_path || preference?.landing_background_url);
 
   return (
     <>
@@ -220,6 +222,15 @@ export default function LoginPage() {
 
         {/* Right Side - Dynamic Brand Gradient & Logo */}
         <div className="hidden lg:flex lg:w-1/2 items-center justify-center relative overflow-hidden bg-[#F5F6F8]">
+          {bgSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={bgSrc}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover opacity-20 pointer-events-none select-none"
+            />
+          ) : null}
           <div
             className="absolute inset-0 z-0 pointer-events-none opacity-85"
             style={{

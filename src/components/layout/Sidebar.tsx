@@ -13,7 +13,7 @@ import { useCompanyMenu } from '@/hooks/use-company-menu';
 import { MenuItem } from '@/types/menu.types';
 import { clearCompanyScopedQueries } from '@/lib/session/query-cache';
 import { CompanyLogo } from '@/components/common/CompanyLogo';
-import Image from 'next/image';
+import { getParsedImageUrl } from '@/lib/utils/image';
 import { AuthService } from '@/features/auth/services/auth.service';
 
 const SIDEBAR_COLLAPSED_PREFERENCE_KEY = 'sidebar_collapsed';
@@ -321,7 +321,11 @@ function CompanySelector({
       <PopoverTrigger asChild>
         <button className="flex w-full items-center justify-between gap-2 rounded-md border cursor-pointer border-gray-300 bg-white px-3 py-1.5 text-left shadow-xs hover:bg-gray-50 transition-colors">
           <div className="flex items-center gap-2.5 overflow-hidden text-left">
-            <CompanyLogo name={selectedCompany?.name} logoUrl={selectedCompany?.logo_url} size="sm" />
+            <CompanyLogo
+              name={selectedCompany?.name}
+              logoUrl={selectedCompany?.company_preference?.logo_path || selectedCompany?.logo_url}
+              size="sm"
+            />
             <div className="flex flex-col overflow-hidden text-left">
               <span className="text-[10px] uppercase font-semibold text-[var(--company-primary,#ed333b)]">Perusahaan</span>
               <span className="font-medium text-gray-900 truncate uppercase">{selectedCompany ? selectedCompany.name : 'Pilih Perusahaan'}</span>
@@ -340,7 +344,11 @@ function CompanySelector({
               className={cn('flex cursor-pointer w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-left hover:bg-gray-100', String(company.id) === String(companyId) && 'bg-gray-100')}
             >
               <span className="flex items-center gap-2 min-w-0">
-                <CompanyLogo name={company.name} logoUrl={company.logo_url} size="sm" />
+                <CompanyLogo
+                  name={company.name}
+                  logoUrl={company.company_preference?.logo_path || company.logo_url}
+                  size="sm"
+                />
                 <span className="uppercase text-left truncate">{company.name}</span>
               </span>
               {String(company.id) === String(companyId) && <Check className="h-4 w-4 shrink-0 text-primary" />}
@@ -371,7 +379,10 @@ export function Sidebar({
 }: SidebarProps = {}) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { companyId, companies } = useCompany();
+  const { companyId, companies, activeCompany, activeCompanyLogoUrl } = useCompany();
+  const collapsedLogoSrc =
+    getParsedImageUrl(activeCompany?.company_preference?.logo_path || activeCompanyLogoUrl) ||
+    '/wajira-logo.png';
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [internalDesktopCollapsed, setInternalDesktopCollapsed] = useState(() => {
     return readStoredSidebarCollapsed();
@@ -560,7 +571,15 @@ export function Sidebar({
                 className="p-2 rounded-md hover:bg-gray-200 text-gray-500 transition-colors cursor-pointer"
                 aria-label="Expand Sidebar"
               >
-                <Image src="/wajira-logo.png" alt="Wajira Logo" height={40} width={40} priority />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={collapsedLogoSrc}
+                  alt={activeCompany?.name ? `Logo ${activeCompany.name}` : 'Wajira Logo'}
+                  className="h-10 w-10 object-contain"
+                  onError={(e) => {
+                    e.currentTarget.src = '/wajira-logo.png';
+                  }}
+                />
               </button>
             </div>
           ) : (
