@@ -119,7 +119,7 @@ export default function SelectCompanyPage() {
           <div className="space-y-3">
             {companies.length === 0 && (
               <p className="py-6 text-center text-sm text-gray-500">
-                Anda belum memiliki akses ke perusahaan mana pun. Hubungi administrator.
+                Akun Anda saat ini belum memiliki perusahaan yang ditambahkan. Hubungi administrator.
               </p>
             )}
             {companies.map((company) => (

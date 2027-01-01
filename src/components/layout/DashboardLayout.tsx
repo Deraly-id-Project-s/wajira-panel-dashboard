@@ -220,9 +220,9 @@ export function DashboardLayout({ children, minimal = false }: DashboardLayoutPr
         return (
             <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
                 <div className="w-full max-w-md space-y-2 rounded-md border bg-white p-6 text-center shadow-sm">
-                    <h1 className="text-lg font-semibold">Tidak ada akses perusahaan</h1>
+                    <h1 className="text-lg font-semibold">Belum Ada Perusahaan yang Ditambahkan</h1>
                     <p className="text-sm text-muted-foreground">
-                        Akun Anda belum memiliki akses ke perusahaan mana pun.
+                        Akun Anda saat ini belum memiliki perusahaan yang ditambahkan. Hubungi administrator.
                     </p>
                 </div>
             </div>

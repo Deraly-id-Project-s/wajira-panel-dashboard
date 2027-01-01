@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { AuthService } from '../services/auth.service';
 import { LoginRequest, AuthResponse } from '../types/auth.types';
 import { setAccessToken } from '@/lib/auth/token';
+import { clearStoredCompanyId, clearStoredPermissions } from '@/lib/session/storage';
+import { clearCachedUserCompanies } from '@/services/company.service';
 import { toast } from 'sonner';
 
 export const useLogin = () => {
@@ -18,7 +20,14 @@ export const useLogin = () => {
       const response = await AuthService.login(credentials);
 
       if (response.data && response.data.access_token) {
+        clearCachedUserCompanies();
+        clearStoredCompanyId();
+        clearStoredPermissions();
+        AuthService.clearCachedCompanyAccess();
         setAccessToken(response.data.access_token);
+        if (response.data.company_notice) {
+          toast.info(response.data.company_notice);
+        }
       }
 
       return response;

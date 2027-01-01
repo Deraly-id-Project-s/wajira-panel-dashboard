@@ -12,7 +12,11 @@ export interface User {
     id: number;
     name: string;
     guard_name: string;
+    role_level?: 'tenant' | 'system';
   }[];
+  role_level?: 'tenant' | 'system';
+  has_company?: boolean;
+  company_notice?: string | null;
   email_verified_at: string | null;
   created_at: string;
   updated_at: string;
@@ -22,6 +26,9 @@ export interface AuthData {
   access_token: string;
   token_type: string;
   expires_in: number;
+  role_level?: 'tenant' | 'system';
+  has_company?: boolean;
+  company_notice?: string | null;
   user: User;
 }
 
