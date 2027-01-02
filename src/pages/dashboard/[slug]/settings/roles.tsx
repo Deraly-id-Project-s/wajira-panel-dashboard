@@ -107,7 +107,7 @@ export default function RolesPage() {
                     className="rounded-md px-3 py-2 text-sm text-slate-900 focus:bg-slate-50 cursor-pointer"
                     onClick={() => handleEdit(item)}
                   >
-                    Atur Permissions
+                    Atur Izin Akses
                   </DropdownMenuItem>
 
                   <DropdownMenuItem

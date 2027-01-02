@@ -8,7 +8,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useRoleDetail, useCreateRole, useUpdateRole } from '@/hooks/useRole';
 import { usePermissions } from '@/hooks/usePermission';
 import { toast } from 'sonner';
-import { KeyRound, Layers, Shield } from 'lucide-react';
+import { KeyRound, Layers, Search, Shield, X } from 'lucide-react';
+import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useCompany } from '@/contexts/CompanyContext';
 import { useQuery } from '@tanstack/react-query';
@@ -90,20 +91,17 @@ export function RoleForm({ id }: RoleFormProps) {
   const updateMutation = useUpdateRole();
 
   const [name, setName] = useState('');
+  const [moduleSearch, setModuleSearch] = useState('');
   const [selectedFeatures, setSelectedFeatures] = useState<number[]>([]);
   const [selectedPerms, setSelectedPerms] = useState<string[]>([]);
 
-  // Fetch modules and features
+  // Fetch all modules and features (tanpa filter company_id)
   const { data: modules = [], isLoading: isLoadingModules } = useQuery<any[]>({
-    queryKey: ['global-modules', companyId],
+    queryKey: ['global-modules'],
     queryFn: async () => {
-      if (!companyId) return [];
-      const response = await apiClient.get('/wapi/global/module', {
-        params: { company_id: companyId }
-      });
+      const response = await apiClient.get('/wapi/global/module');
       return response.data?.data || [];
     },
-    enabled: !!companyId,
   });
 
   // Fetch all permissions
@@ -162,6 +160,43 @@ export function RoleForm({ id }: RoleFormProps) {
     });
     return permissions.filter((p) => !matchedNames.has(p.name));
   }, [modules, permissions]);
+
+  const filteredModules = useMemo(() => {
+    const keyword = moduleSearch.trim().toLowerCase();
+    if (!keyword) return modules;
+
+    return modules
+      .map((mod) => {
+        const modMatch =
+          String(mod.name || '').toLowerCase().includes(keyword) ||
+          String(mod.slug || '').toLowerCase().includes(keyword);
+
+        if (modMatch) return mod;
+
+        const matchedFeatures = (mod.features ?? []).filter(
+          (f: any) =>
+            String(f.name || '').toLowerCase().includes(keyword) ||
+            String(f.description || '').toLowerCase().includes(keyword) ||
+            String(f.slug || '').toLowerCase().includes(keyword),
+        );
+
+        const matchedPerms = getMatchingPermsForModule(mod).filter(
+          (p) =>
+            p.name.toLowerCase().includes(keyword) ||
+            String(p.description || '').toLowerCase().includes(keyword),
+        );
+
+        if (matchedFeatures.length === 0 && matchedPerms.length === 0) {
+          return null;
+        }
+
+        return {
+          ...mod,
+          features: matchedFeatures.length > 0 ? matchedFeatures : mod.features,
+        };
+      })
+      .filter(Boolean);
+  }, [modules, moduleSearch, permissions]);
 
   const handleToggleAllFeaturesInModule = (mod: any, checked: boolean) => {
     const featureIds = mod.features?.map((f: any) => f.id) || [];
@@ -331,10 +366,45 @@ export function RoleForm({ id }: RoleFormProps) {
           {isLoadingModules || isLoadingPerms ? (
             <LoadingState variant="page" />
           ) : modules.length === 0 ? (
-            <div className="py-8 text-center text-sm text-gray-500 font-medium">Tidak ada fitur tersedia untuk perusahaan ini.</div>
+            <div className="py-8 text-center text-sm text-gray-500 font-medium">Tidak ada fitur tersedia.</div>
           ) : (
             <div className="space-y-6">
-              {modules.map((mod, index) => {
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative w-full sm:max-w-sm">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    type="text"
+                    value={moduleSearch}
+                    onChange={(e) => setModuleSearch(e.target.value)}
+                    placeholder="Cari modul, fitur, atau izin akses..."
+                    className="h-9 rounded-md border-slate-200 bg-white pl-9 pr-8 text-sm"
+                  />
+                  {moduleSearch ? (
+                    <button
+                      type="button"
+                      onClick={() => setModuleSearch('')}
+                      aria-label="Hapus pencarian"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+                <span className="text-xs text-slate-500">
+                  Menampilkan {filteredModules.length} dari {modules.length} modul
+                </span>
+              </div>
+
+              {filteredModules.length === 0 ? (
+                <EmptyState
+                  icon={Search}
+                  title="Modul atau fitur tidak ditemukan"
+                  description="Tidak ada modul, fitur, atau izin akses yang cocok dengan kata kunci pencarian."
+                  actionLabel="Atur Ulang Filter"
+                  onAction={() => setModuleSearch('')}
+                />
+              ) : (
+                filteredModules.map((mod, index) => {
                 const isDashboardMod = mod.slug === 'dashboard' || index === 0;
                 const matchingPerms = getMatchingPermsForModule(mod);
                 const isAllFeaturesInModuleChecked = mod.features?.every((f: any) => selectedFeatures.includes(f.id)) || false;
@@ -469,7 +539,8 @@ export function RoleForm({ id }: RoleFormProps) {
                     </div>
                   </div>
                 );
-              })}
+              })
+              )}
 
               {unmatchedPermissions.length > 0 && (
                 <CollapsibleBox

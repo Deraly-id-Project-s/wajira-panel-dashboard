@@ -7,8 +7,9 @@ import { MoreVertical, Plus, Info, Download } from 'lucide-react';
 import { useTableSort } from '@/hooks/useTableSort';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
-import { useActivateUser, useDeactivateUser, useExportUsers } from '@/hooks/useUser';
+import { useActivateUser, useDeactivateUser, useExportUsers, useUpdateUser } from '@/hooks/useUser';
 import { getUserPassword } from '@/services/user.service';
+import { getApiErrorMessage } from '@/utils/apiErrorHandler';
 import { toast } from 'sonner';
 import { CopyBox } from '@/components/ui/copy-box';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
@@ -53,6 +54,7 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
 
   const activateMutation = useActivateUser();
   const deactivateMutation = useDeactivateUser();
+  const updateUserMutation = useUpdateUser();
   const exportMutation = useExportUsers();
 
   const [search, setSearch] = useState('');
@@ -96,6 +98,24 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
       toast.error(error.message || 'Gagal mengubah status user');
     }
   }, [activateMutation, deactivateMutation]);
+
+  const handleToggleOtp = useCallback(async (user: User, checked: boolean) => {
+    const isUserActive = user.isActive === true || user.isActive === 1;
+    if (checked && !isUserActive) {
+      toast.warning('Akses OTP hanya dapat diaktifkan untuk pengguna yang berstatus aktif.');
+      return;
+    }
+
+    try {
+      await updateUserMutation.mutateAsync({
+        id: user.id,
+        otp_code_required: checked,
+      });
+      toast.success(`OTP akses direksi untuk ${user.name} ${checked ? 'diaktifkan' : 'dinonaktifkan'}`);
+    } catch (error: any) {
+      toast.error(getApiErrorMessage(error) || 'Gagal mengubah pengaturan OTP direksi');
+    }
+  }, [updateUserMutation]);
 
   const [fetchingPasswordId, setFetchingPasswordId] = useState<number | string | null>(null);
 
@@ -155,6 +175,19 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
         accessorKey: 'name',
         sortable: true,
         alignment: 'left',
+        cell: (item) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium text-slate-900">{item.name}</span>
+            {Boolean(item.otpCodeRequired ?? item.otp_code_required) ? (
+              <Badge
+                variant="outline"
+                className="rounded-full border-blue-200 bg-blue-50 px-2 py-0 text-[10px] font-medium text-blue-700"
+              >
+                OTP Direksi
+              </Badge>
+            ) : null}
+          </div>
+        ),
       },
       {
         header: 'Perusahaan',
@@ -162,9 +195,16 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
         alignment: 'left',
         className: 'w-[25%]',
         cell: (item) => {
-          if (!item.company_list) return '-';
-          const list = item.company_list.split(',').map((name) => name.trim()).filter(Boolean);
-          if (list.length === 0) return '-';
+          const list = item.company_list
+            ? item.company_list.split(',').map((name) => name.trim()).filter(Boolean)
+            : (item.companies?.map((c) => c.name).filter(Boolean) ?? []);
+          if (list.length === 0) {
+            return (
+              <Badge variant="outline" className="bg-slate-50 border-slate-200 text-slate-500 font-normal py-0.5 px-2 text-[11px] rounded-md">
+                Belum ada perusahaan
+              </Badge>
+            );
+          }
           return (
             <div className="flex flex-wrap gap-1.5 items-center">
               {list.map((name) => (
@@ -199,6 +239,60 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
         ) : (
           <Badge variant="outline" className="bg-slate-50 border-slate-200 text-slate-700 font-normal py-0.5 px-2 text-[11px] rounded-md">Belum ditambahkan</Badge>
         ),
+      },
+      {
+        header: 'OTP Direksi',
+        tooltip: 'Pengaturan ini digunakan untuk keperluan akses OTP bagi direksi, baik melalui WhatsApp (WA) maupun email saat mengakses fitur atau persetujuan tertentu.',
+        alignment: 'left',
+        cell: (item) => {
+          const isUserActive = item.isActive === true || item.isActive === 1;
+          const isOtpRequired = Boolean(item.otpCodeRequired ?? item.otp_code_required);
+          const isUpdating = updateUserMutation.isPending && updateUserMutation.variables?.id === item.id;
+
+          if (isUpdating) {
+            return (
+              <div className="flex items-center justify-center gap-2">
+                <LoadingState variant="inline" text={null} />
+                <span className="text-xs font-medium text-slate-400 italic">Memproses...</span>
+              </div>
+            );
+          }
+
+          return (
+            <div className="flex items-center justify-center gap-2">
+              {!isUserActive && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Informasi OTP akses direksi"
+                        className="cursor-help text-orange-500 hover:text-orange-700 transition-colors flex items-center shrink-0"
+                      >
+                        <Info className="h-3.5 w-3.5 mr-0.5" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="top"
+                      align="center"
+                      className="max-w-xs rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700 shadow-md"
+                    >
+                      Pengguna harus berstatus aktif terlebih dahulu sebelum akses OTP direksi dapat diaktifkan.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              <Switch
+                checked={isOtpRequired}
+                onCheckedChange={(checked) => handleToggleOtp(item, checked)}
+                disabled={!isUserActive || updateUserMutation.isPending || !canEdit}
+              />
+              <span className={`text-xs font-medium ${isOtpRequired ? 'text-green-600' : 'text-slate-400'}`}>
+                {isOtpRequired ? 'Aktif' : 'Nonaktif'}
+              </span>
+            </div>
+          );
+        },
       },
       {
         header: 'Status',
@@ -289,7 +383,7 @@ export function UserTable({ data, onEdit, onDelete, onAdd, isLoading, canCreate,
         },
       },
     ],
-    [onEdit, onDelete, activateMutation.isPending, deactivateMutation.isPending, activateMutation.variables, deactivateMutation.variables, handleToggleStatus, fetchingPasswordId, handleCopyPassword, canEdit, canDelete, slug]
+    [onEdit, onDelete, activateMutation.isPending, deactivateMutation.isPending, activateMutation.variables, deactivateMutation.variables, updateUserMutation.isPending, updateUserMutation.variables, handleToggleStatus, handleToggleOtp, fetchingPasswordId, handleCopyPassword, canEdit, canDelete, slug]
   );
 
   const headerActions = useMemo(

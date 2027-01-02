@@ -15,9 +15,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { User } from '@/@types/user.types';
 import { useAssignRole, useCreateUser, useUpdateUser, useActivateUser, useDeactivateUser } from '@/hooks/useUser';
 import { useRoles } from '@/hooks/useRole';
+import { usePermissionGuard } from '@/hooks/usePermissionGuard';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Info } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import RequiredMark from '@/components/ui/required-mark';
 import { useQuery } from '@tanstack/react-query';
 import { fetchUserCompanies } from '@/services/company.service';
@@ -43,6 +45,8 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
   const activateMutation = useActivateUser();
   const deactivateMutation = useDeactivateUser();
   const { data: roleOptions = [], isLoading: isRolesLoading } = useRoles();
+  const { hasPermission } = usePermissionGuard();
+  const canConfigureOtp = isEdit ? hasPermission('user:edit') : hasPermission('user:create');
   const { data: companyOptions = [], isLoading: isCompaniesLoading } = useQuery({
     queryKey: ['user-companies'],
     queryFn: () => fetchUserCompanies(),
@@ -61,9 +65,13 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
       password: '',
       password_confirmation: '',
       is_active: true,
+      otp_code_required: false,
       company_ids: [],
     },
   });
+
+  const watchedIsActive = Boolean(form.watch('is_active'));
+  const isOtpSwitchAllowed = canConfigureOtp && watchedIsActive && (!isEdit || Boolean(user?.isActive));
 
   // Reset Form when Modal Opens/Closes or User Changes
   useEffect(() => {
@@ -80,6 +88,7 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
           password: '', // Password always empty on edit start
           password_confirmation: '',
           is_active: Boolean(user.isActive),
+          otp_code_required: Boolean(user.otpCodeRequired ?? user.otp_code_required),
           company_ids: user.companies?.map((c) => Number(c.id)) || [],
         });
       } else {
@@ -94,6 +103,7 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
           password: '',
           password_confirmation: '',
           is_active: true,
+          otp_code_required: false,
           company_ids: [],
         });
       }
@@ -149,6 +159,9 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
     payload.name = [payload.firstname, payload.lastname].filter(Boolean).join(' ');
 
     // Hapus is_active dari payload store/update biasa karena backend tidak menyimpannya via store/update
+    if (!watchedIsActive) {
+      payload.otp_code_required = false;
+    }
     delete payload.is_active;
 
     try {
@@ -412,7 +425,12 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
                   <div className="flex items-center space-x-3 h-9">
                     <Switch
                       checked={Boolean(field.value)}
-                      onCheckedChange={field.onChange}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        if (!checked) {
+                          form.setValue('otp_code_required', false, { shouldDirty: true });
+                        }
+                      }}
                       disabled={isBusy}
                     />
                     <span className={`text-sm font-medium ${Boolean(field.value) ? 'text-green-600' : 'text-slate-400'}`}>
@@ -431,6 +449,53 @@ export function UserFormDialog({ open, onOpenChange, user }: Props) {
               Pengaturan ini digunakan untuk memberi atau mencabut akses aktif pengguna agar dapat masuk (login) ke dalam sistem dashboard.
             </span>
           </div>
+
+          <FormField
+            control={form.control}
+            name="otp_code_required"
+            render={({ field }) => (
+              <FormItem className="space-y-2 rounded-md border border-slate-200 bg-slate-50/50 p-3.5">
+                <div className="flex items-center gap-1.5">
+                  <FormLabel>Diperlukan OTP akses direksi</FormLabel>
+                  <TooltipProvider delayDuration={150}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label="Informasi OTP akses direksi"
+                          className="inline-flex items-center text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--company-primary,#94a3b8)] rounded-full cursor-help"
+                        >
+                          <Info className="h-3.5 w-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent
+                        side="top"
+                        align="start"
+                        className="max-w-xs rounded-md border border-slate-200 bg-white px-3 py-2 text-xs leading-relaxed text-slate-700 shadow-md"
+                      >
+                        {isOtpSwitchAllowed
+                          ? 'Pengaturan ini digunakan untuk keperluan akses OTP bagi direksi, baik melalui WhatsApp (WA) maupun email saat mengakses fitur atau persetujuan tertentu.'
+                          : 'Pengguna harus berstatus aktif terlebih dahulu sebelum akses OTP direksi dapat diaktifkan.'}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                <FormControl>
+                  <div className="flex items-center space-x-3 h-9">
+                    <Switch
+                      checked={Boolean(field.value)}
+                      onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                      disabled={isBusy || !isOtpSwitchAllowed}
+                    />
+                    <span className={`text-sm font-medium ${Boolean(field.value) ? 'text-green-600' : 'text-slate-400'}`}>
+                      {Boolean(field.value) ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
       </Form>
     </FormDialog>

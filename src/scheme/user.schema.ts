@@ -19,6 +19,7 @@ const baseUserShape = {
   lastname: z.string().optional(),
   roles: z.string().optional(),
   is_active: z.union([z.string(), z.boolean()]).optional(),
+  otp_code_required: z.boolean().optional().default(false),
   company_ids: z.array(z.number()).optional(),
 };
 

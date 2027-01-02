@@ -17,9 +17,9 @@ export default function UserPage() {
   const [openDelete, setOpenDelete] = useState(false);
 
   const { hasPermission } = usePermissionGuard();
-  const canCreate = hasPermission('transaction:create');
-  const canEdit = hasPermission('transaction:edit');
-  const canDelete = hasPermission('transaction:delete');
+  const canCreate = hasPermission('user:create');
+  const canEdit = hasPermission('user:edit');
+  const canDelete = hasPermission('user:delete');
   const canExport = hasPermission('user:list');
 
   // Handlers

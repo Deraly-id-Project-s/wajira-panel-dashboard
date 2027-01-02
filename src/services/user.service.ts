@@ -22,6 +22,7 @@ type UserApiModel = {
   uuid?: string;
   avatar?: string | null;
   is_active?: number | boolean;
+  otp_code_required?: boolean | number;
   last_login?: string | null;
   name: string;
   email: string;
@@ -53,6 +54,8 @@ const mapUser = (payload: UserApiModel): User => ({
   firstname: payload.firstname ?? undefined,
   lastname: payload.lastname ?? undefined,
   isActive: payload.is_active,
+  otpCodeRequired: Boolean(payload.otp_code_required),
+  otp_code_required: Boolean(payload.otp_code_required),
   last_login: payload.last_login ?? null,
   emailVerifiedAt: payload.email_verified_at ?? null,
   createdAt: payload.created_at,
@@ -87,6 +90,9 @@ const buildPayload = (payload: CreateUserRequest | UpdateUserRequest, opts?: { a
   if ((payload as any).password_confirmation) body.append('password_confirmation', (payload as any).password_confirmation);
   if ((payload as any).company_ids !== undefined) {
     body.append('company_ids', JSON.stringify((payload as any).company_ids));
+  }
+  if (payload.otp_code_required !== undefined) {
+    body.append('otp_code_required', payload.otp_code_required ? '1' : '0');
   }
 
   return body;

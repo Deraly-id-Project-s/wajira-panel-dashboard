@@ -148,9 +148,9 @@ const FEATURE_MAP: Record<string, { path: string; label?: string; group?: string
   'users': { path: '/master/user', label: 'Pengguna' },
   'roles': { path: '/settings/roles', label: 'Hak Akses' },
   'permissions': { path: '/settings/permissions', label: 'Izin Akses' },
-  'preference': { path: '/settings/preference', label: 'Preferensi' },
-  'preferences': { path: '/settings/preference', label: 'Preferensi' },
-  'settings-preference': { path: '/settings/preference', label: 'Preferensi' },
+  'preference': { path: '/settings/preference', label: 'Preferensi Perusahaan' },
+  'preferences': { path: '/settings/preference', label: 'Preferensi Perusahaan' },
+  'settings-preference': { path: '/settings/preference', label: 'Preferensi Perusahaan' },
 };
 
 const SETTING_FEATURE_SLUGS = new Set([
@@ -173,7 +173,7 @@ const SETTING_MENU_ITEMS = [
     permissions: ['settings:list', 'permissions:list', 'permission:list'],
   },
   {
-    label: 'Preferensi',
+    label: 'Preferensi Perusahaan',
     path: '/settings/preference',
     permissions: ['settings:list', 'preference:list', 'preferences:list', 'settings-preference:list'],
   },
@@ -423,6 +423,7 @@ export function buildDynamicMenus(sidebarData: SidebarModuleItem[], permissions:
 
       const menuItem: MenuItem = {
         label: mapping.label || feature.name.replace(/^Master\s+/, ''),
+        description: feature.description || item.module.description || undefined,
         href: resolvePath(mapping.path, slug),
         exact: feature.slug === 'dashboard-stat' ? true : undefined,
       };
@@ -504,6 +505,7 @@ export function buildDynamicMenus(sidebarData: SidebarModuleItem[], permissions:
 
       menus.push({
         label,
+        description: item.module.description || undefined,
         icon,
         children,
       });
