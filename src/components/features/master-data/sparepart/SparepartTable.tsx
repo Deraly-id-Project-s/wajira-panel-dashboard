@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
+import { useRouter } from 'next/router';
 import type { Sparepart } from '@/@types/sparepart.types';
 import BaseTable, { ColumnDef } from '@/components/ui/base-table';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { MoreVertical } from 'lucide-react';
 import { CopyBox } from '@/components/ui/copy-box';
+import { ReferenceLink } from '@/components/ui/reference-link';
 import { currenciesFormat } from '@/components/ui/currenciesFormat';
 
 interface SparepartTableProps {
@@ -24,20 +26,39 @@ export const SparepartTable = ({
   canEdit,
   canDelete,
 }: SparepartTableProps) => {
+  const router = useRouter();
+  const { slug } = router.query;
+  const slugStr = typeof slug === 'string' ? slug : '';
+
   const columns = useMemo<ColumnDef<Sparepart>[]>(
     () => [
       {
-        header: 'KODE',
+        header: 'Kode',
         accessorKey: 'code',
         sortable: true,
         alignment: 'left',
         cell: (item) => <CopyBox text={item.code} />,
       },
       {
-        header: 'NAMA SPAREPART',
+        header: 'Nama Sparepart',
         accessorKey: 'name',
         sortable: true,
         alignment: 'left',
+      },
+      {
+        header: 'Merek',
+        accessorKey: 'brand.name',
+        sortable: true,
+        alignment: 'left',
+        cell: (item) => {
+          const label = item.brand?.name ?? (item.brandId ? String(item.brandId) : '');
+          if (!label) return '-';
+          return (
+            <ReferenceLink href={`/dashboard/${slugStr}/master/brand?search=${encodeURIComponent(label)}`}>
+              {label}
+            </ReferenceLink>
+          );
+        },
       },
       {
         header: 'Grup',
@@ -54,14 +75,14 @@ export const SparepartTable = ({
         cell: (item) => item.unit_type || '-',
       },
       {
-        header: 'HARGA BELI',
+        header: 'Harga Beli',
         accessorKey: 'purchasePrice',
         sortable: true,
         alignment: 'left',
         cell: (item) => currenciesFormat('idr', item.purchasePrice ?? item.price ?? 0),
       },
       {
-        header: 'HARGA JUAL',
+        header: 'Harga Jual',
         accessorKey: 'sellingPrice',
         sortable: true,
         alignment: 'left',
@@ -102,7 +123,7 @@ export const SparepartTable = ({
         ),
       },
     ],
-    [canEdit, canDelete, onEdit, onDelete]
+    [canEdit, canDelete, onEdit, onDelete, slugStr]
   );
 
   return (

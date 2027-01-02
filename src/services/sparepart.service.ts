@@ -7,6 +7,7 @@ interface SparepartApiModel {
   id: number;
   uuid?: string;
   sparepart_category_id?: number;
+  brand_id?: number | null;
   code: string;
   name: string;
   unit?: string;
@@ -21,6 +22,7 @@ interface SparepartApiModel {
   created_at?: string;
   updated_at?: string;
   group?: string;
+  brand?: { id: number; name: string } | null;
   sparepart_category?: SparepartCategoryApiModel | null;
 }
 
@@ -69,6 +71,8 @@ const mapSparepart = (payload: SparepartApiModel): Sparepart => {
     code: payload.code,
     name: payload.name,
     categoryId: payload.sparepart_category_id ?? category?.id ?? null,
+    brandId: payload.brand_id ?? payload.brand?.id ?? null,
+    brand: payload.brand ? { id: payload.brand.id, name: payload.brand.name } : null,
     unit_type: payload.unit_type ?? payload.unit ?? null,
     price: price === undefined || price === null ? 0 : Number(price),
     purchasePrice: rawPurchase === undefined || rawPurchase === null ? (price ? Number(price) : 0) : Number(rawPurchase),
@@ -106,6 +110,11 @@ const buildPayload = (payload: SparepartPayload, opts?: { asUpdate?: boolean }) 
   body.append('name', payload.name);
   if (payload.categoryId !== undefined && payload.categoryId !== null && Number(payload.categoryId) > 0) {
     body.append('sparepart_category_id', String(payload.categoryId));
+  }
+  if (payload.brandId !== undefined && payload.brandId !== null && Number(payload.brandId) > 0) {
+    body.append('brand_id', String(payload.brandId));
+  } else if (payload.brandId === null) {
+    body.append('brand_id', '');
   }
   body.append('unit_type', payload.unitType);
   const priceValue = payload.price ?? payload.sellingPrice ?? payload.purchasePrice ?? 0;

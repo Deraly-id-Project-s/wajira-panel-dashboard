@@ -15,6 +15,7 @@ import { Sparepart } from '@/@types/sparepart.types';
 import { useCreateSparepart, useSparepartCategories, useUpdateSparepart } from '@/hooks/useSparepart';
 import { toast } from 'sonner';
 import { CreateSparepartCategoryDialog } from './CreateSparepartCategoryDialog';
+import { SparepartBrandField } from './SparepartBrandField';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import RequiredMark from '@/components/ui/required-mark';
@@ -33,6 +34,7 @@ const defaultSparepartValues: SparepartFormValues = {
   code: '',
   name: '',
   categoryId: null,
+  brandId: null,
   unitType: '',
   purchasePrice: 0,
   sellingPrice: 0,
@@ -78,6 +80,7 @@ export function SparepartFormDialog({ open, onOpenChange, sparepart, companyId, 
         code: sparepart.code || '',
         name: sparepart.name || '',
         categoryId: sparepart.categoryId ?? sparepart.category?.id ?? null,
+        brandId: sparepart.brandId ?? sparepart.brand?.id ?? null,
         unitType: sparepart.unit_type ? sparepart.unit_type.toLowerCase() : '',
         purchasePrice: sparepart.purchasePrice ?? sparepart.price ?? 0,
         sellingPrice: sparepart.sellingPrice ?? sparepart.price ?? 0,
@@ -96,6 +99,7 @@ export function SparepartFormDialog({ open, onOpenChange, sparepart, companyId, 
             code: sparepart.code || '',
             name: sparepart.name || '',
             categoryId: sparepart.categoryId ?? sparepart.category?.id ?? null,
+            brandId: sparepart.brandId ?? sparepart.brand?.id ?? null,
             unitType: sparepart.unit_type ? sparepart.unit_type.toLowerCase() : '',
             purchasePrice: sparepart.purchasePrice ?? sparepart.price ?? 0,
             sellingPrice: sparepart.sellingPrice ?? sparepart.price ?? 0,
@@ -113,6 +117,7 @@ export function SparepartFormDialog({ open, onOpenChange, sparepart, companyId, 
         code: values.code,
         name: values.name,
         categoryId: values.categoryId ? Number(values.categoryId) : null,
+        brandId: values.brandId ? Number(values.brandId) : null,
         unitType: values.unitType,
         price: values.sellingPrice || values.purchasePrice,
         capacity: values.capacity ?? 0,
@@ -144,6 +149,7 @@ export function SparepartFormDialog({ open, onOpenChange, sparepart, companyId, 
           code: 'code',
           name: 'name',
           category_id: 'categoryId',
+          brand_id: 'brandId',
           unit_type: 'unitType',
           purchase_price: 'purchasePrice',
           selling_price: 'sellingPrice',
@@ -178,6 +184,23 @@ export function SparepartFormDialog({ open, onOpenChange, sparepart, companyId, 
           <label className="block text-sm font-bold mb-1">Nama Part <RequiredMark /></label>
           <Controller control={control} name="name" render={({ field }) => <Input placeholder="Tambahkan nama" value={field.value ?? ''} onChange={field.onChange} />} />
           {errors.name && <p className="text-xs text-destructive mt-1">{errors.name.message}</p>}
+        </div>
+
+        <div>
+          <label className="block text-sm font-bold mb-1">Merek</label>
+          <Controller
+            control={control}
+            name="brandId"
+            render={({ field }) => (
+              <SparepartBrandField
+                value={field.value}
+                onChange={field.onChange}
+                disabled={isSubmitting}
+                popoverId="sparepart-dialog-brand-popover"
+              />
+            )}
+          />
+          {errors.brandId && <p className="text-xs text-destructive mt-1">{errors.brandId.message}</p>}
         </div>
 
         <div>

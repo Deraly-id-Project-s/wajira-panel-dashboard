@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { MoneyInput } from '@/components/ui/money-input';
 import { CreateSparepartCategoryDialog } from './CreateSparepartCategoryDialog';
+import { SparepartBrandField } from './SparepartBrandField';
 import { Check, ChevronsUpDown, Save } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import RequiredMark from '@/components/ui/required-mark';
@@ -88,6 +89,25 @@ export function SparepartForm({
                     disabled={isSubmitting}
                     placeholder="Tambahkan nama"
                     className={fieldClassName}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="brandId"
+            render={({ field }) => (
+              <FormItem className="flex flex-col min-w-0">
+                <FormLabel className="text-sm font-medium">Merek</FormLabel>
+                <FormControl>
+                  <SparepartBrandField
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={isSubmitting}
+                    popoverId="sparepart-create-brand-popover"
                   />
                 </FormControl>
                 <FormMessage />

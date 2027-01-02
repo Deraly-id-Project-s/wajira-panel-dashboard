@@ -14,6 +14,8 @@ export interface Sparepart {
   code: string;
   name: string;
   categoryId: number | null;
+  brandId?: number | null;
+  brand?: { id: number; name: string } | null;
   unit_type: string | null;
   price: number; // primary price field (maps to selling price when available)
   purchasePrice: number;
@@ -30,6 +32,7 @@ export interface SparepartPayload {
   code: string;
   name: string;
   categoryId?: number | null;
+  brandId?: number | null;
   unitType: string;
   price: number;
   capacity: number;
