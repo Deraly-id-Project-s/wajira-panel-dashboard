@@ -283,13 +283,17 @@ export default function Home() {
 
         {/* ================= FIXED FOOTER IMAGE ================= */}
         <div className="fixed bottom-0 left-0 w-full pointer-events-none z-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={footerBgSrc}
-            alt={`Ilustrasi ${legalName}`}
-            className="w-full h-auto object-cover max-h-[90vh] mb-1 sm:max-h-[60vh] pointer-events-auto select-none"
-            draggable={false}
-          />
+          {isLoadingPref ? (
+            <Skeleton className="h-40 w-full sm:h-56" />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={footerBgSrc}
+              alt={`Ilustrasi ${legalName}`}
+              className="w-full h-auto object-cover max-h-[90vh] mb-1 sm:max-h-[60vh] pointer-events-auto select-none"
+              draggable={false}
+            />
+          )}
         </div>
       </div>
     </>

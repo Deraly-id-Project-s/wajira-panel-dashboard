@@ -5,6 +5,7 @@ import { AlertCircle, AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useLogin } from '@/features/auth/hooks/use-login';
 import { getAccessToken, checkTokenValidity, removeAccessToken } from '@/lib/auth/token';
 import { clearStoredCompanyId, clearStoredPermissions } from '@/lib/session/storage';
@@ -31,6 +32,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [isLoadingPref, setIsLoadingPref] = useState(true);
   const [preference, setPreference] = useState<PublicCompanyPreference | null>(null);
 
   const { login, isLoading, error } = useLogin();
@@ -41,9 +43,14 @@ export default function LoginPage() {
     const domainParam = params.get('domain')?.trim();
     const currentDomain = domainParam || window.location.hostname;
 
-    fetchCompanyPreferenceByDomain(currentDomain).then((result) => {
-      if (active) setPreference(result);
-    });
+    setIsLoadingPref(true);
+    fetchCompanyPreferenceByDomain(currentDomain)
+      .then((result) => {
+        if (active) setPreference(result);
+      })
+      .finally(() => {
+        if (active) setIsLoadingPref(false);
+      });
 
     async function checkAuth() {
       const token = getAccessToken();
@@ -126,7 +133,12 @@ export default function LoginPage() {
           <div className="flex flex-col items-start bg-white rounded-md border border-slate-200 shadow-sm p-6 gap-6 w-full max-w-[400px]">
             {/* Header */}
             <div className="flex flex-col gap-2 w-full">
-              {preference?.legal_name ? (
+              {isLoadingPref ? (
+                <div className="flex items-center gap-2 pb-1">
+                  <Skeleton className="h-6 w-6 rounded-md" />
+                  <Skeleton className="h-4 w-40" />
+                </div>
+              ) : preference?.legal_name ? (
                 <div className="flex items-center gap-2 pb-1">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={logoSrc} alt={legalName} className="h-6 w-6 object-contain" />
@@ -222,7 +234,7 @@ export default function LoginPage() {
 
         {/* Right Side - Dynamic Brand Gradient & Logo */}
         <div className="hidden lg:flex lg:w-1/2 items-center justify-center relative overflow-hidden bg-[#F5F6F8]">
-          {bgSrc ? (
+          {!isLoadingPref && bgSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={bgSrc}
@@ -240,12 +252,16 @@ export default function LoginPage() {
           />
 
           <div className="relative z-10 flex items-center justify-center w-[360px] h-[360px] animate-fade-in">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={logoSrc}
-              alt={legalName}
-              className="max-h-full max-w-full object-contain drop-shadow-lg"
-            />
+            {isLoadingPref ? (
+              <Skeleton className="h-64 w-64 rounded-2xl bg-white/40" />
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={logoSrc}
+                alt={legalName}
+                className="max-h-full max-w-full object-contain drop-shadow-lg"
+              />
+            )}
           </div>
         </div>
       </div>
