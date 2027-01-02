@@ -108,7 +108,7 @@ export function SparepartBrandField({
                       key={brand.id}
                       value={`${brand.name} ${brand.id}`}
                       onSelect={() => {
-                        onChange(brand.id);
+                        onChange(Number(brand.id));
                         setOpen(false);
                         setSearch('');
                       }}
@@ -132,8 +132,8 @@ export function SparepartBrandField({
       <CreateBrandDialog
         open={createBrandOpen}
         onOpenChange={setCreateBrandOpen}
-        onCreated={(brand) => {
-          onChange(brand.id);
+        onCreated={(brandId) => {
+          onChange(Number(brandId));
         }}
       />
     </>

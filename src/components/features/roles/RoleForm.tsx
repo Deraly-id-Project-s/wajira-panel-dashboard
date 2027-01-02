@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
@@ -139,13 +139,13 @@ export function RoleForm({ id }: RoleFormProps) {
     setSelectedPerms([]);
   };
 
-  const getMatchingPermsForModule = (mod: any): Permission[] => {
+  const getMatchingPermsForModule = useCallback((mod: any): Permission[] => {
     const prefixes = getModulePermissionPrefixes(mod);
     return permissions.filter((p) => {
       const prefix = p.name.split(':')[0]?.toLowerCase() ?? '';
       return prefixes.has(prefix) || prefixes.has(p.name.toLowerCase());
     });
-  };
+  }, [permissions]);
 
   const unmatchedPermissions = useMemo(() => {
     const matchedNames = new Set<string>();
@@ -196,7 +196,7 @@ export function RoleForm({ id }: RoleFormProps) {
         };
       })
       .filter(Boolean);
-  }, [modules, moduleSearch, permissions]);
+  }, [modules, moduleSearch, getMatchingPermsForModule]);
 
   const handleToggleAllFeaturesInModule = (mod: any, checked: boolean) => {
     const featureIds = mod.features?.map((f: any) => f.id) || [];

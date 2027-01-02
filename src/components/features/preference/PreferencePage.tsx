@@ -415,7 +415,8 @@ export function PreferencePage() {
               <FileInput
                 accept="image/png,image/jpeg,image/webp"
                 value={formState.logo ?? null}
-                onChange={(file) => setFormState((prev) => ({ ...prev, logo: file }))}
+                existingUrl={currentLogoUrl || undefined}
+                onFileChange={(file) => setFormState((prev) => ({ ...prev, logo: file }))}
                 helperText="Format PNG, JPG, atau WebP (maksimal 2 MB)"
                 disabled={!canEdit || updateMutation.isPending}
               />
@@ -432,7 +433,8 @@ export function PreferencePage() {
               <FileInput
                 accept="image/png,image/jpeg,image/webp"
                 value={formState.landing_background ?? null}
-                onChange={(file) => setFormState((prev) => ({ ...prev, landing_background: file }))}
+                existingUrl={currentBgUrl || undefined}
+                onFileChange={(file) => setFormState((prev) => ({ ...prev, landing_background: file }))}
                 helperText="Format PNG, JPG, atau WebP (maksimal 4 MB)"
                 disabled={!canEdit || updateMutation.isPending}
               />
