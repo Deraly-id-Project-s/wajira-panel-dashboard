@@ -623,7 +623,7 @@ export function Sidebar({
             {isMenuLoading ? (
               <div className="space-y-2 animate-pulse px-2">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-8 bg-gray-200 rounded-md w-full"></div>
+                  <div key={i} className="h-8 rounded-md w-full"></div>
                 ))}
               </div>
             ) : (
@@ -860,14 +860,14 @@ function SidebarNavItem({ item, isCollapsed, isRtl }: { item: MenuItem; isCollap
 
     return (
       <div className={cn("w-full text-left", isCollapsed && "flex justify-center mb-1")}>
-        <Tooltip open={isCollapsed ? undefined : false}>
+        <Tooltip>
           <TooltipTrigger asChild>
             <span className={cn("inline-block text-left", isCollapsed ? "w-auto" : "w-full")}>
               {linkElement}
             </span>
           </TooltipTrigger>
-          <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
-            {item.label}
+          <TooltipContent side={isRtl ? 'left' : 'right'} className="max-w-xs rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-md">
+            {item.description?.trim() || item.label}
           </TooltipContent>
         </Tooltip>
       </div>
@@ -895,14 +895,14 @@ function SidebarNavItem({ item, isCollapsed, isRtl }: { item: MenuItem; isCollap
 
   return (
     <div className={cn("w-full text-left", isCollapsed && "flex justify-center mb-1")}>
-      <Tooltip open={isCollapsed ? undefined : false}>
+      <Tooltip>
         <TooltipTrigger asChild>
           <span className={cn("inline-block text-left", isCollapsed ? "w-auto" : "w-full")}>
             {buttonElement}
           </span>
         </TooltipTrigger>
-        <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
-          {item.label}
+        <TooltipContent side={isRtl ? 'left' : 'right'} className="max-w-xs rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-md">
+          {item.description?.trim() || item.label}
         </TooltipContent>
       </Tooltip>
 
@@ -967,8 +967,8 @@ function SidebarSubNavItem({
             {subLink}
           </span>
         </TooltipTrigger>
-        <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
-          {item.label}
+        <TooltipContent side={isRtl ? 'left' : 'right'} className="max-w-xs rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-md">
+          {item.description?.trim() || item.label}
         </TooltipContent>
       </Tooltip>
     );
@@ -991,8 +991,8 @@ function SidebarSubNavItem({
             </button>
           </span>
         </TooltipTrigger>
-        <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
-          {item.label}
+        <TooltipContent side={isRtl ? 'left' : 'right'} className="max-w-xs rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-md">
+          {item.description?.trim() || item.label}
         </TooltipContent>
       </Tooltip>
 
@@ -1022,8 +1022,8 @@ function SidebarSubNavItem({
                     {childLink}
                   </span>
                 </TooltipTrigger>
-                <TooltipContent side={isRtl ? 'left' : 'right'} className="font-medium text-xs">
-                  {subChild.label}
+                <TooltipContent side={isRtl ? 'left' : 'right'} className="max-w-xs rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-md">
+                  {subChild.description?.trim() || subChild.label}
                 </TooltipContent>
               </Tooltip>
             );

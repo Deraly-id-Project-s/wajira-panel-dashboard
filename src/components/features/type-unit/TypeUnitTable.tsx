@@ -33,14 +33,14 @@ export function TypeUnitTable({
   const columns = useMemo<ColumnDef<TypeUnit>[]>(
     () => [
       {
-        header: 'KODE TIPE',
+        header: 'Kode Tipe',
         accessorKey: 'code',
         sortable: true,
         alignment: 'left',
         cell: (item) => <CopyBox text={item.code} />,
       },
       {
-        header: 'MEREK',
+        header: 'Merek',
         accessorKey: 'brand.name',
         sortable: true,
         alignment: 'left',
@@ -51,20 +51,20 @@ export function TypeUnitTable({
         ),
       },
       {
-        header: 'TIPE UNIT',
+        header: 'Tipe Unit',
         accessorKey: 'name',
         sortable: true,
         alignment: 'left',
       },
       {
-        header: 'JENIS',
+        header: 'Jenis',
         accessorKey: 'unitType',
         sortable: true,
         alignment: 'left',
         cell: (item) => item.unitType || '-',
       },
       {
-        header: 'MODEL',
+        header: 'Model',
         accessorKey: 'unitModel',
         sortable: true,
         alignment: 'left',
@@ -78,14 +78,14 @@ export function TypeUnitTable({
         cell: (item) => item.nettoWeight ?? '-',
       },
       {
-        header: 'BRUTO (KG)',
+        header: 'Bruto (Kg)',
         accessorKey: 'brutoWeight',
         sortable: true,
         alignment: 'left',
         cell: (item) => item.brutoWeight ?? '-',
       },
       {
-        header: 'HARGA BELI',
+        header: 'Harga Beli',
         accessorKey: 'buyPrice',
         sortable: true,
         alignment: 'left',
@@ -95,7 +95,7 @@ export function TypeUnitTable({
             : '-',
       },
       {
-        header: 'HARGA JUAL',
+        header: 'Harga Jual',
         accessorKey: 'sellPrice',
         sortable: true,
         alignment: 'left',
@@ -105,14 +105,14 @@ export function TypeUnitTable({
             : '-',
       },
       {
-        header: 'HARGA BELI (USD)',
+        header: 'Harga Beli (USD)',
         accessorKey: 'buyPriceUsd',
         sortable: true,
         alignment: 'left',
         cell: (item) => item.buyPriceUsd != null ? currenciesFormat('usd', item.buyPriceUsd) : '-',
       },
       {
-        header: 'HARGA JUAL (USD)',
+        header: 'Harga Jual (USD)',
         accessorKey: 'sellPriceUsd',
         sortable: true,
         alignment: 'left',
